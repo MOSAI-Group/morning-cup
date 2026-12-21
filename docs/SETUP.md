@@ -2,13 +2,13 @@
 
 How to run Morning Cup locally, and how the hosted pieces (Supabase, Cloudflare) are wired. The build plan is in [BUILD_PLAN.md](BUILD_PLAN.md).
 
-## Local development
+## Local development (developers only)
 
 You need Node 22 and Docker.
 
 ```bash
 npm install
-cp .env.example .env.local        # points the app at local Supabase
+cp .env.example .env.local        # points local work at local Supabase, not the hosted one
 cp .dev.vars.example .dev.vars    # then paste the SECRET_KEY from `npx supabase status`
 npm run db:start                  # local Supabase: applies migrations and seed data
 npm run dev                       # http://localhost:5173
@@ -47,35 +47,53 @@ GitHub Actions runs typecheck, unit tests, build and the database tests on every
 
 | Name | Where it goes | Secret? |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | `.env.local`; Cloudflare build variables | No |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `.env.local`; Cloudflare build variables | No (it's in the browser) |
-| `SUPABASE_SECRET_KEY` | `.dev.vars`; Cloudflare Worker secret | **Yes.** Never in the repo, a chat or a doc |
+| `NEXT_PUBLIC_SUPABASE_URL` | `.env.production` (committed); `.env.local` for local work | No |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `.env.production` (committed); `.env.local` for local work | No (it's in the browser) |
+| `SUPABASE_SECRET_KEY` | Cloudflare Worker secret; `.dev.vars` for local work | **Yes.** Never in the repo, a chat or a doc |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub repository secrets | Yes |
+| `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | GitHub repository secrets | Yes |
 
-`NEXT_PUBLIC_*` values are baked into the build, so on Cloudflare they're **build** variables, not runtime ones.
+`NEXT_PUBLIC_*` values are baked into the build, which is why they live in a committed file rather than in Cloudflare.
 
-## Hosted setup
+## Hosted setup (no terminal needed)
 
-### Supabase
+GitHub does the deploying. Nothing is run from a computer:
 
-1. In the Supabase project: Authentication › URL Configuration. Set Site URL to the site's address, and add the preview address pattern (for example `https://*-morning-cup.<account>.workers.dev/**`) to Redirect URLs.
-2. Apply the migrations from a computer with the repo checked out:
+- **Deploy site** (`.github/workflows/deploy.yml`): every push to `main` builds the site and deploys it to Cloudflare. Every pull request uploads a preview version with its own address, without changing what's live.
+- **Update database** (`.github/workflows/database.yml`): when new migration files reach `main`, it applies them to Supabase. Run it by hand from the Actions tab, with "Also load the sample members" ticked, to load the sample data once.
+- **CI** (`.github/workflows/ci.yml`): checks every pull request.
 
-   ```bash
-   npx supabase login
-   npx supabase link --project-ref <project-ref>
-   npx supabase db push
-   ```
+### One-time setup
 
-   For a preview or staging project only, load the sample data too: `npx supabase db push --include-seed`. Don't seed production.
+**1. Cloudflare: Account ID and API token**
 
-### Cloudflare
+1. In the Cloudflare dashboard, open **Workers & Pages**. Copy the **Account ID** shown on the right.
+2. Go to **My Profile › API Tokens › Create Token**. Use the **Edit Cloudflare Workers** template. Under Account Resources, pick your account; under Zone Resources, pick **All zones from an account** and your account. Create the token and copy it (it's shown once).
 
-Connect the GitHub repo to a Worker named `morning-cup` (Workers & Pages › Create › Import a repository), then in the Worker's settings:
+Don't connect the repository under Workers & Pages › Import a repository; GitHub deploys instead. Don't change any DNS records for morningcupnetworking.com yet: the current site stays where it is until cut-over in Phase 6.
 
-- **Build › Deploy command:** `npm run deploy`
-- **Build › Non-production branch deploy command:** `npx vinext-cloudflare deploy --no-promote` (uploads a version with its own preview URL without making it live)
-- **Build › Variables:** `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- **Settings › Variables and Secrets:** add `SUPABASE_SECRET_KEY` as a secret
-- **Settings › Domains & Routes:** turn on Preview URLs
+**2. Supabase: access token and database password**
 
-The deploy commands come from vinext's documentation and haven't yet been run against this account; check them on the first deploy.
+1. In Supabase, click your avatar › **Account preferences › Access Tokens › Generate new token**. Name it `github-deploy`, copy it.
+2. You need the database password set when the project was created. If you don't have it: **Project Settings › Database › Reset database password**, and save the new one in your password manager.
+
+**3. GitHub: add the four secrets**
+
+In the repository on GitHub: **Settings › Secrets and variables › Actions › New repository secret**. Add each one exactly as named:
+
+| Name | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | the token from step 1.2 |
+| `CLOUDFLARE_ACCOUNT_ID` | the Account ID from step 1.1 |
+| `SUPABASE_ACCESS_TOKEN` | the token from step 2.1 |
+| `SUPABASE_DB_PASSWORD` | the password from step 2.2 |
+
+**4. Merge and load sample data**
+
+1. Merge the pull request. Under the **Actions** tab, "Deploy site" and "Update database" start on their own.
+2. Then **Actions › Update database › Run workflow**, tick "Also load the sample members", and **Run workflow**. Do this once, and only before launch.
+
+### Later
+
+- **Phase 3 (sign-in):** add `SUPABASE_SECRET_KEY` as a secret on the Worker (Cloudflare › Workers & Pages › morning-cup › Settings › Variables and Secrets), and set Supabase's Authentication › URL Configuration to the site's addresses.
+- **Phase 6 (launch):** point morningcupnetworking.com at the Worker and remove the sample members.
