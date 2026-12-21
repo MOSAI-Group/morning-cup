@@ -1,11 +1,9 @@
 # Fonts
 
-Put the Satoshi files from Fontshare here, named exactly:
+Satoshi (from Fontshare), as two variable fonts covering weights 300–900:
 
-- `Satoshi-Regular.woff2`
-- `Satoshi-Medium.woff2`
-- `Satoshi-Bold.woff2`
-- `Satoshi-Black.woff2`
+- `Satoshi-Variable.woff2`
+- `Satoshi-VariableItalic.woff2`
 
-`app/globals.css` loads them. Until they're here, body text uses the system sans-serif.
+`app/globals.css` loads them.
 Inter comes from the `@fontsource-variable/inter` package, so it needs no files here.
