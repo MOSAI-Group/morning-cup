@@ -101,5 +101,6 @@ In the repository on GitHub: **Settings › Secrets and variables › Actions �
 
 ### Later
 
-- **Phase 3 (sign-in):** add `SUPABASE_SECRET_KEY` as a secret on the Worker (Cloudflare › Workers & Pages › morning-cup › Settings › Variables and Secrets), and set Supabase's Authentication › URL Configuration to the site's addresses.
+- **Phase 3 (sign-in):** add `SUPABASE_SECRET_KEY` as a secret on the Worker (Cloudflare › Workers & Pages › morning-cup › Settings › Variables and Secrets), and set Supabase's Authentication › URL Configuration to the site's addresses. Brevo is connected then too; until it is, Contact form messages are saved in the `contact_messages` table (Supabase › Table Editor) but nobody is emailed about them.
+- **Photos:** the homepage hero and the Guidelines page have spots for photos in the designs. Send them over and they'll be added.
 - **Phase 6 (launch):** point morningcupnetworking.com at the Worker and remove the sample members.
