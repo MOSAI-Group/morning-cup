@@ -1,0 +1,86 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter/opsz.css";
+
+/*
+ * Satoshi (body text) is self-hosted from public/fonts. Until the .woff2 files
+ * are added there, text falls back to the system sans-serif.
+ */
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/Satoshi-Regular.woff2") format("woff2");
+  font-weight: 300 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/Satoshi-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/Satoshi-Bold.woff2") format("woff2");
+  font-weight: 600 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/Satoshi-Black.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Brand tokens (docs/BUILD_PLAN.md › Stack and project structure). */
+@theme {
+  --color-navy: #2d4b78;
+  --color-blue: #506ed0;
+  --color-light: #f5f8fc;
+  --color-ink: #262626;
+  --color-body: #575757;
+  --color-footer: #1d3355;
+  --color-sky: #9dbdeb;
+
+  /* Supporting tints taken from the design canvases. */
+  --color-link: #3f5dc2;
+  --color-mist: #c9d6ee;
+  --color-line: #edf0f5;
+  --color-chip: #dce4f3;
+  --color-card-line: #e3e9f4;
+
+  --font-display: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Satoshi", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+    margin: 0;
+  }
+
+  /* Inter at display optical size, as in the designs and the logo wordmark. */
+  .font-display,
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-variation-settings: "opsz" 32;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 2px;
+  }
+}

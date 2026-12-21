@@ -1,0 +1,364 @@
+-- Proves the "Roles and access rules" table in docs/BUILD_PLAN.md: each role
+-- can do what it should and nothing else. Runs against supabase/seed.sql.
+-- Run with: npm run db:test
+
+begin;
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+
+------------------------------------------------------------------------------
+-- Helpers to act as someone
+------------------------------------------------------------------------------
+
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+create function tests.sign_up(p_email text) returns uuid
+language sql security definer set search_path = '' as $$
+  insert into auth.users (id, email, aud, role)
+  values (gen_random_uuid(), p_email, 'authenticated', 'authenticated')
+  returning id
+$$;
+
+create function tests.act_as(p_email text) returns void
+language plpgsql set search_path = '' as $$
+declare
+  uid uuid;
+begin
+  perform set_config('role', 'postgres', true);
+  select id into uid from auth.users where email = p_email;
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', uid, 'role', 'authenticated', 'email', p_email)::text, true);
+  perform set_config('role', 'authenticated', true);
+end;
+$$;
+
+create function tests.act_as_visitor() returns void
+language plpgsql set search_path = '' as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '{"role": "anon"}', true);
+  perform set_config('role', 'anon', true);
+end;
+$$;
+
+create function tests.reset() returns void
+language plpgsql set search_path = '' as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
+grant execute on all functions in schema tests to anon, authenticated;
+
+create function tests.member_id(p_slug text) returns uuid
+language sql security definer set search_path = '' as $$
+  select id from public.members where slug = p_slug
+$$;
+grant execute on function tests.member_id(text) to anon, authenticated;
+
+-- Seeded members sign in for the first time.
+select tests.sign_up('drew@example.com');
+select tests.sign_up('avery.admin@example.com');
+select tests.sign_up('member@example.com');
+select tests.sign_up('jordan.lee@example.com');
+select tests.sign_up('pending@example.com');
+select tests.sign_up('draft@example.com');
+select tests.sign_up('newcomer@example.com');
+
+select is(
+  (select count(*) from public.members where user_id is not null),
+  6::bigint,
+  'Signing in with a listed email claims that member row');
+
+------------------------------------------------------------------------------
+-- Visitor
+------------------------------------------------------------------------------
+
+select tests.act_as_visitor();
+
+select throws_ok('select * from public.members', '42501', null,
+  'Visitor: cannot read the members table');
+select throws_ok('select * from public.businesses', '42501', null,
+  'Visitor: cannot read the businesses table');
+select is((select count(*) from public.public_directory), 7::bigint,
+  'Visitor: directory shows only active listings');
+select is(
+  (select jsonb_array_length(businesses) from public.public_directory where slug = 'morgan-member'), 2,
+  'Visitor: directory includes each listing''s businesses');
+select is((select email from public.member_contact('morgan-member')), 'member@example.com',
+  'Visitor: can see phone and email on an active profile');
+select is_empty($$ select * from public.member_contact('sam-pending') $$,
+  'Visitor: no contact details for a listing that is not active');
+select is((select won_total_cents from public.homepage_stats()), 730000::bigint,
+  'Visitor: homepage Won total leaves out flagged amounts');
+select throws_ok('select * from public.referrals', '42501', null,
+  'Visitor: cannot read referrals');
+select throws_ok($$ update public.site_settings set venue = 'x' $$, '42501', null,
+  'Visitor: cannot edit site settings');
+select is((select count(*) from public.guidelines), 4::bigint,
+  'Visitor: can read the guidelines');
+select throws_ok($$ select public.approve_listing(tests.member_id('sam-pending')) $$, '42501', null,
+  'Visitor: cannot approve listings');
+
+select tests.reset();
+select hasnt_column('public', 'public_directory', 'email', 'Directory view has no email column');
+select hasnt_column('public', 'public_directory', 'phone', 'Directory view has no phone column');
+
+------------------------------------------------------------------------------
+-- Member (Morgan: active, two businesses)
+------------------------------------------------------------------------------
+
+select tests.act_as('member@example.com');
+
+select is((select count(*) from public.members), 7::bigint,
+  'Member: sees active listings');
+select is((select email::text from public.members where slug = 'jordan-lee'), 'jordan.lee@example.com',
+  'Member: sees other members'' email');
+select is_empty($$ select 1 from public.members where slug in ('sam-pending', 'quinn-draft', 'taylor-paused') $$,
+  'Member: does not see pending, draft or paused listings');
+
+select lives_ok($$ update public.members set title = 'Head Baker' where slug = 'morgan-member' $$,
+  'Member: edits own listing');
+select is((select title from public.members where slug = 'morgan-member'), 'Head Baker',
+  'Member: own edit goes live at once');
+select throws_ok($$ update public.members set role = 'admin' where slug = 'morgan-member' $$, '42501', null,
+  'Member: cannot change own role');
+select throws_ok($$ update public.members set status = 'active' where slug = 'morgan-member' $$, '42501', null,
+  'Member: cannot change own status');
+select throws_ok($$ update public.members set slug = 'morgan' where slug = 'morgan-member' $$, '42501', null,
+  'Member: cannot change own profile address');
+select is_empty($$ update public.members set title = 'x' where slug = 'jordan-lee' returning id $$,
+  'Member: cannot edit someone else''s listing');
+
+select lives_ok($$ insert into public.businesses (member_id, name) values (tests.member_id('morgan-member'), 'Morgan Gifts') $$,
+  'Member: adds a third business');
+select is((select slug from public.businesses where name = 'Morgan Gifts'), 'morgan-gifts',
+  'Member: business slug is made from its name');
+select throws_ok($$ insert into public.businesses (member_id, name) values (tests.member_id('morgan-member'), 'One Too Many') $$,
+  '23514', null,
+  'Member: cannot list more than 3 businesses');
+select throws_ok($$ insert into public.businesses (member_id, name) values (tests.member_id('jordan-lee'), 'Sneaky') $$,
+  '42501', null,
+  'Member: cannot add a business to someone else''s listing');
+
+select is_empty($$ select * from public.listing_edits $$,
+  'Member: cannot see the edit log');
+select tests.reset();
+select is((select count(*) from public.listing_edits), 2::bigint,
+  'Edit log: holds the member''s title change and added business, not seed data');
+select tests.act_as('member@example.com');
+
+select lives_ok($$
+  insert into public.referrals (from_member_id, to_member_id, contact_name, need)
+  values (tests.member_id('morgan-member'), tests.member_id('jordan-lee'), 'Kim Doe', 'Wants a trainer')
+$$, 'Member: sends a referral');
+select throws_ok($$
+  insert into public.referrals (from_member_id, to_member_id, contact_name, need)
+  values (tests.member_id('jordan-lee'), tests.member_id('riley-park'), 'Forged', 'x')
+$$, '42501', null, 'Member: cannot send a referral as someone else');
+select throws_ok($$
+  insert into public.referrals (from_member_id, to_member_id, contact_name, need)
+  values (tests.member_id('morgan-member'), tests.member_id('taylor-paused'), 'Kim Doe', 'x')
+$$, '42501', null, 'Member: cannot refer to a paused listing');
+select throws_ok($$
+  insert into public.referrals (from_member_id, to_member_id, contact_name, need, status, amount_cents)
+  values (tests.member_id('morgan-member'), tests.member_id('jordan-lee'), 'Kim Doe', 'x', 'won', 100)
+$$, '42501', null, 'Member: cannot create a referral that is already Won');
+
+select is((select count(*) from public.referrals), 3::bigint,
+  'Member: sees only referrals they sent or received');
+select is_empty($$ update public.referrals set status = 'won' where contact_name = 'Kim Doe' returning id $$,
+  'Member: the sender cannot change a referral''s status');
+
+select throws_ok($$ select public.approve_listing(tests.member_id('sam-pending')) $$, '42501', null,
+  'Member: cannot approve listings');
+select throws_ok($$ select public.pause_listings(array[tests.member_id('jordan-lee')]) $$, '42501', null,
+  'Member: cannot pause listings');
+select throws_ok($$ select public.confirm_amount(gen_random_uuid()) $$, '42501', null,
+  'Member: cannot confirm amounts');
+select throws_ok($$ select public.set_member_role(tests.member_id('morgan-member'), 'admin') $$, '42501', null,
+  'Member: cannot make anyone an admin');
+select is_empty($$ update public.site_settings set venue = 'Elsewhere' returning id $$,
+  'Member: cannot edit meeting details');
+select is_empty($$ update public.guidelines set body = 'x' returning id $$,
+  'Member: cannot edit the guidelines');
+select is((select count(*) from public.email_prefs), 1::bigint,
+  'Member: sees only their own email settings');
+select lives_ok($$ update public.email_prefs set monday_reminder = false $$,
+  'Member: turns off the Monday reminder');
+
+------------------------------------------------------------------------------
+-- Receiver (Jordan) moves the referral along
+------------------------------------------------------------------------------
+
+select tests.act_as('jordan.lee@example.com');
+
+select lives_ok($$ update public.referrals set status = 'contacted' where contact_name = 'Kim Doe' $$,
+  'Receiver: marks a referral Contacted');
+select lives_ok($$ update public.referrals set status = 'won', amount_cents = 120000 where contact_name = 'Kim Doe' $$,
+  'Receiver: marks it Won with an amount');
+select is((select amount_flagged from public.referrals where contact_name = 'Kim Doe'), false,
+  'Receiver: an ordinary amount is not flagged');
+select is((select count(*) from public.referral_events e join public.referrals r on r.id = e.referral_id
+            where r.contact_name = 'Kim Doe'), 3::bigint,
+  'Receiver: every status change is recorded');
+select lives_ok($$ update public.referrals set amount_cents = 5000000 where contact_name = 'Kim Doe' $$,
+  'Receiver: corrects the amount');
+select is((select amount_flagged from public.referrals where contact_name = 'Kim Doe'), true,
+  'Receiver: an amount over the threshold is flagged');
+select throws_ok($$ update public.referrals set amount_flagged = false where contact_name = 'Kim Doe' $$, '42501', null,
+  'Receiver: cannot clear the flag');
+
+------------------------------------------------------------------------------
+-- New person joining
+------------------------------------------------------------------------------
+
+select tests.act_as('newcomer@example.com');
+
+select lives_ok($$ insert into public.members (first_name, last_name) values ('Jordan', 'Lee') $$,
+  'Newcomer: starts a listing');
+select tests.reset();
+select results_eq(
+  $$ select slug, status::text, role::text, email::text from public.members where email = 'newcomer@example.com' $$,
+  $$ values ('jordan-lee-2', 'draft', 'member', 'newcomer@example.com') $$,
+  'Newcomer: listing starts as a draft member with a unique address');
+
+select tests.act_as('newcomer@example.com');
+select throws_ok($$ insert into public.members (first_name, last_name) values ('Second', 'Try') $$, '23505', null,
+  'Newcomer: only one listing per person');
+select throws_ok($$ select public.submit_listing() $$, '23514', null,
+  'Newcomer: cannot submit without a business');
+
+select tests.act_as('draft@example.com');
+select lives_ok($$ insert into public.businesses (member_id, name) values (tests.member_id('quinn-draft'), 'Quinn Co') $$,
+  'Draft member: adds a business');
+select throws_ok($$
+  insert into public.referrals (from_member_id, to_member_id, contact_name, need)
+  values (tests.member_id('quinn-draft'), tests.member_id('jordan-lee'), 'Kim', 'x')
+$$, '42501', null, 'Draft member: cannot send referrals before approval');
+select is(public.submit_listing(), 'pending'::public.member_status,
+  'Draft member: submits for approval');
+
+------------------------------------------------------------------------------
+-- Admin (Avery)
+------------------------------------------------------------------------------
+
+select tests.act_as('avery.admin@example.com');
+
+select is((select count(*) from public.members), 11::bigint,
+  'Admin: sees every listing');
+select is((select count(*) from public.referrals), 6::bigint,
+  'Admin: sees every referral');
+select lives_ok($$ select public.approve_listing(tests.member_id('sam-pending')) $$,
+  'Admin: approves a listing');
+select is((select status::text from public.members where slug = 'sam-pending'), 'active',
+  'Admin: approved listing is active');
+select throws_ok($$ select public.approve_listing(tests.member_id('sam-pending')) $$, 'P0002', null,
+  'Admin: a listing someone already handled is gone from the queue');
+select throws_ok($$ select public.send_back_listing(tests.member_id('quinn-draft'), '  ') $$, '23514', null,
+  'Admin: sending back needs a note');
+select lives_ok($$ select public.send_back_listing(tests.member_id('quinn-draft'), 'Please add a headshot.') $$,
+  'Admin: sends a listing back with a note');
+select is((select admin_note from public.members where slug = 'quinn-draft'), 'Please add a headshot.',
+  'Admin: the note is saved for the member');
+
+select lives_ok($$ update public.members set city = 'Chattanooga' where slug = 'riley-park' $$,
+  'Admin: edits someone''s listing');
+
+select lives_ok($$ select public.confirm_amount((select id from public.referrals where contact_name = 'Kim Doe'), 500000) $$,
+  'Admin: confirms and corrects a flagged amount');
+select results_eq(
+  $$ select amount_cents, amount_flagged from public.referrals where contact_name = 'Kim Doe' $$,
+  $$ values (500000::bigint, false) $$,
+  'Admin: corrected amount is trusted');
+
+select lives_ok($$ update public.site_settings set venue = 'New Venue', no_meeting_dates = array['2026-12-29'::date] $$,
+  'Admin: edits meeting details');
+select throws_ok($$ update public.site_settings set ad_enabled = true $$, '42501', null,
+  'Admin: cannot switch on ad space');
+select isnt_empty($$ update public.guidelines set body = 'Updated' where section = '1' returning id $$,
+  'Admin: edits the guidelines');
+select is_empty($$ select * from public.listing_edits $$,
+  'Admin: cannot see the edit log');
+select throws_ok($$ select public.undo_listing_edit(1) $$, '42501', null,
+  'Admin: cannot undo edits');
+select throws_ok($$ select public.set_member_role(tests.member_id('jordan-lee'), 'admin') $$, '42501', null,
+  'Admin: cannot add admins');
+
+select lives_ok($$ insert into public.reviews (quarter, member_id, admin_id, seen)
+                   values ('2027-Q1', tests.member_id('jordan-lee'), tests.member_id('avery-admin'), false) $$,
+  'Admin: records a review answer');
+select throws_ok($$ insert into public.reviews (quarter, member_id, admin_id, seen)
+                    values ('2027-Q1', tests.member_id('riley-park'), tests.member_id('blake-admin'), true) $$,
+  '42501', null, 'Admin: cannot answer for another admin');
+
+select results_eq($$ select * from public.pause_listings(array[tests.member_id('jordan-lee')]) $$,
+  $$ values (tests.member_id('jordan-lee')) $$,
+  'Admin: pauses a listing');
+select tests.act_as_visitor();
+select is_empty($$ select 1 from public.public_directory where slug = 'jordan-lee' $$,
+  'Paused listing disappears from the directory');
+select tests.act_as('avery.admin@example.com');
+select lives_ok($$ select public.restore_listing(tests.member_id('jordan-lee')) $$,
+  'Admin: restores a paused listing');
+
+------------------------------------------------------------------------------
+-- Super admin (Drew)
+------------------------------------------------------------------------------
+
+select tests.act_as('drew@example.com');
+
+select isnt_empty($$ select * from public.listing_edits where field = 'title' $$,
+  'Super admin: sees the edit log');
+select lives_ok($$ select public.undo_listing_edit(
+                     (select id from public.listing_edits where field = 'title' order by id limit 1)) $$,
+  'Super admin: undoes an edit');
+select is((select title from public.members where slug = 'morgan-member'), 'Owner',
+  'Super admin: undo restores the old value');
+select lives_ok($$ select public.undo_listing_edit(
+                     (select id from public.listing_edits where field = 'business_added' order by id limit 1)) $$,
+  'Super admin: undoes an added business');
+select is((select count(*) from public.businesses where name = 'Morgan Gifts'), 0::bigint,
+  'Super admin: the added business is removed');
+
+select lives_ok($$ update public.site_settings set ad_enabled = true $$,
+  'Super admin: switches on ad space');
+select lives_ok($$ select public.set_member_role(tests.member_id('riley-park'), 'admin') $$,
+  'Super admin: makes a member an admin');
+select throws_ok($$ select public.set_member_role(tests.member_id('drew-sample'), 'member') $$, '23514', null,
+  'Super admin: cannot demote the super admin');
+select throws_ok($$ select public.set_member_role(tests.member_id('avery-admin'), 'super_admin') $$, '23514', null,
+  'Super admin: a second super admin is not allowed');
+select lives_ok($$ select public.change_member_slug(tests.member_id('riley-park'), 'riley-park-web') $$,
+  'Super admin: changes a profile address');
+select is((select member_id from public.slug_redirects where old_slug = 'riley-park'), tests.member_id('riley-park-web'),
+  'Super admin: the old address redirects');
+
+select lives_ok($$ select public.transfer_super_admin(tests.member_id('avery-admin')) $$,
+  'Super admin: hands super admin to Avery');
+select tests.reset();
+select results_eq(
+  $$ select slug from public.members where role = 'super_admin' $$,
+  $$ values ('avery-admin') $$,
+  'There is exactly one super admin after a transfer');
+select tests.act_as('drew@example.com');
+select throws_ok($$ update public.site_settings set ad_enabled = false $$, '42501', null,
+  'Former super admin: no longer controls ad space');
+
+------------------------------------------------------------------------------
+-- Storage
+------------------------------------------------------------------------------
+
+select tests.act_as('member@example.com');
+select lives_ok(format($$ insert into storage.objects (bucket_id, name) values ('headshots', '%s/me.jpg') $$,
+                       tests.member_id('morgan-member')),
+  'Member: uploads a headshot to their own folder');
+select throws_ok(format($$ insert into storage.objects (bucket_id, name) values ('headshots', '%s/me.jpg') $$,
+                        tests.member_id('jordan-lee')),
+  '42501', null, 'Member: cannot upload into someone else''s folder');
+
+select tests.reset();
+select * from finish();
+rollback;
