@@ -37,6 +37,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"contact_messages": {
+                  Row: {
+                    "created_at": string,"email": string,"handled_at": string | null,"handled_by": string | null,"id": string,"message": string,"name": string,"topic": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"message": string,"name": string,"topic"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"message"?: string,"name"?: string,"topic"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contact_messages_handled_by_fkey"
+      columns: ["handled_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contact_messages_handled_by_fkey"
+      columns: ["handled_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"email_log": {
                   Row: {
                     "brevo_message_id": string | null,"created_at": string,"id": number,"status": string,"template": string,"to_email": string
@@ -79,14 +105,14 @@ isOneToOne: true
                   ]
                 },"guidelines": {
                   Row: {
-                    "body": string,"id": number,"position": number,"section": string,"title": string,"updated_at": string,"updated_by": string | null
+                    "body": string,"id": number,"position": number,"section": string,"short_title": string | null,"title": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string,"id"?: never,"position"?: number,"section": string,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                    "body"?: string,"id"?: never,"position"?: number,"section": string,"short_title"?: string | null,"title": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "body"?: string,"id"?: never,"position"?: number,"section"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "body"?: string,"id"?: never,"position"?: number,"section"?: string,"short_title"?: string | null,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {

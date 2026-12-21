@@ -1,5 +1,6 @@
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
+import { NoMeetingNotice } from "@/components/site/NoMeetingNotice";
 
 export default function PublicLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -11,6 +12,7 @@ export default function PublicLayout({ children }: Readonly<{ children: React.Re
         Skip to content
       </a>
       <Header />
+      <NoMeetingNotice />
       <main id="main">{children}</main>
       <Footer />
     </>

@@ -97,8 +97,20 @@ select throws_ok('select * from public.referrals', '42501', null,
   'Visitor: cannot read referrals');
 select throws_ok($$ update public.site_settings set venue = 'x' $$, '42501', null,
   'Visitor: cannot edit site settings');
-select is((select count(*) from public.guidelines), 4::bigint,
+select is((select count(*) from public.guidelines), 9::bigint,
   'Visitor: can read the guidelines');
+select lives_ok($$ insert into public.contact_messages (name, email, topic, message)
+                   values ('Pat Visitor', 'pat@example.com', 'visiting', 'Can I come on Tuesday?') $$,
+  'Visitor: sends a contact message');
+select throws_ok('select * from public.contact_messages', '42501', null,
+  'Visitor: cannot read contact messages');
+select throws_ok($$ insert into public.contact_messages (name, email, topic, message)
+                    values ('Pat', 'pat@example.com', 'sales', 'Hi') $$, '23514', null,
+  'Visitor: contact topic must be one of the form''s choices');
+select throws_ok($$ insert into public.contact_messages (name, email, message)
+                    select 'Pat', 'flood@example.com', 'Hi' from generate_series(1, 6) $$,
+  'P0001', 'Too many messages. Please try again later.',
+  'Visitor: more than 5 messages an hour from one address is refused');
 select throws_ok($$ select public.approve_listing(tests.member_id('sam-pending')) $$, '42501', null,
   'Visitor: cannot approve listings');
 
@@ -280,6 +292,10 @@ select throws_ok($$ update public.site_settings set ad_enabled = true $$, '42501
   'Admin: cannot switch on ad space');
 select isnt_empty($$ update public.guidelines set body = 'Updated' where section = '1' returning id $$,
   'Admin: edits the guidelines');
+select results_eq($$ select name from public.contact_messages $$, $$ values ('Pat Visitor'::text) $$,
+  'Admin: reads contact messages');
+select isnt_empty($$ update public.contact_messages set handled_at = now() returning id $$,
+  'Admin: marks contact messages handled');
 select is_empty($$ select * from public.listing_edits $$,
   'Admin: cannot see the edit log');
 select throws_ok($$ select public.undo_listing_edit(1) $$, '42501', null,

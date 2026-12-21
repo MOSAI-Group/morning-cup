@@ -119,8 +119,4 @@ from (values
 join public.members f on f.slug = r.from_slug
 join public.members t on t.slug = r.to_slug;
 
-insert into public.guidelines (section, title, body, position) values
-  ('1', 'Who we are', 'Placeholder text. The real Member Guidelines are added in Phase 2.', 1),
-  ('2', 'Showing up', 'Placeholder text.', 2),
-  ('3', 'Referrals', 'Placeholder text.', 3),
-  ('4', 'Your listing', 'Keep it factual: no ALL CAPS, no "!!", no "#1", "best in" or "guaranteed".', 4);
+-- The Member Guidelines are site content, added by a migration.
