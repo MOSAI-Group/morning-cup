@@ -74,7 +74,13 @@ Don't connect the repository under Workers & Pages › Import a repository; GitH
 
 **2. Supabase: access token and database password**
 
-1. In Supabase, click your avatar › **Account preferences › Access Tokens › Generate new token**. Name it `github-deploy`, copy it.
+1. In Supabase, click your avatar › **Account preferences › Access Tokens › Generate new token**. Name it `morning-cup-github-deploy`, limit it to this project, and give it only these permissions (everything else stays at No access):
+   - Project › **Project settings: Read**
+   - Database › **Migrations: Read and write**
+   - Database › **Connection pooling: Read**
+   - Database › **Database config: Read**
+
+   Copy the token (it's shown once). If a run of "Update database" fails for lack of a permission, its log names the one to add.
 2. You need the database password set when the project was created. If you don't have it: **Project Settings › Database › Reset database password**, and save the new one in your password manager.
 
 **3. GitHub: add the four secrets**
