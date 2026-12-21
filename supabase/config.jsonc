@@ -228,7 +228,7 @@
 
     "rate_limit": {
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-      "email_sent": 2,
+      "email_sent": 30,
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -282,13 +282,19 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // The sign-in email. New addresses get "confirmation", known ones
+      // "magic_link"; both are the same design (lib/email/supabase-template.ts).
+      // The hosted project uses the same file, pasted in the dashboard.
+      "template": {
+        "confirmation": {
+          "subject": "Your Morning Cup sign-in link",
+          "content_path": "./supabase/templates/sign-in.html"
+        },
+        "magic_link": {
+          "subject": "Your Morning Cup sign-in link",
+          "content_path": "./supabase/templates/sign-in.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

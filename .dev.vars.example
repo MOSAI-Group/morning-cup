@@ -1,3 +1,6 @@
 # Copy to .dev.vars for local development: server-only secrets for the Worker.
 # For local Supabase, paste the SECRET_KEY that `npx supabase status` prints.
 SUPABASE_SECRET_KEY=
+# Brevo (email). Leave empty locally: emails are then skipped and logged to the
+# console and the email_log table instead of being sent.
+BREVO_API_KEY=

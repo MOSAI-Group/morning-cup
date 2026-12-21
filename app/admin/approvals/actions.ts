@@ -1,0 +1,70 @@
+"use server";
+
+import { revalidatePath, revalidateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireAdmin, siteOrigin } from "@/lib/auth";
+import { emailContext, sendEmail } from "@/lib/email/send";
+import { liveEmail, sentBackEmail } from "@/lib/email/templates";
+import { createClient } from "@/lib/supabase/server";
+
+// Approve or send back a waiting listing. The database functions check the
+// caller is an admin and that the listing is still waiting, so two admins
+// acting at once can't both approve it.
+
+const back = (params: Record<string, string>) => `/admin/approvals?${new URLSearchParams(params)}`;
+
+async function load(id: string) {
+  const supabase = await createClient();
+  const { data: m } = await supabase.from("members").select("id, first_name, last_name, email, slug").eq("id", id).maybeSingle();
+  const { data: biz } = await supabase.from("businesses").select("name").eq("member_id", id).order("position").limit(1);
+  return { supabase, m, businessName: biz?.[0]?.name ?? null };
+}
+
+export async function approveListing(form: FormData) {
+  await requireAdmin("/admin/approvals");
+  const id = String(form.get("member_id") ?? "");
+  const { supabase, m } = await load(id);
+  if (!m) redirect(back({ error: "gone" }));
+
+  const { error } = await supabase.rpc("approve_listing", { p_member_id: id });
+  if (error) redirect(back({ id, error: error.code === "P0002" ? "handled" : "failed" }));
+
+  try {
+    revalidateTag("homepage-stats", "max");
+  } catch {
+    // The stats band refreshes on its own within 10 minutes.
+  }
+  const origin = await siteOrigin();
+  await sendEmail(
+    { email: m.email, name: `${m.first_name} ${m.last_name}` },
+    liveEmail(await emailContext(origin), { firstName: m.first_name, profileUrl: `${origin}/members/${m.slug}` }),
+  );
+  revalidatePath("/admin", "layout"); // the waiting count in the nav
+  redirect(back({ done: "approved", who: `${m.first_name} ${m.last_name}` }));
+}
+
+export async function sendBackListing(form: FormData) {
+  await requireAdmin("/admin/approvals");
+  const id = String(form.get("member_id") ?? "");
+  const note = String(form.get("note") ?? "").trim();
+  if (!note) redirect(back({ id, error: "note" }));
+  if (note.length > 2000) redirect(back({ id, error: "long" }));
+  const { supabase, m, businessName } = await load(id);
+  if (!m) redirect(back({ error: "gone" }));
+
+  const { error } = await supabase.rpc("send_back_listing", { p_member_id: id, p_note: note });
+  if (error) redirect(back({ id, error: error.code === "P0002" ? "handled" : "failed" }));
+
+  const origin = await siteOrigin();
+  await sendEmail(
+    { email: m.email, name: `${m.first_name} ${m.last_name}` },
+    sentBackEmail(await emailContext(origin), {
+      firstName: m.first_name,
+      businessName,
+      note,
+      updateUrl: `${origin}/login?next=${encodeURIComponent("/join/review")}`,
+    }),
+  );
+  revalidatePath("/admin", "layout");
+  redirect(back({ done: "sent_back", who: `${m.first_name} ${m.last_name}` }));
+}
