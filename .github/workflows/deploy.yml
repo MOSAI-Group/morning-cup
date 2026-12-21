@@ -48,4 +48,14 @@ jobs:
         run: npx vinext-cloudflare deploy
       - name: Upload preview version
         if: steps.secrets.outputs.ready == 'true' && github.event_name == 'pull_request'
-        run: npx vinext-cloudflare deploy --no-promote
+        # Before the first deploy from main there's no Worker to add a preview
+        # version to; note that and pass rather than fail.
+        run: |
+          set +e
+          npx vinext-cloudflare deploy --no-promote 2>&1 | tee deploy.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ] && grep -q "needs an existing Cloudflare Worker" deploy.log; then
+            echo "::notice::No preview yet: the site gets created on Cloudflare by the first deploy from main."
+            exit 0
+          fi
+          exit "$status"

@@ -6,7 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 // for now it proves the shared header, footer, fonts, colours and the live
 // connection to Supabase (the stats band reads homepage_stats()).
 
-export const revalidate = 600;
+// Built fresh on each visit for now. The plan's 10-minute refresh needs a
+// cache store on Cloudflare (vinext's KV cache adapter), added in Phase 2.
+export const dynamic = "force-dynamic";
 
 async function getStats() {
   if (!supabaseConfigured()) return null;
