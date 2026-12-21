@@ -1,0 +1,3 @@
+# Copy to .dev.vars for local development: server-only secrets for the Worker.
+# For local Supabase, paste the SECRET_KEY that `npx supabase status` prints.
+SUPABASE_SECRET_KEY=

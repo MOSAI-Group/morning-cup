@@ -1,0 +1,105 @@
+# Setup
+
+How to run Morning Cup locally, and how the hosted pieces (Supabase, Cloudflare) are wired. The build plan is in [BUILD_PLAN.md](BUILD_PLAN.md).
+
+## Local development (developers only)
+
+You need Node 22 and Docker.
+
+```bash
+npm install
+cp .env.example .env.local        # points local work at local Supabase, not the hosted one
+cp .dev.vars.example .dev.vars    # then paste the SECRET_KEY from `npx supabase status`
+npm run db:start                  # local Supabase: applies migrations and seed data
+npm run dev                       # http://localhost:5173
+```
+
+Sign-in emails sent locally land in Mailpit at http://127.0.0.1:54324. The sample accounts are listed at the top of `supabase/seed.sql` (for example `drew@example.com` is the super admin).
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` / `npm run start` | Production build, then run it locally in the Workers runtime (port 4173) |
+| `npm run typecheck` | Generates Worker types, then runs TypeScript |
+| `npm test` | Unit tests (Vitest) |
+| `npm run db:reset` | Rebuild the local database from migrations and seed |
+| `npm run db:test` | Database access-rule tests (pgTAP, `supabase/tests`) |
+| `npm run db:types` | Regenerate `lib/supabase/database.types.ts` after a schema change |
+
+GitHub Actions runs typecheck, unit tests, build and the database tests on every pull request (`.github/workflows/ci.yml`).
+
+## How the code is laid out
+
+- `app/(public)` public site, `app/join`, `app/portal`, `app/admin` (later phases)
+- `components/site` header, phone menu, footer, logo
+- `lib/supabase` browser, server and secret-key clients, plus generated types
+- `proxy.ts` refreshes the sign-in session on signed-in areas only, so public pages stay cacheable
+- `supabase/migrations` schema, rules, access, functions, storage; `supabase/seed.sql` sample data; `supabase/tests` access tests
+
+### Where the rules live
+
+- **Who can read or write what:** column grants and row-level security in `20261221000300_access.sql`. Members can only write the listing fields they own; role, status, slug and approval fields aren't writable by anyone through the API.
+- **Actions:** approve, send back, pause, restore, confirm an amount, undo an edit, change roles and change a profile address are Postgres functions in `20261221000400_functions.sql`. Each checks the caller's role.
+- **Automatic behaviour:** triggers in `20261221000200_rules.sql` fill in slugs, link a sign-in to an imported member by email, cap businesses at the `site_settings.max_businesses` value, log edits to live listings, record referral history and flag unusual Won amounts.
+- **Visitors** read active listings through the `public_directory` view (no email or phone) and one profile's contact details at a time through `member_contact(slug)`.
+
+## Environment values
+
+| Name | Where it goes | Secret? |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | `.env.production` (committed); `.env.local` for local work | No |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `.env.production` (committed); `.env.local` for local work | No (it's in the browser) |
+| `SUPABASE_SECRET_KEY` | Cloudflare Worker secret; `.dev.vars` for local work | **Yes.** Never in the repo, a chat or a doc |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub repository secrets | Yes |
+| `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | GitHub repository secrets | Yes |
+
+`NEXT_PUBLIC_*` values are baked into the build, which is why they live in a committed file rather than in Cloudflare.
+
+## Hosted setup (no terminal needed)
+
+GitHub does the deploying. Nothing is run from a computer:
+
+- **Deploy site** (`.github/workflows/deploy.yml`): every push to `main` builds the site and deploys it to Cloudflare. Every pull request uploads a preview version with its own address, without changing what's live.
+- **Update database** (`.github/workflows/database.yml`): when new migration files reach `main`, it applies them to Supabase. Run it by hand from the Actions tab, with "Also load the sample members" ticked, to load the sample data once.
+- **CI** (`.github/workflows/ci.yml`): checks every pull request.
+
+### One-time setup
+
+**1. Cloudflare: Account ID and API token**
+
+1. In the Cloudflare dashboard, open **Workers & Pages**. Copy the **Account ID** shown on the right.
+2. Go to **My Profile › API Tokens › Create Token**. Use the **Edit Cloudflare Workers** template. Under Account Resources, pick your account; under Zone Resources, pick **All zones from an account** and your account. Create the token and copy it (it's shown once).
+
+Don't connect the repository under Workers & Pages › Import a repository; GitHub deploys instead. Don't change any DNS records for morningcupnetworking.com yet: the current site stays where it is until cut-over in Phase 6.
+
+**2. Supabase: access token and database password**
+
+1. In Supabase, click your avatar › **Account preferences › Access Tokens › Generate new token**. Name it `morning-cup-github-deploy`, limit it to this project, and give it only these permissions (everything else stays at No access):
+   - Project › **Project settings: Read**
+   - Database › **Migrations: Read and write**
+   - Database › **Connection pooling: Read**
+   - Database › **Database config: Read**
+
+   Copy the token (it's shown once). If a run of "Update database" fails for lack of a permission, its log names the one to add.
+2. You need the database password set when the project was created. If you don't have it: **Project Settings › Database › Reset database password**, and save the new one in your password manager.
+
+**3. GitHub: add the four secrets**
+
+In the repository on GitHub: **Settings › Secrets and variables › Actions › New repository secret**. Add each one exactly as named:
+
+| Name | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | the token from step 1.2 |
+| `CLOUDFLARE_ACCOUNT_ID` | the Account ID from step 1.1 |
+| `SUPABASE_ACCESS_TOKEN` | the token from step 2.1 |
+| `SUPABASE_DB_PASSWORD` | the password from step 2.2 |
+
+**4. Merge and load sample data**
+
+1. Merge the pull request. Under the **Actions** tab, "Deploy site" and "Update database" start on their own.
+2. Then **Actions › Update database › Run workflow**, tick "Also load the sample members", and **Run workflow**. Do this once, and only before launch.
+
+### Later
+
+- **Phase 3 (sign-in):** add `SUPABASE_SECRET_KEY` as a secret on the Worker (Cloudflare › Workers & Pages › morning-cup › Settings › Variables and Secrets), and set Supabase's Authentication › URL Configuration to the site's addresses.
+- **Phase 6 (launch):** point morningcupnetworking.com at the Worker and remove the sample members.

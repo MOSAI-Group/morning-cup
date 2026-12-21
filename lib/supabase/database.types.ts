@@ -1,0 +1,561 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "businesses": {
+                  Row: {
+                    "about": string | null,"brand_color": string | null,"created_at": string,"id": string,"ideal_referral": string | null,"industry_id": number | null,"logo_path": string | null,"member_id": string,"name": string,"position": number,"services": (string)[],"slug": string,"socials": NonNullable<Json>,"updated_at": string,"website": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "about"?: string | null,"brand_color"?: string | null,"created_at"?: string,"id"?: string,"ideal_referral"?: string | null,"industry_id"?: number | null,"logo_path"?: string | null,"member_id": string,"name": string,"position"?: number,"services"?: (string)[],"slug": string,"socials"?: NonNullable<Json>,"updated_at"?: string,"website"?: string | null
+                  }
+                  Update: {
+                    "about"?: string | null,"brand_color"?: string | null,"created_at"?: string,"id"?: string,"ideal_referral"?: string | null,"industry_id"?: number | null,"logo_path"?: string | null,"member_id"?: string,"name"?: string,"position"?: number,"services"?: (string)[],"slug"?: string,"socials"?: NonNullable<Json>,"updated_at"?: string,"website"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "businesses_industry_id_fkey"
+      columns: ["industry_id"]
+isOneToOne: false
+      referencedRelation: "industries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "businesses_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "businesses_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"email_log": {
+                  Row: {
+                    "brevo_message_id": string | null,"created_at": string,"id": number,"status": string,"template": string,"to_email": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brevo_message_id"?: string | null,"created_at"?: string,"id"?: never,"status": string,"template": string,"to_email": string
+                  }
+                  Update: {
+                    "brevo_message_id"?: string | null,"created_at"?: string,"id"?: never,"status"?: string,"template"?: string,"to_email"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"email_prefs": {
+                  Row: {
+                    "member_id": string,"monday_reminder": boolean,"new_referral": boolean,"referral_updates": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "member_id": string,"monday_reminder"?: boolean,"new_referral"?: boolean,"referral_updates"?: boolean
+                  }
+                  Update: {
+                    "member_id"?: string,"monday_reminder"?: boolean,"new_referral"?: boolean,"referral_updates"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_prefs_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: true
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "email_prefs_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: true
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"guidelines": {
+                  Row: {
+                    "body": string,"id": number,"position": number,"section": string,"title": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"id"?: never,"position"?: number,"section": string,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"id"?: never,"position"?: number,"section"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "guidelines_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "guidelines_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"industries": {
+                  Row: {
+                    "id": number,"name": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: never,"name": string,"position"?: number
+                  }
+                  Update: {
+                    "id"?: never,"name"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"listing_edits": {
+                  Row: {
+                    "actor_id": string | null,"after": Json | null,"before": Json | null,"business_id": string | null,"created_at": string,"field": string,"id": number,"member_id": string,"undone_at": string | null,"undone_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"after"?: Json | null,"before"?: Json | null,"business_id"?: string | null,"created_at"?: string,"field": string,"id"?: never,"member_id": string,"undone_at"?: string | null,"undone_by"?: string | null
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"after"?: Json | null,"before"?: Json | null,"business_id"?: string | null,"created_at"?: string,"field"?: string,"id"?: never,"member_id"?: string,"undone_at"?: string | null,"undone_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "listing_edits_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_edits_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_edits_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_edits_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_edits_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_edits_undone_by_fkey"
+      columns: ["undone_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_edits_undone_by_fkey"
+      columns: ["undone_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"members": {
+                  Row: {
+                    "admin_note": string | null,"approved_at": string | null,"approved_by": string | null,"city": string | null,"email": string,"first_name": string,"headshot_path": string | null,"id": string,"joined_at": string,"last_name": string,"layout": Database["public"]['Enums']["listing_layout"],"onepagerr_url": string | null,"phone": string | null,"pronouns": string | null,"pronunciation": string | null,"role": Database["public"]['Enums']["member_role"],"service_area": string | null,"slug": string,"status": Database["public"]['Enums']["member_status"],"submitted_at": string | null,"title": string | null,"updated_at": string,"user_id": string | null,"wording_flags": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"city"?: string | null,"email": string,"first_name": string,"headshot_path"?: string | null,"id"?: string,"joined_at"?: string,"last_name": string,"layout"?: Database["public"]['Enums']["listing_layout"],"onepagerr_url"?: string | null,"phone"?: string | null,"pronouns"?: string | null,"pronunciation"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"service_area"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["member_status"],"submitted_at"?: string | null,"title"?: string | null,"updated_at"?: string,"user_id"?: string | null,"wording_flags"?: (string)[]
+                  }
+                  Update: {
+                    "admin_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"city"?: string | null,"email"?: string,"first_name"?: string,"headshot_path"?: string | null,"id"?: string,"joined_at"?: string,"last_name"?: string,"layout"?: Database["public"]['Enums']["listing_layout"],"onepagerr_url"?: string | null,"phone"?: string | null,"pronouns"?: string | null,"pronunciation"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"service_area"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["member_status"],"submitted_at"?: string | null,"title"?: string | null,"updated_at"?: string,"user_id"?: string | null,"wording_flags"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "members_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "members_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"referral_events": {
+                  Row: {
+                    "actor_id": string | null,"amount_cents": number | null,"created_at": string,"from_status": Database["public"]['Enums']["referral_status"] | null,"id": number,"referral_id": string,"to_status": Database["public"]['Enums']["referral_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"amount_cents"?: number | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["referral_status"] | null,"id"?: never,"referral_id": string,"to_status": Database["public"]['Enums']["referral_status"]
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"amount_cents"?: number | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["referral_status"] | null,"id"?: never,"referral_id"?: string,"to_status"?: Database["public"]['Enums']["referral_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "referral_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referral_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referral_events_referral_id_fkey"
+      columns: ["referral_id"]
+isOneToOne: false
+      referencedRelation: "referrals"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"referrals": {
+                  Row: {
+                    "amount_cents": number | null,"amount_confirmed_by": string | null,"amount_flagged": boolean,"contact_company": string | null,"contact_email": string | null,"contact_name": string,"contact_phone": string | null,"created_at": string,"from_member_id": string,"id": string,"need": string,"status": Database["public"]['Enums']["referral_status"],"status_changed_at": string,"to_business_id": string | null,"to_member_id": string,"warm_intro": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents"?: number | null,"amount_confirmed_by"?: string | null,"amount_flagged"?: boolean,"contact_company"?: string | null,"contact_email"?: string | null,"contact_name": string,"contact_phone"?: string | null,"created_at"?: string,"from_member_id": string,"id"?: string,"need": string,"status"?: Database["public"]['Enums']["referral_status"],"status_changed_at"?: string,"to_business_id"?: string | null,"to_member_id": string,"warm_intro"?: boolean
+                  }
+                  Update: {
+                    "amount_cents"?: number | null,"amount_confirmed_by"?: string | null,"amount_flagged"?: boolean,"contact_company"?: string | null,"contact_email"?: string | null,"contact_name"?: string,"contact_phone"?: string | null,"created_at"?: string,"from_member_id"?: string,"id"?: string,"need"?: string,"status"?: Database["public"]['Enums']["referral_status"],"status_changed_at"?: string,"to_business_id"?: string | null,"to_member_id"?: string,"warm_intro"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "referrals_amount_confirmed_by_fkey"
+      columns: ["amount_confirmed_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referrals_amount_confirmed_by_fkey"
+      columns: ["amount_confirmed_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referrals_from_member_id_fkey"
+      columns: ["from_member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referrals_from_member_id_fkey"
+      columns: ["from_member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referrals_to_business_id_fkey"
+      columns: ["to_business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referrals_to_member_id_fkey"
+      columns: ["to_member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referrals_to_member_id_fkey"
+      columns: ["to_member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reviews": {
+                  Row: {
+                    "admin_id": string,"created_at": string,"id": number,"member_id": string,"quarter": string,"seen": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_id": string,"created_at"?: string,"id"?: never,"member_id": string,"quarter": string,"seen": boolean
+                  }
+                  Update: {
+                    "admin_id"?: string,"created_at"?: string,"id"?: never,"member_id"?: string,"quarter"?: string,"seen"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reviews_admin_id_fkey"
+      columns: ["admin_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_admin_id_fkey"
+      columns: ["admin_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"site_settings": {
+                  Row: {
+                    "ad_enabled": boolean,"ad_min_run_weeks": number | null,"ad_price_cents": number | null,"ad_spots": number | null,"address": string,"amount_flag_threshold_cents": number,"id": boolean,"max_businesses": number,"meeting_day": string,"meeting_end": string,"meeting_start": string,"no_meeting_dates": (string)[],"review_due_date": string | null,"timezone": string,"updated_at": string,"updated_by": string | null,"venue": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ad_enabled"?: boolean,"ad_min_run_weeks"?: number | null,"ad_price_cents"?: number | null,"ad_spots"?: number | null,"address"?: string,"amount_flag_threshold_cents"?: number,"id"?: boolean,"max_businesses"?: number,"meeting_day"?: string,"meeting_end"?: string,"meeting_start"?: string,"no_meeting_dates"?: (string)[],"review_due_date"?: string | null,"timezone"?: string,"updated_at"?: string,"updated_by"?: string | null,"venue"?: string
+                  }
+                  Update: {
+                    "ad_enabled"?: boolean,"ad_min_run_weeks"?: number | null,"ad_price_cents"?: number | null,"ad_spots"?: number | null,"address"?: string,"amount_flag_threshold_cents"?: number,"id"?: boolean,"max_businesses"?: number,"meeting_day"?: string,"meeting_end"?: string,"meeting_start"?: string,"no_meeting_dates"?: (string)[],"review_due_date"?: string | null,"timezone"?: string,"updated_at"?: string,"updated_by"?: string | null,"venue"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "site_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "site_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"slug_redirects": {
+                  Row: {
+                    "created_at": string,"member_id": string,"old_slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"member_id": string,"old_slug": string
+                  }
+                  Update: {
+                    "created_at"?: string,"member_id"?: string,"old_slug"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "slug_redirects_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "slug_redirects_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            "public_directory": {
+                  Row: {
+                    "businesses": NonNullable<Json>,"city": string | null,"first_name": string,"headshot_path": string | null,"id": string,"joined_at": string,"last_name": string,"layout": Database["public"]['Enums']["listing_layout"],"onepagerr_url": string | null,"pronouns": string | null,"pronunciation": string | null,"service_area": string | null,"slug": string,"title": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "businesses"?: never,"city"?: string | null,"first_name"?: string | null,"headshot_path"?: string | null,"id"?: string | null,"joined_at"?: string | null,"last_name"?: string | null,"layout"?: Database["public"]['Enums']["listing_layout"] | null,"onepagerr_url"?: string | null,"pronouns"?: string | null,"pronunciation"?: string | null,"service_area"?: string | null,"slug"?: string | null,"title"?: string | null
+                         }
+                        Update: {
+                           "businesses"?: never,"city"?: string | null,"first_name"?: string | null,"headshot_path"?: string | null,"id"?: string | null,"joined_at"?: string | null,"last_name"?: string | null,"layout"?: Database["public"]['Enums']["listing_layout"] | null,"onepagerr_url"?: string | null,"pronouns"?: string | null,"pronunciation"?: string | null,"service_area"?: string | null,"slug"?: string | null,"title"?: string | null
+                         }
+                        Relationships: [
+                    
+                  ]
+                }
+          }
+          Functions: {
+            "approve_listing":
+{ Args: { "p_member_id": string }; Returns: undefined
+                           },
+"change_member_slug":
+{ Args: { "p_member_id": string,"p_new_slug": string }; Returns: undefined
+                           },
+"confirm_amount":
+{ Args: { "p_amount_cents"?: number,"p_referral_id": string }; Returns: undefined
+                           },
+"homepage_stats":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active_member_count": number,"referral_count": number,"won_total_cents": number
+            }[]
+                           },
+"member_contact":
+{ Args: { "p_slug": string }; Returns: {
+              "email": string,"phone": string
+            }[]
+                           },
+"pause_listings":
+{ Args: { "p_member_ids": (string)[] }; Returns: string[]
+                           },
+"restore_listing":
+{ Args: { "p_member_id": string }; Returns: undefined
+                           },
+"send_back_listing":
+{ Args: { "p_member_id": string,"p_note": string }; Returns: undefined
+                           },
+"set_member_role":
+{ Args: { "p_member_id": string,"p_role": Database["public"]['Enums']["member_role"] }; Returns: undefined
+                           },
+"submit_listing":
+{ Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["member_status"]
+                           },
+"transfer_super_admin":
+{ Args: { "p_member_id": string }; Returns: undefined
+                           },
+"undo_listing_edit":
+{ Args: { "p_edit_id": number }; Returns: undefined
+                           }
+          }
+          Enums: {
+            "listing_layout": "tabs"|"stacked"|"combined","member_role": "member"|"admin"|"super_admin","member_status": "draft"|"pending"|"active"|"sent_back"|"paused"|"archived","referral_status": "new"|"contacted"|"meeting"|"won"|"not_a_fit"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "listing_layout": ["tabs", "stacked", "combined"],"member_role": ["member", "admin", "super_admin"],"member_status": ["draft", "pending", "active", "sent_back", "paused", "archived"],"referral_status": ["new", "contacted", "meeting", "won", "not_a_fit"]
+          }
+        }
+} as const
