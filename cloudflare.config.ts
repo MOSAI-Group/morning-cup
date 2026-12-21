@@ -13,9 +13,9 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       IMAGES: bindings.images(),
-      // Server-only. Set with: npx cf workers secrets put SUPABASE_SECRET_KEY
-      // (or in the Cloudflare dashboard › Worker › Settings › Variables and Secrets).
-      SUPABASE_SECRET_KEY: bindings.secret(),
+      // SUPABASE_SECRET_KEY is added in Phase 3, once the Worker exists and the
+      // secret has been set in the Cloudflare dashboard. Declaring it here makes
+      // it required, and Cloudflare refuses to create a Worker without it.
     },
   }),
 });
