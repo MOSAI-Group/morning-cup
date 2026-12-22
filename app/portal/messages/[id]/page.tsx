@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MessageComposer } from "@/components/portal/MessageComposer";
 import { panelClass } from "@/components/portal/ui";
-import { ChevronLeft } from "@/components/site/icons";
+import { MessageActions } from "@/components/portal/MessageActions";
 import { requireMember } from "@/lib/portal";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,20 +20,19 @@ export default async function ConversationPage({ params }: Props) {
   const supabase = await createClient();
   // Opening the conversation counts as reading it (clears the bubble).
   await supabase.rpc("mark_conversation_read", { p_conversation_id: id });
-  const [{ data: list }, { data: messages }] = await Promise.all([
-    supabase.rpc("my_conversations"),
-    supabase.from("messages").select("id, sender_id, body, created_at").eq("conversation_id", id).order("created_at").order("id"),
-  ]);
+  const { data: list } = await supabase.rpc("my_conversations");
   const c = (list ?? []).find((x) => x.id === id);
   if (!c) notFound();
+  // After a delete, only what came later shows.
+  let query = supabase.from("messages").select("id, sender_id, body, created_at").eq("conversation_id", id);
+  if (c.cleared_at) query = query.gt("created_at", c.cleared_at);
+  const { data: messages } = await query.order("created_at").order("id");
   const canReply = c.other_active || ["active", "paused"].includes(viewer.member.status);
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <Link href="/portal/messages" className="inline-flex items-center gap-1 text-sm font-bold">
-          <ChevronLeft size={16} /> All messages
-        </Link>
+      <MessageActions kind="c" id={c.id} archived={c.box === "archived"} />
+      <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-[-0.6px] md:text-[32px]">{c.other_name}</h1>
         {c.other_active && (
           <Link href={`/members/${c.other_slug}`} className="text-sm font-semibold" target="_blank">

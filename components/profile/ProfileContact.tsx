@@ -75,7 +75,12 @@ export function ProfileContact({
 
   const err = state.errors ?? {};
   const label = "flex flex-col gap-2 text-sm font-semibold text-[#3a3a3a]";
-  const required = <span className="text-xs font-medium text-[#b3261e]">Required</span>;
+  const required = (
+    <span className="inline-flex items-center self-center">
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-[#d14343]" />
+      <span className="sr-only">(required)</span>
+    </span>
+  );
   const errorText = (id: string, text?: string) =>
     text ? (
       <span id={id} className="text-sm font-medium text-[#b3261e]">
@@ -94,28 +99,26 @@ export function ProfileContact({
       )}
       <div className="flex flex-wrap gap-4">
         <label className={`${label} flex-[1_1_200px]`}>
-          <span className="flex items-baseline gap-2">Your name {required}</span>
+          <span className="flex items-center gap-1.5">Your name {required}</span>
           <input name="name" type="text" autoComplete="name" required maxLength={120} defaultValue={state.fields.name}
             aria-invalid={!!err.name} aria-describedby={err.name ? "inq-name-error" : undefined} className={`h-[50px] ${field}`} />
           {errorText("inq-name-error", err.name)}
         </label>
         <label className={`${label} flex-[1_1_200px]`}>
-          <span className="flex items-baseline gap-2">Email {required}</span>
+          <span className="flex items-center gap-1.5">Email {required}</span>
           <input name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={state.fields.email}
             aria-invalid={!!err.email} aria-describedby={err.email ? "inq-email-error" : undefined} className={`h-[50px] ${field}`} />
           {errorText("inq-email-error", err.email)}
         </label>
         <label className={`${label} flex-[1_1_200px]`}>
-          <span className="flex items-baseline gap-2">
-            Phone <span className="text-xs font-medium text-[#5e6676]">(optional)</span>
-          </span>
+          Phone
           <input name="phone" type="tel" autoComplete="tel" maxLength={40} defaultValue={state.fields.phone}
             aria-invalid={!!err.phone} aria-describedby={err.phone ? "inq-phone-error" : undefined} className={`h-[50px] ${field}`} />
           {errorText("inq-phone-error", err.phone)}
         </label>
       </div>
       <label className={label}>
-        <span className="flex items-baseline gap-2">Message {required}</span>
+        <span className="flex items-center gap-1.5">Message {required}</span>
         <textarea name="message" rows={5} required maxLength={5000} defaultValue={state.fields.message}
           placeholder={`What can ${firstName} help you with?`}
           aria-invalid={!!err.message} aria-describedby={err.message ? "inq-message-error" : undefined}

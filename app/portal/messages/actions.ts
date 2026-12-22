@@ -52,8 +52,30 @@ export async function sendMessage(_prev: SendState, form: FormData): Promise<Sen
   redirect(`/portal/messages/${data.conversation_id}#latest`);
 }
 
-export async function deleteInquiry(form: FormData) {
-  const supabase = await createClient();
-  await supabase.from("inquiries").delete().eq("id", String(form.get("id") ?? ""));
-  redirect("/portal/messages?deleted=1");
+const ACTIONS = ["archive", "unarchive", "delete", "read", "unread"] as const;
+const DONE: Record<(typeof ACTIONS)[number], string> = {
+  archive: "archived",
+  unarchive: "moved",
+  delete: "deleted",
+  read: "read",
+  unread: "unread",
+};
+
+// Inbox buttons, for the ticked rows or the open message. "back" is the
+// list (or page) to return to, which must be in the portal's messages.
+export async function updateMailbox(form: FormData) {
+  const action = String(form.get("action") ?? "") as (typeof ACTIONS)[number];
+  const back = String(form.get("back") ?? "/portal/messages");
+  const safeBack = back.startsWith("/portal/messages") ? back : "/portal/messages";
+  if (!ACTIONS.includes(action)) redirect(safeBack);
+  const conversations = form.getAll("c").map(String).filter(Boolean);
+  const inquiries = form.getAll("i").map(String).filter(Boolean);
+  const n = conversations.length + inquiries.length;
+  if (n) {
+    const supabase = await createClient();
+    await supabase.rpc("update_mailbox", { p_conversations: conversations, p_inquiries: inquiries, p_action: action });
+  }
+  revalidatePath("/portal", "layout");
+  const sep = safeBack.includes("?") ? "&" : "?";
+  redirect(n ? `${safeBack}${sep}done=${DONE[action]}&n=${n}` : safeBack);
 }
