@@ -133,8 +133,9 @@ export default async function HomePage() {
 
       {/* Stats band */}
       <section aria-label="Referral impact" className="bg-navy">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-y-6 px-5 py-9 md:gap-y-4 md:px-6">
-          <div className="flex flex-[1_1_260px] flex-col gap-1.5 pr-6">
+        {/* Stats stretch to the same height, so the numbers line up and longer labels run down. */}
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-stretch gap-y-6 px-5 py-9 md:gap-y-4 md:px-6">
+          <div className="flex flex-[1_1_260px] flex-col justify-center gap-1.5 pr-6">
             <span className="text-xs font-bold tracking-[1.4px] text-sky uppercase">
               This year at Morning Cup
             </span>
@@ -276,15 +277,16 @@ export default async function HomePage() {
       {/* Member spotlight: OnePagerr (Homepage design, before the footer) */}
       <section className="bg-navy text-white">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-10 px-5 py-14 md:gap-16 md:px-6 md:py-24">
-          <div className="relative mx-auto flex aspect-square w-full max-w-[300px] flex-[1_1_300px] items-center justify-center md:max-w-[440px] md:flex-[1_1_380px]">
-            <div className="absolute inset-0 rounded-full bg-white" aria-hidden="true" />
+          {/* The circle sets the size; the phone is centred on it and may run past its top and bottom. */}
+          <div className="relative mx-auto w-full max-w-[300px] flex-[1_1_300px] md:max-w-[440px] md:flex-[1_1_380px]">
+            <div className="aspect-square w-full rounded-full bg-white" aria-hidden="true" />
             <img
               src="/images/onepagerr-phone.webp"
               alt="A OnePagerr digital card on a phone"
               width={523}
               height={1080}
               loading="lazy"
-              className="relative h-[112%] w-auto drop-shadow-[0_18px_30px_rgba(0,0,0,0.25)]"
+              className="absolute top-1/2 left-1/2 h-[112%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_18px_30px_rgba(0,0,0,0.25)]"
             />
           </div>
           <div className="flex min-w-0 flex-[1_1_460px] flex-col gap-5">
@@ -319,8 +321,8 @@ export default async function HomePage() {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex flex-[1_1_200px] flex-col gap-1 border-white/20 py-2 md:border-l md:px-6">
-      <span className="font-display text-[36px] font-extrabold tracking-[-1px] text-white md:text-[40px]">
+    <div className="flex flex-[1_1_200px] flex-col justify-start gap-2 border-white/20 py-2 md:border-l md:px-6">
+      <span className="font-display text-[36px] leading-none font-extrabold tracking-[-1px] text-white md:text-[40px]">
         {value}
       </span>
       <span className="text-[15px] text-mist">{label}</span>
