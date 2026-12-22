@@ -94,7 +94,7 @@ export default async function HomePage() {
                 </div>
                 <span className="text-[15px] text-body">
                   <strong className="text-ink">
-                    {count.format(memberCount)} local businesses
+                    {count.format(memberCount)} {memberCount === 1 ? "member" : "members"}
                   </strong>{" "}
                   in the directory
                 </span>
@@ -155,7 +155,7 @@ export default async function HomePage() {
               />
               <Stat
                 value={count.format(stats.activeMemberCount)}
-                label="local businesses in the directory"
+                label="members in the directory"
               />
             </>
           ) : (
@@ -290,9 +290,6 @@ export default async function HomePage() {
             />
           </div>
           <div className="flex min-w-0 flex-[1_1_460px] flex-col gap-5">
-            <span className="self-start rounded-md border border-white/30 px-2.5 py-[5px] text-xs font-bold tracking-[1.4px] text-[#c9d6ee] uppercase">
-              Sponsored · Member Spotlight
-            </span>
             <h2 className="m-0 text-[32px] leading-[1.08] font-extrabold tracking-[-1px] md:text-[44px]">
               Ready to Maximize
               <br />

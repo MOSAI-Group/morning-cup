@@ -43,7 +43,7 @@ export function Footer() {
               <a
                 href="mailto:hello@morningcupnetworking.com"
                 aria-label="Email Morning Cup"
-                className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-white/10"
+                className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-white/10 text-white hover:bg-white/20"
               >
                 <svg
                   width="18"
@@ -82,7 +82,14 @@ export function Footer() {
         <div className="flex flex-wrap justify-between gap-3 border-t border-white/15 pt-6 text-sm">
           <span>
             Designed by{" "}
-            <span className="font-semibold text-white">MOSAI Group</span>
+            <a
+              href="https://mosaigroup.com"
+              target="_blank"
+              rel="noopener"
+              className="font-semibold text-white hover:underline"
+            >
+              MOSAI Group
+            </a>
           </span>
           <span className="flex gap-5">
             <Link href="/privacy" className="text-mist hover:text-white">

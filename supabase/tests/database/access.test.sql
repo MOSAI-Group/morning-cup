@@ -581,6 +581,19 @@ select throws_ok(format($$ insert into storage.objects (bucket_id, name) values 
                         tests.member_id('jordan-lee')),
   '42501', null, 'Member: cannot upload into someone else''s folder');
 
+-- Question of the Day: admins only
+select tests.act_as('member@example.com');
+select is((select count(*)::int from public.question_of_the_day), 0, 'Member: cannot read the Question of the Day');
+update public.question_of_the_day set question = 'Hacked?';
+select tests.act_as('avery.admin@example.com');
+select is((select question from public.question_of_the_day), '', 'Member: cannot change the Question of the Day');
+select lives_ok($$ update public.question_of_the_day set question = 'Best advice this year?' where id $$,
+  'Admin: writes the Question of the Day');
+select is((select question from public.question_of_the_day), 'Best advice this year?', 'Admin: reads it back');
+select tests.act_as_visitor();
+select throws_ok($$ select question from public.question_of_the_day $$, '42501', null,
+  'Visitor: cannot read the Question of the Day');
+
 select tests.reset();
 select * from finish();
 rollback;

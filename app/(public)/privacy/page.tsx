@@ -1,58 +1,350 @@
 import type { Metadata } from "next";
-import { LegalPage } from "@/components/site/LegalPage";
+import { LegalDoc, LegalH3, LegalTable, Mail } from "@/components/site/LegalDoc";
 
 export const metadata: Metadata = { title: "Privacy Policy" };
 
+// Wording from Drew's Privacy artboard.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="December 2026">
-      <p>
-        Morning Cup Networking (“Morning Cup”, “we”) runs this website so members can find each other and pass
-        referrals. This page explains what we collect and what we do with it.
-      </p>
-
-      <h2>What we collect</h2>
-      <ul>
-        <li>
-          <strong>Directory listings.</strong> When you join, you give us your name, contact details, photo, and details
-          about your business. Once an organizer approves your listing it is shown publicly in the directory.
-        </li>
-        <li>
-          <strong>Referrals.</strong> Referrals you send or receive, including the contact details of the person
-          referred and, if you choose to share it, how much business a referral brought in.
-        </li>
-        <li>
-          <strong>Messages.</strong> What you send through the Contact form.
-        </li>
-        <li>
-          <strong>Sign-in.</strong> Your email address and the session cookie that keeps you signed in.
-        </li>
-      </ul>
-
-      <h2>How it’s shown</h2>
-      <p>
-        Your profile page shows your phone number and email so people can reach you. The directory list itself leaves
-        them out, which makes it harder to copy everyone’s details at once. Referral amounts are only ever shown as a
-        combined yearly total.
-      </p>
-
-      <h2>How we use it</h2>
-      <p>
-        To run the directory, deliver referrals, send the emails you’ve asked for (you can turn most of them off in your
-        account), and keep the directory current. We don’t sell your information or use it for advertising.
-      </p>
-
-      <h2>Who else handles it</h2>
-      <p>
-        The site is hosted on Cloudflare, data is stored with Supabase, and email is sent through Brevo. They process it
-        only to provide those services to us.
-      </p>
-
-      <h2>Your choices</h2>
-      <p>
-        You can edit your listing at any time from the member portal. To have your listing or account removed, email{" "}
-        <a href="mailto:hello@morningcupnetworking.com">hello@morningcupnetworking.com</a>.
-      </p>
-    </LegalPage>
+    <LegalDoc
+      title="Privacy"
+      accent="Policy"
+      intro="How Morning Cup collects, uses and protects personal information, including details that members and visitors share about other people."
+      summary={[
+        "We collect what you give us to run the directory, plus what visitors and members send through it.",
+        "Your listing is public by design. Your account details, messages and referrals are not.",
+        "We never sell personal information or use it for advertising.",
+        "Referrals and contact forms carry other people’s details, so share only what you have permission to share, and use what you receive only to respond.",
+        "A few service providers host the site, store data and send email for us.",
+        "You can see, correct, download or delete your information at any time.",
+      ]}
+      questions="Ask us anything about this policy or your information."
+      sections={[
+        {
+          id: "p1",
+          short: "Who this covers",
+          title: "Who this policy covers",
+          body: (
+            <>
+              <p>
+                Morning Cup Networking (“Morning Cup,” “we,” “us”) is a free, informal business networking group in
+                Chattanooga, Tennessee. It isn’t a company or a registered organization. It’s run by volunteer organizers
+                from among its members, and “we” in this policy means them. This policy explains how we handle personal
+                information on morningcupnetworking.com and in the members’ app.
+              </p>
+              <p>It applies to three groups of people:</p>
+              <ul>
+                <li>
+                  <strong>Members</strong>: people with a directory listing and an account.
+                </li>
+                <li>
+                  <strong>Visitors</strong>: anyone who browses the site, including people who send a message through a
+                  member’s profile or our contact page.
+                </li>
+                <li>
+                  <strong>People referred or mentioned</strong>: people whose details a member or visitor shares with us,
+                  for example in a referral. You may never have used the site yourself.
+                </li>
+              </ul>
+            </>
+          ),
+        },
+        {
+          id: "p2",
+          short: "What we collect",
+          title: "What we collect",
+          body: (
+            <>
+              <LegalH3>From members</LegalH3>
+              <ul>
+                <li>
+                  <strong>Account details:</strong> your name and email address, used to sign you in with an emailed
+                  link. We don’t use passwords.
+                </li>
+                <li>
+                  <strong>Your listing:</strong> photo, title, phone, email, city and service area, plus each business
+                  you represent: name, logo, brand colour, website, industry, description, ideal referral and social
+                  links.
+                </li>
+                <li>
+                  <strong>Referrals:</strong> referrals you send and receive, their status, and any business amounts you
+                  choose to report.
+                </li>
+                <li>
+                  <strong>Messages:</strong> messages you send to and receive from other members in the app.
+                </li>
+                <li>
+                  <strong>Settings and records:</strong> your email preferences, the history of changes to your listing,
+                  admin notes about approving it, and the quarterly attendance review, which records whether admins
+                  remember seeing you at a meeting in the last six months.
+                </li>
+              </ul>
+              <LegalH3>From visitors who contact a member or us</LegalH3>
+              <p>
+                Your name, email address, phone number if you give it, your message, and anything else you choose to
+                include.
+              </p>
+              <LegalH3>About people who are referred</LegalH3>
+              <p>
+                When a member sends a referral, they give us the referred person’s name, company, contact details, a
+                short note on what that person needs, and whether that person expects to be contacted.
+              </p>
+              <LegalH3>Collected automatically</LegalH3>
+              <ul>
+                <li>
+                  Basic technical information such as IP address, browser type, the pages requested and the time, kept
+                  in server logs for security and troubleshooting.
+                </li>
+                <li>
+                  Essential cookies that keep you signed in. We don’t use advertising cookies or trackers that follow you
+                  to other websites.
+                </li>
+              </ul>
+            </>
+          ),
+        },
+        {
+          id: "p3",
+          short: "How we use it",
+          title: "How we use it",
+          body: (
+            <>
+              <ul>
+                <li>To run the directory and show approved listings.</li>
+                <li>
+                  To deliver what people send through the site to the person it’s meant for: contact form messages,
+                  referrals and member messages.
+                </li>
+                <li>
+                  To send emails you need, such as sign-in links, approval notices and referral alerts, and emails you
+                  can turn off, such as the Monday meeting reminder.
+                </li>
+                <li>
+                  To help admins run the group: approving listings, the quarterly attendance review, and checking
+                  reported amounts that look unusual.
+                </li>
+                <li>
+                  To show group totals on the homepage, such as the year’s total referred business. These are totals
+                  only, with no names attached.
+                </li>
+                <li>To keep the site secure, prevent spam and abuse, and meet our legal obligations.</li>
+              </ul>
+              <p>
+                <strong>We don’t sell personal information, rent it out, or use it to target ads.</strong>
+              </p>
+            </>
+          ),
+        },
+        {
+          id: "p4",
+          short: "Who can see what",
+          title: "Who can see what",
+          body: (
+            <>
+              <p>
+                Your listing is public by design, because helping people find you is the point of the directory. Most
+                other information is visible only to the people directly involved.
+              </p>
+              <LegalTable
+                head={["Information", "Who can see it"]}
+                rows={[
+                  ["Your listing: name, photo, businesses, descriptions, links", "Anyone"],
+                  [
+                    "Your phone number and email",
+                    "Anyone viewing your profile page. They are left out of the directory list to discourage bulk copying.",
+                  ],
+                  [
+                    "A message sent through your profile’s contact form",
+                    "You. Admins only when investigating a reported problem.",
+                  ],
+                  [
+                    "A referral, including the referred person’s details",
+                    "The member who sent it, the member who received it, and admins, who use referral records to run the group and check unusual amounts.",
+                  ],
+                  [
+                    "Member-to-member messages",
+                    "The members in the conversation. Admins only if a message is reported as abusive or we are required by law.",
+                  ],
+                  [
+                    "Reported business amounts",
+                    "The two members involved and admins. The homepage shows only the combined yearly total.",
+                  ],
+                  ["Your listing’s edit history", "The site’s super admin, who can undo changes."],
+                ]}
+              />
+              <p>
+                Admins are a small group of volunteer members, named on request, who help run Morning Cup. Their access is
+                limited to what that job needs.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: "p5",
+          short: "Information about others",
+          title: "Information about other people",
+          body: (
+            <>
+              <p>
+                Referrals and contact forms mean people share details about someone other than themselves. Here is how
+                that works.
+              </p>
+              <ul>
+                <li>
+                  <strong>When you send a referral</strong>, you confirm that the person agreed to be contacted, or would
+                  reasonably expect it. Share only what the other member needs to reach them, and never sensitive details
+                  such as health information, financial account numbers or ID numbers.
+                </li>
+                <li>
+                  <strong>When a member receives a referral or a contact form message</strong>, they may use it only to
+                  respond to that person about that need. Each member runs an independent business, and their own privacy
+                  practices apply once they have the details.
+                </li>
+                <li>
+                  <strong>If someone shared your details</strong> and you would like them removed, email us. We’ll delete
+                  the record from our systems and tell the member involved. We can’t delete copies a member has already
+                  saved elsewhere, but we will ask them to.
+                </li>
+              </ul>
+            </>
+          ),
+        },
+        {
+          id: "p6",
+          short: "Service providers",
+          title: "Service providers",
+          body: (
+            <>
+              <p>
+                We use a few companies to run the site. They process information only on our behalf and under contract,
+                not for their own purposes.
+              </p>
+              <LegalTable
+                head={["Provider", "What it does"]}
+                rows={[
+                  ["Supabase", "Database, sign-in and file storage (photos and logos)"],
+                  ["Cloudflare", "Website hosting and security"],
+                  ["Brevo", "Sending email"],
+                ]}
+              />
+              <p>Information is stored in the United States.</p>
+            </>
+          ),
+        },
+        {
+          id: "p7",
+          short: "Other sharing",
+          title: "When we might share information",
+          body: (
+            <>
+              <p>Apart from the people and providers above, we share personal information only:</p>
+              <ul>
+                <li>when the law requires it, such as a valid court order;</li>
+                <li>to protect the safety, rights or property of members, visitors or Morning Cup;</li>
+                <li>
+                  if Morning Cup is reorganized or handed to new organizers, in which case this policy continues to apply;
+                  or
+                </li>
+                <li>when you ask us to.</li>
+              </ul>
+            </>
+          ),
+        },
+        {
+          id: "p8",
+          short: "How long we keep it",
+          title: "How long we keep information",
+          body: (
+            <LegalTable
+              head={["Information", "How long"]}
+              rows={[
+                ["Active listing and account", "While you are a member"],
+                ["Paused listing", "Until you return or ask us to delete it, and no longer than 24 months"],
+                ["Closed account", "Deleted within 30 days. Backups are overwritten within 90 days."],
+                ["Contact form messages", "12 months, or sooner if the member deletes them"],
+                [
+                  "Referrals",
+                  "While either member’s account is open. After that, names and contact details are removed within 90 days and only the amount stays, as part of the yearly totals.",
+                ],
+                ["Member messages", "Until the members in the conversation delete them or close their accounts"],
+                ["Email delivery records", "12 months"],
+                ["Server logs", "30 days"],
+              ]}
+            />
+          ),
+        },
+        {
+          id: "p9",
+          short: "Your choices",
+          title: "Your choices and rights",
+          body: (
+            <>
+              <p>Whether or not your state gives you these rights by law, we offer them to everyone:</p>
+              <ul>
+                <li>
+                  <strong>See and correct</strong> your information. Most of it you can edit yourself in the member
+                  portal.
+                </li>
+                <li>
+                  <strong>Download</strong> a copy of your information.
+                </li>
+                <li>
+                  <strong>Delete</strong> your account and listing, from Account settings or by emailing us.
+                </li>
+                <li>
+                  <strong>Choose your emails.</strong> Turn optional emails on or off in Account settings. Sign-in links
+                  can’t be turned off.
+                </li>
+                <li>
+                  <strong>Remove details someone else shared about you</strong>, as described above.
+                </li>
+              </ul>
+              <p>
+                Email <Mail /> with any request. We’ll confirm it’s you by replying to the email address on file and
+                respond within 30 days.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: "p10",
+          short: "Security",
+          title: "How we protect information",
+          body: (
+            <>
+              <ul>
+                <li>Connections to the site are encrypted.</li>
+                <li>Database access rules allow each person to see only what this policy describes.</li>
+                <li>Sign-in uses one-time email links, so there are no passwords to steal.</li>
+                <li>Admin access is limited and logged.</li>
+              </ul>
+              <p>No system is perfectly secure. If a breach affects your information, we will tell you as the law requires.</p>
+            </>
+          ),
+        },
+        {
+          id: "p11",
+          short: "Children",
+          title: "Children",
+          body: (
+            <p>
+              Morning Cup is for adults doing business. We don’t knowingly collect information from anyone under 18. If
+              you believe a child has given us information, email <Mail /> and we’ll delete it.
+            </p>
+          ),
+        },
+        {
+          id: "p12",
+          short: "Changes",
+          title: "Changes to this policy",
+          body: (
+            <p>
+              When we update this policy we’ll change the date at the top. If a change affects how we use your
+              information in a meaningful way, we’ll email members before it takes effect.
+            </p>
+          ),
+        },
+      ]}
+    />
   );
 }

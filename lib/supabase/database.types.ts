@@ -403,6 +403,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"question_of_the_day": {
+                  Row: {
+                    "credit_member_id": string | null,"id": boolean,"question": string,"sent_at": string | null,"sent_for": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "credit_member_id"?: string | null,"id"?: boolean,"question"?: string,"sent_at"?: string | null,"sent_for"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "credit_member_id"?: string | null,"id"?: boolean,"question"?: string,"sent_at"?: string | null,"sent_for"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "question_of_the_day_credit_member_id_fkey"
+      columns: ["credit_member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "question_of_the_day_credit_member_id_fkey"
+      columns: ["credit_member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "question_of_the_day_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "question_of_the_day_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"referral_events": {
                   Row: {
                     "actor_id": string | null,"amount_cents": number | null,"created_at": string,"from_status": Database["public"]['Enums']["referral_status"] | null,"id": number,"referral_id": string,"to_status": Database["public"]['Enums']["referral_status"]
