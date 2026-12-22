@@ -26,6 +26,11 @@ export default defineConfig({
       // they come from .dev.vars.
       SUPABASE_SECRET_KEY: bindings.secret(),
       BREVO_API_KEY: bindings.secret(),
+      // Site analytics (docs/SETUP.md, "Site analytics"): the account, a
+      // read-only analytics token, and the counting script's token.
+      CF_ACCOUNT_ID: bindings.secret(),
+      CF_ANALYTICS_TOKEN: bindings.secret(),
+      CF_WEB_ANALYTICS_TOKEN: bindings.secret(),
     },
   }),
 });

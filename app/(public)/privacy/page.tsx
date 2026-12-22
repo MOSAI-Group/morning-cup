@@ -99,6 +99,17 @@ export default function PrivacyPage() {
                   Essential cookies that keep you signed in. We don’t use advertising cookies or trackers that follow you
                   to other websites.
                 </li>
+                <li>
+                  Visit counts for public pages, such as the homepage, the directory and member profiles, through
+                  Cloudflare Web Analytics. It uses no cookies and doesn’t follow you to other websites. We see totals by
+                  page, the type of device, and where visits came from (for example Facebook or Google), never who you
+                  are.
+                </li>
+                <li>
+                  For signed-in members, a sign-in record: when you signed in, when you were last active, and the kind of
+                  device and browser (for example “iPhone · Safari”). It doesn’t record which pages you open or what you
+                  do.
+                </li>
               </ul>
             </>
           ),
@@ -127,6 +138,11 @@ export default function PrivacyPage() {
                   To show group totals on the homepage, such as the year’s total referred business. These are totals
                   only, with no names attached.
                 </li>
+                <li>
+                  To understand how the public site is used, such as which pages are visited and where visitors come
+                  from, using totals only.
+                </li>
+                <li>To help members who have trouble signing in or using the site.</li>
                 <li>To keep the site secure, prevent spam and abuse, and meet our legal obligations.</li>
               </ul>
               <p>
@@ -170,6 +186,11 @@ export default function PrivacyPage() {
                     "The two members involved and admins. The homepage shows only the combined yearly total.",
                   ],
                   ["Your listing’s edit history", "The site’s super admin, who can undo changes."],
+                  [
+                    "Your sign-in record: when you signed in and were active, and your device type",
+                    "The site’s super admin, for tech support and security.",
+                  ],
+                  ["Public page visit counts", "Admins, as totals by page and source. No names are attached."],
                 ]}
               />
               <p>
@@ -223,7 +244,7 @@ export default function PrivacyPage() {
                 head={["Provider", "What it does"]}
                 rows={[
                   ["Supabase", "Database, sign-in and file storage (photos and logos)"],
-                  ["Cloudflare", "Website hosting and security"],
+                  ["Cloudflare", "Website hosting, security and public page visit counts"],
                   ["Brevo", "Sending email"],
                 ]}
               />
@@ -269,6 +290,8 @@ export default function PrivacyPage() {
                 ["Member messages", "Until the members in the conversation delete them or close their accounts"],
                 ["Email delivery records", "12 months"],
                 ["Server logs", "30 days"],
+                ["Sign-in records", "12 months"],
+                ["Public page visit counts", "About 6 months, kept by Cloudflare, with no names attached"],
               ]}
             />
           ),

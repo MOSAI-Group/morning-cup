@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { destinationFor, getViewer, safeNext } from "@/lib/auth";
+import { describeDevice } from "@/lib/device";
 import { createClient } from "@/lib/supabase/server";
 
 // The button in the sign-in email lands here with a one-time token. Swapping
@@ -25,5 +26,13 @@ export async function GET(request: NextRequest) {
   }
 
   const viewer = await getViewer();
+  // A new record in the super admin's sign-in log (only once a listing exists).
+  if (viewer?.member) {
+    const { error: logError } = await supabase.rpc("record_activity", {
+      p_device: describeDevice(request.headers.get("user-agent")) ?? undefined,
+      p_signed_in: true,
+    });
+    if (logError) console.warn("[sign-in log]", logError.message);
+  }
   return to(next ?? (viewer ? destinationFor(viewer) : "/join/profile"));
 }

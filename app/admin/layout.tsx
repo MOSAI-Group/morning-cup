@@ -9,6 +9,7 @@ import { UserAvatar } from "@/components/site/UserAvatar";
 import { fullName, storageUrl } from "@/lib/directory-shared";
 import { requireAdmin } from "@/lib/auth";
 import { shortDate } from "@/lib/review";
+import { ActivityPing } from "@/components/site/ActivityPing";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin · Morning Cup" }, robots: { index: false } };
@@ -32,6 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-screen bg-light">
+      <ActivityPing />
       <header className="bg-footer">
         <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3 px-4 py-3 md:gap-4 md:px-6">
           <Link href="/admin" aria-label="Admin home" className="flex items-center gap-2.5 no-underline">
@@ -69,11 +71,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             { href: "/admin/changes", label: "Edits to approve", badge: toApprove || null },
             { href: "/admin/review", label: "Quarterly review", badge: due },
             { href: "/admin/referrals", label: "Referrals" },
+            { href: "/admin/analytics", label: "Site analytics" },
             { href: "/admin/content", label: "Site content" },
             { href: "/admin/former-members", label: "Former members" },
             ...(me.role === "super_admin"
               ? [
                   { href: "/admin/activity", label: "All activity", badge: "Only you" },
+                  { href: "/admin/sign-ins", label: "Sign-in log", badge: "Only you" },
                   { href: "/admin/super", label: "Super admin", badge: "Only you" },
                 ]
               : []),
