@@ -4,6 +4,7 @@ import { AdminNav } from "@/components/admin/AdminNav";
 import { SignOut } from "@/components/flow/ui";
 import { Logo } from "@/components/site/Logo";
 import { requireAdmin } from "@/lib/auth";
+import { shortDate } from "@/lib/review";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin · Morning Cup" }, robots: { index: false } };
@@ -14,7 +15,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const viewer = await requireAdmin("/admin");
   const me = viewer.member!;
   const supabase = await createClient();
-  const { count } = await supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "pending");
+  const [{ count }, { data: settings }] = await Promise.all([
+    supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    supabase.from("site_settings").select("review_due_date").single(),
+  ]);
+  const due = settings?.review_due_date ? shortDate(settings.review_due_date) : null;
 
   return (
     <div className="min-h-screen bg-light">
@@ -46,7 +51,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           items={[
             { href: "/admin", label: "Overview" },
             { href: "/admin/approvals", label: "Approvals", badge: count || null },
+            { href: "/admin/review", label: "Quarterly review", badge: due },
+            { href: "/admin/referrals", label: "Referrals" },
+            { href: "/admin/content", label: "Site content" },
             { href: "/admin/former-members", label: "Former members" },
+            ...(me.role === "super_admin" ? [{ href: "/admin/super", label: "Super admin", badge: "Only you" }] : []),
           ]}
         />
         <main id="main" className="flex min-w-0 flex-col gap-[22px] md:flex-[999_1_720px]">

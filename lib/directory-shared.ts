@@ -146,3 +146,9 @@ export function socialLinks(s: Socials): { key: keyof Socials; label: string; ur
 // (see delete_own_profile), so it's never emailed or shown.
 export const isFormerEmail = (email: string | null | undefined): boolean =>
   !!email && email.endsWith("@deleted.invalid");
+
+// Addresses that can never receive mail: deleted profiles and the reserved
+// example/test domains the sample members use. Sending to them would only
+// bounce and hurt the sender's reputation with Brevo.
+export const isUndeliverable = (email: string): boolean =>
+  isFormerEmail(email) || /@(?:[^@]+\.)?(?:example\.(?:com|org|net)|[^@]+\.(?:invalid|test|example))$/i.test(email.trim());

@@ -156,8 +156,16 @@ Nothing new to set up: it uses the same Brevo and Supabase secrets as Phase 3. T
 1. Sign in with your admin email and click **My portal** at the top of the admin area (members land on the portal straight away).
 2. **Send a referral** to a sample member. To see the receiving side, give a sample member an email you can read (Supabase › SQL Editor: `update public.members set email = 'you+test@yourdomain.com' where slug = 'morgan-member';`), then sign in as them in a private window. They get a "New referral" email and see it under **Referrals**.
 3. As the receiver, mark it **Contacted**, then **Won** with an amount. The sender gets a "Referral update" email each time the status changes, and the homepage total goes up.
-4. Edit **My listing** and save. Changes are live at once, and each one is recorded in Supabase › Table Editor › `listing_edits` (the super admin's edit log, with Undo, comes in Phase 5).
+4. Edit **My listing** and save. Changes are live at once, and each one is recorded in Supabase › Table Editor › `listing_edits` (the super admin sees them under **Admin › Super admin**, with Undo).
 5. **Account** has the switches for each email. A member who turns one off simply doesn't get it; `email_log` shows only emails that were attempted.
+
+### Phase 5: admin portal
+
+Nothing new to set up. The admin area now has **Quarterly review**, **Referrals** (with **Export CSV**), **Site content** (meeting details, "No meeting" dates, the review due date and the Guidelines text) and, for the super admin only, **Super admin** (recent listing edits with Undo, ad space, admins, and **Export all data**).
+
+The **Monday reminder** runs by itself: Cloudflare starts the Worker at 20:00 and 21:00 UTC every day, and it sends only when it's 4pm in the site's time zone, tomorrow is the meeting day, and tomorrow isn't a "No meeting" date. It goes to active members who haven't turned it off under **Account**. To see that it ran: Cloudflare dashboard › Workers & Pages › morning-cup › **Settings › Trigger events** shows the schedule, and **Logs** shows a `[monday-reminder]` line for each run (for example "not sending: no meeting tomorrow" or "meeting 2027-01-05: sent 42, failed 0").
+
+Emails to the sample members' example.com addresses are skipped (they'd only bounce), so before launch only real addresses get anything.
 
 ### Later
 

@@ -317,3 +317,60 @@ export function referralUpdateEmail(
     reason: "You get this because you sent a referral through Morning Cup.",
   });
 }
+
+// Where and when, as the two emails below show it.
+export type MeetingDetails = {
+  day: string; // "Tuesday"
+  times: string; // "8:30–9:45am"
+  venue: string;
+  address: string;
+  calendarUrl: string;
+  directionsUrl: string;
+};
+
+function meetingPanel(m: MeetingDetails, dayLabel: string): string {
+  return block.panel(
+    `<div style="font-size:17px;font-weight:800;margin-bottom:4px">${escapeHtml(dayLabel)}, ${escapeHtml(m.times)}</div>` +
+      `<div>${escapeHtml(m.venue)} · ${escapeHtml(m.address)}</div>`,
+  );
+}
+
+// Sent when an admin confirms a pause in the quarterly review.
+// Brevo fills in {{params.firstName}} for each person (see sendBatch).
+export function missYouEmail(ctx: EmailContext, m: MeetingDetails): Email {
+  return build("missed_you", ctx, {
+    subject: "We’ve missed you at Morning Cup",
+    preview: `Your listing is paused for now. Come back any ${m.day}.`,
+    body:
+      block.heading(`We’ve missed you on ${m.day}s`) +
+      block.paragraph(
+        `Hi {{params.firstName}}. Our directory is for members who come to meetings, and we haven’t seen you in a while, so your listing is <strong>paused</strong> for now. Nothing is deleted.`,
+      ) +
+      block.paragraph(`Come to any ${m.day} meeting and your listing goes right back up. We’d love to see you.`) +
+      meetingPanel(m, `${m.day}s`) +
+      block.button("I’ll be there", m.calendarUrl) +
+      block.paragraph("Think we got this wrong? Just reply and an admin will sort it out.", { small: true }),
+    reason: "You get this because you have a Morning Cup listing.",
+  });
+}
+
+// The day before each meeting, to active members who leave it switched on.
+// One copy goes to everyone; Brevo fills in {{params.firstName}} per person.
+export function mondayReminderEmail(ctx: EmailContext, m: MeetingDetails): Email {
+  const startsAt = m.times.split("–")[0]!.replace(/(am|pm)$/, "");
+  const name = "{{params.firstName}}";
+  const email = build("monday_reminder", ctx, {
+    subject: `See you tomorrow at ${startsAt}`,
+    preview: `${m.day} at ${m.venue}. Your 60 seconds are waiting.`,
+    body:
+      block.heading(`See you tomorrow, ${name}`) +
+      meetingPanel(m, m.day) +
+      block.paragraph(
+        "A quick prep for your 60 seconds: who’s the one referral you want this week? Say it plainly at the end of your pitch.",
+      ) +
+      block.button("Add to calendar", m.calendarUrl) +
+      block.paragraph(block.link("Directions", m.directionsUrl), { small: true }),
+    reason: "You get this because the Monday reminder is on in your account.",
+  });
+  return email;
+}
