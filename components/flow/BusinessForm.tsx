@@ -34,6 +34,7 @@ type Props = {
   memberId?: string;
   backHref?: string;
   submitLabel?: string;
+  headingLevel?: "h1" | "h2"; // h2 where the page has its own title
 };
 
 const DEFAULT_COLORS = ["#2d4b78", "#1e7bf0", "#2f8a4e"];
@@ -71,6 +72,7 @@ export function BusinessForm({
   memberId,
   backHref = "/join/profile",
   submitLabel = "Review my listing",
+  headingLevel: Heading = "h1",
 }: Props) {
   const { state, pending, onSubmit } = useFormAction<ListingFormState>(saveBusinesses, {});
   const [items, setItems] = useState<BusinessValues[]>(businesses.length ? businesses : [blank(0)]);
@@ -103,9 +105,9 @@ export function BusinessForm({
         {memberId && <input type="hidden" name="member_id" value={memberId} />}
         <input type="hidden" name="count" value={count} />
         <div className="flex flex-col gap-1.5">
-          <h1 className="m-0 text-[30px] font-extrabold tracking-[-0.6px] md:text-[34px]">
+          <Heading className="m-0 text-[30px] font-extrabold tracking-[-0.6px] md:text-[34px]">
             {multi ? "Your businesses" : "Your business"}
-          </h1>
+          </Heading>
           <p className="m-0 text-base text-body">
             {multi
               ? "Each business gets its own About, ideal referral and links. Your name, photo and contact info are shared."

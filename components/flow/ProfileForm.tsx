@@ -23,6 +23,7 @@ type Props = {
   memberId?: string; // admins editing someone else's listing
   submitLabel?: string;
   heading?: string;
+  headingLevel?: "h1" | "h2"; // h2 where the page has its own title
 };
 
 export function ProfileForm({
@@ -32,6 +33,7 @@ export function ProfileForm({
   memberId,
   submitLabel = "Continue to your business",
   heading = "About you",
+  headingLevel: Heading = "h1",
 }: Props) {
   const { state, pending, onSubmit } = useFormAction<ListingFormState>(saveProfile, {});
   const [v, setV] = useState(initial);
@@ -57,7 +59,7 @@ export function ProfileForm({
           <form id={formId} onSubmit={onSubmit} className="flex flex-col gap-[22px]" noValidate>
             {memberId && <input type="hidden" name="member_id" value={memberId} />}
             <div className="flex flex-col gap-1.5">
-              <h1 className="m-0 text-[30px] font-extrabold tracking-[-0.6px] md:text-[34px]">{heading}</h1>
+              <Heading className="m-0 text-[30px] font-extrabold tracking-[-0.6px] md:text-[34px]">{heading}</Heading>
               <p className="m-0 text-base text-body">The basics members see first. Type and watch your card update.</p>
             </div>
             {state.message && <FormMessage>{state.message}</FormMessage>}

@@ -29,9 +29,12 @@ type Target = {
   businesses: BusinessRow[];
   // Set when an admin edits someone else's listing from Approvals.
   adminEditId: string | null;
+  // The member's own listing that's already approved, edited from the portal.
+  // Changes go live at once, and the database logs each one for Undo.
+  live: boolean;
 };
 
-const EDITABLE = ["draft", "sent_back", "pending"];
+const IN_JOIN_FLOW = ["draft", "sent_back", "pending"];
 
 // Whose listing this form changes: your own, or (admins only) the one named
 // in the form. Row-level security enforces the same rule in the database.
@@ -46,13 +49,12 @@ async function target(form: FormData): Promise<Target | ListingFormState> {
     const { data: member } = await supabase.from("members").select("*").eq("id", id).maybeSingle();
     if (!member) return { message: "That listing no longer exists." };
     const { data: businesses } = await supabase.from("businesses").select("*").eq("member_id", id).order("position");
-    return { supabase, member, businesses: businesses ?? [], adminEditId: id };
+    return { supabase, member, businesses: businesses ?? [], adminEditId: id, live: false };
   }
 
-  if (viewer.member && !EDITABLE.includes(viewer.member.status)) {
-    return { message: "Your listing is live. Changes to it are made from the member portal." };
-  }
-  return { supabase, member: viewer.member, businesses: viewer.businesses, adminEditId: null };
+  if (viewer.member?.status === "archived") return { message: "This listing has been closed." };
+  const live = !!viewer.member && !IN_JOIN_FLOW.includes(viewer.member.status);
+  return { supabase, member: viewer.member, businesses: viewer.businesses, adminEditId: null, live };
 }
 
 async function upload(supabase: Supabase, bucket: "headshots" | "logos", memberId: string, prefix: string, file: File) {
@@ -63,12 +65,19 @@ async function upload(supabase: Supabase, bucket: "headshots" | "logos", memberI
 }
 
 // Old images are removed once replaced (best effort; only files we stored).
-async function removeOld(supabase: Supabase, bucket: "headshots" | "logos", memberId: string, path: string | null) {
-  if (path && path.startsWith(`${memberId}/`)) await supabase.storage.from(bucket).remove([path]);
+// A live listing keeps them, so the super admin's Undo can bring one back.
+async function removeOld(t: Target, bucket: "headshots" | "logos", memberId: string, path: string | null) {
+  if (t.live) return;
+  if (path && path.startsWith(`${memberId}/`)) await t.supabase.storage.from(bucket).remove([path]);
 }
+
+const DEFAULT_COLOR = "#2d4b78"; // what the form shows when no colour is set
+const sameColor = (a: string | null, b: string | null) =>
+  (a ?? DEFAULT_COLOR).toLowerCase() === (b ?? DEFAULT_COLOR).toLowerCase();
 
 const afterSave = (t: Target, form: FormData, next: string) => {
   if (t.adminEditId) return `/admin/approvals/${t.adminEditId}/edit?saved=1`;
+  if (t.live) return `/portal/listing?tab=${next === "/join/business" ? "about" : "business"}&saved=1`;
   return text(form, "intent") === "later" ? "/join?saved=1" : next;
 };
 
@@ -127,7 +136,7 @@ export async function saveProfile(_prev: ListingFormState, form: FormData): Prom
       const path = await upload(t.supabase, "headshots", member.id, "headshot", headshot);
       const { error } = await t.supabase.from("members").update({ headshot_path: path }).eq("id", member.id);
       if (error) throw new Error(error.message);
-      await removeOld(t.supabase, "headshots", member.id, member.headshot_path);
+      await removeOld(t, "headshots", member.id, member.headshot_path);
     } catch (e) {
       return { errors: { headshot: "Your details were saved, but the photo didn’t upload. Try it again." }, message: String(e) };
     }
@@ -167,6 +176,9 @@ export async function saveBusinesses(_prev: ListingFormState, form: FormData): P
     check(errors, key("referral"), () => optional(f("referral"), 1500));
     check(errors, key("website"), () => (values.website = normalizeUrl(f("website"))));
     check(errors, key("color"), () => (values.brand_color = normalizeColor(f("color"))));
+    // An untouched colour (stored in another case, or left empty and shown
+    // as the default) stays as it was, so it isn't logged as an edit.
+    if (existing && sameColor(existing.brand_color, values.brand_color ?? null)) values.brand_color = existing.brand_color;
 
     const socials: Record<string, string> = { ...((existing?.socials as Record<string, string>) ?? {}) };
     for (const s of ["facebook", "instagram", "linkedin"] as const) {
@@ -225,7 +237,7 @@ export async function saveBusinesses(_prev: ListingFormState, form: FormData): P
       try {
         const path = await upload(db, "logos", member.id, `logo-${id.slice(0, 8)}`, p.logo);
         await db.from("businesses").update({ logo_path: path }).eq("id", id);
-        await removeOld(db, "logos", member.id, old?.logo_path ?? null);
+        await removeOld(t, "logos", member.id, old?.logo_path ?? null);
       } catch {
         return { errors: { [`b${i}_logo`]: "Everything else was saved, but this logo didn’t upload. Try it again." } };
       }

@@ -28,6 +28,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/" className="font-semibold text-chip hover:text-white">
               View site
             </Link>
+            {me.status !== "archived" && (
+              <Link href="/portal" className="font-semibold text-chip hover:text-white">
+                My portal
+              </Link>
+            )}
             <span>
               {me.first_name} {me.last_name} ·{" "}
               <strong className="text-white">{me.role === "super_admin" ? "Super admin" : "Admin"}</strong>

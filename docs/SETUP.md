@@ -149,7 +149,16 @@ Then sign in at `/login` with that email. You land on the admin area. (Before la
 
 Open the preview, click **Join**, and add a listing with another email address you can read. Every admin gets a "New listing waiting" email. Approve it under **Admin › Approvals**, and it appears in the directory with a "You're live" email to the member. Contact form messages now email hello@ too, with Reply-To set to the visitor. Every email is also recorded in Supabase › Table Editor › `email_log`.
 
+### Phase 4: member portal
+
+Nothing new to set up: it uses the same Brevo and Supabase secrets as Phase 3. To try it on a preview:
+
+1. Sign in with your admin email and click **My portal** at the top of the admin area (members land on the portal straight away).
+2. **Send a referral** to a sample member. To see the receiving side, give a sample member an email you can read (Supabase › SQL Editor: `update public.members set email = 'you+test@yourdomain.com' where slug = 'morgan-member';`), then sign in as them in a private window. They get a "New referral" email and see it under **Referrals**.
+3. As the receiver, mark it **Contacted**, then **Won** with an amount. The sender gets a "Referral update" email each time the status changes, and the homepage total goes up.
+4. Edit **My listing** and save. Changes are live at once, and each one is recorded in Supabase › Table Editor › `listing_edits` (the super admin's edit log, with Undo, comes in Phase 5).
+5. **Account** has the switches for each email. A member who turns one off simply doesn't get it; `email_log` shows only emails that were attempted.
+
 ### Later
 
-- **Photos:** the homepage hero and the Guidelines page have spots for photos in the designs. Send them over and they'll be added.
 - **Phase 6 (launch):** point morningcupnetworking.com at the Worker and remove the sample members.
