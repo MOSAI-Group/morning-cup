@@ -124,7 +124,7 @@ Do these before opening the Phase 3 preview. Both secrets are required: until th
 
 **3. Supabase: sign-in links**
 
-1. **Authentication › URL Configuration**. Site URL: `https://morning-cup.morningcupnetworking.workers.dev` (change it to `https://morningcupnetworking.com` at the Phase 6 cut-over). Under Redirect URLs, add both of these:
+1. **Authentication › URL Configuration**. Site URL: `https://morningcupnetworking.com` (it was the workers.dev address until the Phase 6 cut-over). Under Redirect URLs, add both of these:
    - `https://morning-cup.morningcupnetworking.workers.dev/**`
    - `https://*-morning-cup.morningcupnetworking.workers.dev/**` (pull request previews)
 2. **Authentication › Emails › SMTP Settings**: turn on **Enable custom SMTP**. Sender email `hello@morningcupnetworking.com`, sender name `Morning Cup`, host `smtp-relay.brevo.com`, port `587`, username = the Brevo SMTP login from step 1.6, password = the SMTP key from step 1.6. Save.
@@ -203,11 +203,16 @@ The import matches people by email. If the email on your super admin listing (th
 
 The import adds members as **live** and doesn't email anyone. Each member signs in at `/login` with the email from Framer, and their listing is waiting for them.
 
-**5. Point the domain at the site**
+**5. Point the domain at the site** (done December 22, 2026)
 
-1. Cloudflare › **morningcupnetworking.com › DNS › Records**: delete the records for `morningcupnetworking.com` and `www` that point at Framer (leave the email records — MX, TXT, DKIM — alone).
-2. Cloudflare › **Workers & Pages › morning-cup › Settings › Domains & Routes › Add › Custom domain**: add `morningcupnetworking.com`, then again for `www.morningcupnetworking.com`.
-3. Supabase › **Authentication › URL Configuration**: set **Site URL** to `https://morningcupnetworking.com`, and under **Redirect URLs** add `https://morningcupnetworking.com/**` (keep the workers.dev one too).
-4. Tell Claude the domain works. One small pull request then switches the Monday reminder's links to the new address.
+The domain's nameservers are Cloudflare's (it's registered at Namecheap), and the old Framer site only ever used morningcup.framer.website, so there was nothing to disconnect.
+
+1. Cloudflare › **morningcupnetworking.com › DNS › Records**: delete any leftover `A`, `AAAA` or `CNAME` records for `morningcupnetworking.com` and `www` (for example Namecheap parking). Leave the email records (MX, TXT, `_dmarc`, `brevo1`/`brevo2._domainkey`, `img`, `r`) alone.
+2. Cloudflare › **Workers & Pages › morning-cup › Settings › Domains & Routes › Add › Custom domain**: add `morningcupnetworking.com`.
+3. **www** goes to the main address: a `CNAME` record `www` → `morningcupnetworking.com`, **Proxied**, plus **Rules › Redirect Rules** › template **Redirect from WWW to root** (`https://www.*` → `https://${1}`, 301, **Preserve query string** ticked). If it warns that www isn't proxied once the record exists, choose **Ignore and deploy rule anyway**.
+4. **SSL/TLS › Edge Certificates › Always Use HTTPS**: on.
+5. Supabase › **Authentication › URL Configuration**: **Site URL** `https://morningcupnetworking.com`, and **Redirect URLs** include `https://morningcupnetworking.com/**` (keep the two workers.dev ones for previews).
+
+Email links, the Monday reminder and the sitemap all use https://morningcupnetworking.com, even when someone is on the old workers.dev address.
 
 The old Framer site and the Replit intake app (info.morningcupnetworking.com) are retired with no redirects. Profile addresses keep their Framer slugs, so `/members/…` links on the main domain still work.

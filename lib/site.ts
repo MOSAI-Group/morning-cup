@@ -53,4 +53,5 @@ export const FACEBOOK_URL = "https://www.facebook.com/morningcupnetworking";
 
 // The live site's address, for emails sent with no visitor's request to read
 // it from (the Monday reminder). Switch to the custom domain at cut-over.
-export const LIVE_SITE_URL = "https://morning-cup.morningcupnetworking.workers.dev";
+export const LIVE_SITE_URL = "https://morningcupnetworking.com";
+
