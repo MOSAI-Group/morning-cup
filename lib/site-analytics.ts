@@ -6,7 +6,7 @@
 import { env } from "cloudflare:workers";
 import { unstable_cache } from "next/cache";
 import { LIVE_SITE_URL } from "@/lib/site";
-import { daily, normalisePath, rollUp, sourceLabel, totals, type Group } from "./site-analytics-shape";
+import { daily, normalisePath, publicOnly, rollUp, sourceLabel, totals, type Group } from "./site-analytics-shape";
 
 type Secrets = {
   CF_ACCOUNT_ID?: string;
@@ -36,33 +36,31 @@ const query = (account: string, f: Record<string, string>) => {
   return QUERY.replaceAll("$account", JSON.stringify(account)).replaceAll("$filter", filter);
 };
 
+// Every group also carries requestPath, so pages behind a sign-in can be
+// dropped before anything is added up (isPublicPage).
 const QUERY = `
 query Site {
   viewer {
     accounts(filter: { accountTag: $account }) {
-      total: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 1) {
+      byDay: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 5000) {
         count
         sum { visits }
+        dimensions { date requestPath }
       }
-      byDay: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 100, orderBy: [date_ASC]) {
-        count
-        sum { visits }
-        dimensions { date }
-      }
-      byPath: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 1000, orderBy: [count_DESC]) {
+      byPath: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 5000, orderBy: [count_DESC]) {
         count
         sum { visits }
         dimensions { requestPath }
       }
-      bySource: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 200, orderBy: [count_DESC]) {
+      bySource: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 5000, orderBy: [count_DESC]) {
         count
         sum { visits }
-        dimensions { refererHost }
+        dimensions { refererHost requestPath }
       }
-      byDevice: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 10, orderBy: [count_DESC]) {
+      byDevice: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 5000, orderBy: [count_DESC]) {
         count
         sum { visits }
-        dimensions { deviceType }
+        dimensions { deviceType requestPath }
       }
     }
   }
@@ -107,20 +105,21 @@ async function load(days: number, path: string | null): Promise<SiteAnalytics> {
   const a = json.data?.viewer?.accounts?.[0];
   if (!a) throw new Error("Cloudflare didn't return this account. Check CF_ACCOUNT_ID.");
 
-  const pages = rollUp(a.byPath, (g) => normalisePath(g.dimensions?.requestPath ?? "/"), (k) => k)
+  const byPath = publicOnly(a.byPath);
+  const pages = rollUp(byPath, (g) => normalisePath(g.dimensions?.requestPath ?? "/"), (k) => k)
     .sort((x, y) => y.views - x.views)
     .map(({ key, views, visits }) => ({ path: key, views, visits }));
-  const sources = rollUp(a.bySource, (g) => sourceLabel(g.dimensions?.refererHost ?? "", LIVE_HOST), (k) => k)
+  const sources = rollUp(publicOnly(a.bySource), (g) => sourceLabel(g.dimensions?.refererHost ?? "", LIVE_HOST), (k) => k)
     .filter((r) => r.visits > 0 || r.views > 0)
     .sort((x, y) => y.visits - x.visits || y.views - x.views)
     .map(({ label, visits, views }) => ({ label, visits, views }));
-  const devices = rollUp(a.byDevice, (g) => g.dimensions?.deviceType || "other", (k) =>
+  const devices = rollUp(publicOnly(a.byDevice), (g) => g.dimensions?.deviceType || "other", (k) =>
     k === "desktop" ? "Computer" : k === "mobile" ? "Phone" : k === "tablet" ? "Tablet" : "Other",
   )
     .sort((x, y) => y.views - x.views)
     .map(({ label, views }) => ({ label, views }));
 
-  return { days, path, totals: totals(a.total), daily: daily(a.byDay, start, days), pages, sources, devices };
+  return { days, path, totals: totals(byPath), daily: daily(publicOnly(a.byDay), start, days), pages, sources, devices };
 }
 
 // Cached for 10 minutes: Cloudflare's numbers update every few minutes anyway.
