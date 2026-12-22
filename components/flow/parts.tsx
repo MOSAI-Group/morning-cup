@@ -17,13 +17,23 @@ export function SaveLater({ form }: { form: string }) {
 }
 
 // The admin's note, shown at the top of each step while a listing is sent back.
-export function SentBackNote({ member }: { member: Pick<MemberRow, "status" | "admin_note"> }) {
+export function SentBackNote({
+  member,
+}: {
+  member: Pick<MemberRow, "status" | "admin_note">;
+}) {
   if (member.status !== "sent_back" || !member.admin_note) return null;
   return (
     <FormMessage tone="note">
-      <strong className="block">An admin asked for a change before your listing goes live:</strong>
-      <span className="mt-1 block whitespace-pre-line">“{member.admin_note}”</span>
-      <span className="mt-1 block text-sm">Make the change, then submit again from the Review step.</span>
+      <strong className="block">
+        An admin asked for a change before your listing goes live:
+      </strong>
+      <span className="mt-1 block whitespace-pre-line">
+        “{member.admin_note}”
+      </span>
+      <span className="mt-1 block text-sm">
+        Make the change, then submit again from the Review step.
+      </span>
     </FormMessage>
   );
 }

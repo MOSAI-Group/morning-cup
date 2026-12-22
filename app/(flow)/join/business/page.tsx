@@ -31,7 +31,7 @@ export default async function JoinBusinessPage() {
         <BusinessForm
           businesses={businessFormValues(viewer.businesses)}
           industries={industries}
-          max={settings?.max_businesses ?? 3}
+          max={settings?.max_businesses ?? 5}
           layout={m.layout}
           email={m.email}
           phone={m.phone ?? ""}

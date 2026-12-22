@@ -90,6 +90,7 @@ export default async function MyListingPage({ searchParams }: Props) {
       )}
       {tab === "about" ? (
         <ProfileForm
+          key={m.updated_at}
           heading="About you"
           headingLevel="h2"
           submitLabel="Save changes"
@@ -106,12 +107,15 @@ export default async function MyListingPage({ searchParams }: Props) {
         />
       ) : (
         <BusinessForm
+          // Start fresh from the saved listing after each save.
+          key={[m.updated_at, ...viewer.businesses.map((b) => `${b.id}@${b.updated_at}`)].join("|")}
           backHref=""
           headingLevel="h2"
+          allowNone
           submitLabel="Save changes"
           businesses={businessFormValues(viewer.businesses)}
           industries={industries}
-          max={settings?.max_businesses ?? 3}
+          max={settings?.max_businesses ?? 5}
           layout={m.layout}
           email={m.email}
           phone={m.phone ?? ""}

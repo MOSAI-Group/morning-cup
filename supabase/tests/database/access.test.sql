@@ -148,9 +148,13 @@ select lives_ok($$ insert into public.businesses (member_id, name) values (tests
   'Member: adds a third business');
 select is((select slug from public.businesses where name = 'Morgan Gifts'), 'morgan-gifts',
   'Member: business slug is made from its name');
+select lives_ok($$ insert into public.businesses (member_id, name) values
+  (tests.member_id('morgan-member'), 'Morgan Flowers') $$, 'Member: adds a fourth business');
+select lives_ok($$ insert into public.businesses (member_id, name) values
+  (tests.member_id('morgan-member'), 'Morgan Rentals') $$, 'Member: adds a fifth business');
 select throws_ok($$ insert into public.businesses (member_id, name) values (tests.member_id('morgan-member'), 'One Too Many') $$,
   '23514', null,
-  'Member: cannot list more than 3 businesses');
+  'Member: cannot list more than 5 businesses');
 select throws_ok($$ insert into public.businesses (member_id, name) values (tests.member_id('jordan-lee'), 'Sneaky') $$,
   '42501', null,
   'Member: cannot add a business to someone else''s listing');
@@ -158,8 +162,8 @@ select throws_ok($$ insert into public.businesses (member_id, name) values (test
 select is_empty($$ select * from public.listing_edits $$,
   'Member: cannot see the edit log');
 select tests.reset();
-select is((select count(*) from public.listing_edits), 2::bigint,
-  'Edit log: holds the member''s title change and added business, not seed data');
+select is((select count(*) from public.listing_edits), 4::bigint,
+  'Edit log: holds the member''s title change and added businesses, not seed data');
 select tests.act_as('member@example.com');
 
 select lives_ok($$
