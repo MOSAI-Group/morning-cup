@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { unreadCount } from "@/app/portal/messages/unread";
 import {
   ArrowUpRight,
+  Chat,
   Home,
   Pencil,
   Send,
@@ -25,6 +28,12 @@ const ITEMS = [
     Icon: ArrowUpRight,
   },
   {
+    href: "/portal/messages",
+    label: "Messages",
+    short: "Messages",
+    Icon: Chat,
+  },
+  {
     href: "/portal/referrals/new",
     label: "Send a referral",
     short: null,
@@ -44,8 +53,39 @@ function isCurrent(path: string, href: string) {
 }
 
 // Menu on the left from tablet width up (Member Portal canvas).
-export function PortalSideNav({ children }: { children?: React.ReactNode }) {
+// The unread bubble on Messages: new member messages plus visitor messages.
+// Starts from the count the page was rendered with, then refreshes after
+// every move within the portal (the menu itself doesn't re-render).
+function useUnread(initial: number) {
   const path = usePathname();
+  const search = useSearchParams().toString();
+  const [count, setCount] = useState(initial);
+  useEffect(() => {
+    let live = true;
+    unreadCount().then((n) => live && setCount(n), () => {});
+    return () => {
+      live = false;
+    };
+  }, [path, search]);
+  return count;
+}
+
+function Bubble({ count, className = "" }: { count: number; className?: string }) {
+  if (!count) return null;
+  return (
+    <span
+      className={`grid h-5 min-w-5 place-items-center rounded-full bg-[#c4320a] px-1.5 text-[11px] leading-none font-bold text-white ${className}`}
+    >
+      <span className="sr-only">, </span>
+      {count > 99 ? "99+" : count}
+      <span className="sr-only"> unread</span>
+    </span>
+  );
+}
+
+export function PortalSideNav({ children, unread: initial = 0 }: { children?: React.ReactNode; unread?: number }) {
+  const path = usePathname();
+  const unread = useUnread(initial);
   return (
     <nav
       aria-label="Member menu"
@@ -66,6 +106,7 @@ export function PortalSideNav({ children }: { children?: React.ReactNode }) {
           >
             <Icon size={18} />
             {label}
+            {href === "/portal/messages" && <Bubble count={unread} className="ml-auto" />}
           </Link>
         );
       })}
@@ -75,12 +116,13 @@ export function PortalSideNav({ children }: { children?: React.ReactNode }) {
 }
 
 // Tab bar along the bottom on phones (Dashboard phone canvas).
-export function PortalTabBar() {
+export function PortalTabBar({ unread: initial = 0 }: { unread?: number }) {
   const path = usePathname();
+  const unread = useUnread(initial);
   return (
     <nav
       aria-label="Member menu"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {ITEMS.filter((i) => i.short).map(({ href, short, Icon }) => {
         const current = isCurrent(path, href);
@@ -93,7 +135,10 @@ export function PortalTabBar() {
               current ? "font-bold text-navy" : "font-semibold text-[#5e6676]"
             }`}
           >
-            <Icon size={20} />
+            <span className="relative">
+              <Icon size={20} />
+              {href === "/portal/messages" && <Bubble count={unread} className="absolute -top-2 -right-3" />}
+            </span>
             {short}
           </Link>
         );

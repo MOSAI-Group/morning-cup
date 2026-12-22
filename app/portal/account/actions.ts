@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type PrefsState = { saved?: number; message?: string };
 
-const KEYS = ["new_referral", "referral_updates", "monday_reminder"] as const;
+const KEYS = ["new_referral", "referral_updates", "new_message", "monday_reminder"] as const;
 
 export async function saveEmailPrefs(
   _prev: PrefsState,

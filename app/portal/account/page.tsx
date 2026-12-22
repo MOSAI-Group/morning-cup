@@ -14,7 +14,7 @@ export default async function AccountPage() {
   const supabase = await createClient();
   const { data: prefs } = await supabase
     .from("email_prefs")
-    .select("new_referral, referral_updates, monday_reminder")
+    .select("new_referral, referral_updates, monday_reminder, new_message")
     .eq("member_id", viewer.member.id)
     .maybeSingle();
 
@@ -64,6 +64,7 @@ export default async function AccountPage() {
               new_referral: true,
               referral_updates: true,
               monday_reminder: true,
+              new_message: true,
             }
           }
         />

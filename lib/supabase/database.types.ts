@@ -63,6 +63,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"conversations": {
+                  Row: {
+                    "created_at": string,"id": string,"last_message_at": string,"member_a": string,"member_b": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"last_message_at"?: string,"member_a": string,"member_b": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"last_message_at"?: string,"member_a"?: string,"member_b"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversations_member_a_fkey"
+      columns: ["member_a"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversations_member_a_fkey"
+      columns: ["member_a"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversations_member_b_fkey"
+      columns: ["member_b"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversations_member_b_fkey"
+      columns: ["member_b"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"email_log": {
                   Row: {
                     "brevo_message_id": string | null,"created_at": string,"id": number,"status": string,"template": string,"to_email": string
@@ -79,14 +117,14 @@ isOneToOne: false
                   ]
                 },"email_prefs": {
                   Row: {
-                    "member_id": string,"monday_reminder": boolean,"new_referral": boolean,"referral_updates": boolean
+                    "member_id": string,"monday_reminder": boolean,"new_message": boolean,"new_referral": boolean,"referral_updates": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "member_id": string,"monday_reminder"?: boolean,"new_referral"?: boolean,"referral_updates"?: boolean
+                    "member_id": string,"monday_reminder"?: boolean,"new_message"?: boolean,"new_referral"?: boolean,"referral_updates"?: boolean
                   }
                   Update: {
-                    "member_id"?: string,"monday_reminder"?: boolean,"new_referral"?: boolean,"referral_updates"?: boolean
+                    "member_id"?: string,"monday_reminder"?: boolean,"new_message"?: boolean,"new_referral"?: boolean,"referral_updates"?: boolean
                   }
                   Relationships: [
                     {
@@ -142,6 +180,82 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"inquiries": {
+                  Row: {
+                    "created_at": string,"email": string,"id": string,"member_id": string,"message": string,"name": string,"phone": string | null,"read_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"id"?: string,"member_id": string,"message": string,"name": string,"phone"?: string | null,"read_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"id"?: string,"member_id"?: string,"message"?: string,"name"?: string,"phone"?: string | null,"read_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "inquiries_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inquiries_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"listing_changes": {
+                  Row: {
+                    "before": NonNullable<Json>,"changes": NonNullable<Json>,"created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"kind": string,"member_id": string,"note": string | null,"proposed_by": string | null,"status": Database["public"]['Enums']["change_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "before": NonNullable<Json>,"changes": NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"kind": string,"member_id": string,"note"?: string | null,"proposed_by"?: string | null,"status"?: Database["public"]['Enums']["change_status"]
+                  }
+                  Update: {
+                    "before"?: NonNullable<Json>,"changes"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"kind"?: string,"member_id"?: string,"note"?: string | null,"proposed_by"?: string | null,"status"?: Database["public"]['Enums']["change_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "listing_changes_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_changes_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_changes_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_changes_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_changes_proposed_by_fkey"
+      columns: ["proposed_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_changes_proposed_by_fkey"
+      columns: ["proposed_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"listing_edits": {
                   Row: {
@@ -220,6 +334,38 @@ isOneToOne: false
     },{
       foreignKeyName: "members_approved_by_fkey"
       columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"messages": {
+                  Row: {
+                    "body": string,"conversation_id": string,"created_at": string,"id": number,"read_at": string | null,"sender_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"conversation_id": string,"created_at"?: string,"id"?: never,"read_at"?: string | null,"sender_id": string
+                  }
+                  Update: {
+                    "body"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: never,"read_at"?: string | null,"sender_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_sender_id_fkey"
+      columns: ["sender_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_sender_id_fkey"
+      columns: ["sender_id"]
 isOneToOne: false
       referencedRelation: "public_directory"
       referencedColumns: ["id"]
@@ -426,6 +572,9 @@ isOneToOne: false
             "approve_listing":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
+"approve_listing_change":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "change_member_slug":
 { Args: { "p_member_id": string,"p_new_slug": string }; Returns: undefined
                            },
@@ -440,14 +589,48 @@ isOneToOne: false
               "active_member_count": number,"referral_count": number,"won_total_cents": number
             }[]
                            },
+"mark_conversation_read":
+{ Args: { "p_conversation_id": string }; Returns: undefined
+                           },
+"mark_inquiry_read":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "member_contact":
 { Args: { "p_slug": string }; Returns: {
               "email": string,"phone": string
             }[]
                            },
+"my_conversations":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"last_body": string,"last_from_me": boolean,"last_message_at": string,"other_active": boolean,"other_id": string,"other_name": string,"other_slug": string,"unread": number
+            }[]
+                           },
 "pause_listings":
 { Args: { "p_member_ids": (string)[] }; Returns: string[]
                            },
+"propose_listing_change":
+{ Args: { "p_changes": Json,"p_kind": string,"p_member_id": string }; Returns: string
+                           },
+"reject_listing_change":
+{ Args: { "p_id": string,"p_note"?: string }; Returns: {
+              "before": NonNullable<Json>,
+"changes": NonNullable<Json>,
+"created_at": string,
+"decided_at": string | null,
+"decided_by": string | null,
+"id": string,
+"kind": string,
+"member_id": string,
+"note": string | null,
+"proposed_by": string | null,
+"status": Database["public"]['Enums']["change_status"]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "listing_changes"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "remove_former_member_name":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
@@ -456,6 +639,16 @@ isOneToOne: false
                            },
 "send_back_listing":
 { Args: { "p_member_id": string,"p_note": string }; Returns: undefined
+                           },
+"send_inquiry":
+{ Args: { "p_email": string,"p_message": string,"p_name": string,"p_phone": string,"p_slug": string }; Returns: {
+              "inquiry_id": string,"member_email": string,"member_first_name": string
+            }[]
+                           },
+"send_message":
+{ Args: { "p_body": string,"p_to": string }; Returns: {
+              "conversation_id": string,"notify": boolean,"recipient_email": string,"recipient_first_name": string
+            }[]
                            },
 "set_member_role":
 { Args: { "p_member_id": string,"p_role": Database["public"]['Enums']["member_role"] }; Returns: undefined
@@ -468,10 +661,15 @@ isOneToOne: false
                            },
 "undo_listing_edit":
 { Args: { "p_edit_id": number }; Returns: undefined
+                           },
+"unread_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "inquiries": number,"messages": number
+            }[]
                            }
           }
           Enums: {
-            "listing_layout": "tabs"|"stacked"|"combined","member_role": "member"|"admin"|"super_admin","member_status": "draft"|"pending"|"active"|"sent_back"|"paused"|"archived","referral_status": "new"|"contacted"|"meeting"|"won"|"not_a_fit"
+            "change_status": "pending"|"approved"|"rejected"|"withdrawn","listing_layout": "tabs"|"stacked"|"combined","member_role": "member"|"admin"|"super_admin","member_status": "draft"|"pending"|"active"|"sent_back"|"paused"|"archived","referral_status": "new"|"contacted"|"meeting"|"won"|"not_a_fit"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -587,7 +785,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "listing_layout": ["tabs", "stacked", "combined"],"member_role": ["member", "admin", "super_admin"],"member_status": ["draft", "pending", "active", "sent_back", "paused", "archived"],"referral_status": ["new", "contacted", "meeting", "won", "not_a_fit"]
+            "change_status": ["pending", "approved", "rejected", "withdrawn"],"listing_layout": ["tabs", "stacked", "combined"],"member_role": ["member", "admin", "super_admin"],"member_status": ["draft", "pending", "active", "sent_back", "paused", "archived"],"referral_status": ["new", "contacted", "meeting", "won", "not_a_fit"]
           }
         }
 } as const

@@ -273,8 +273,46 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* The sponsored "Member Spotlight" section appears here once the super
-          admin turns ad space on (Phase 5); it ships switched off. */}
+      {/* Member spotlight: OnePagerr (Homepage design, before the footer) */}
+      <section className="bg-navy text-white">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-10 px-5 py-14 md:gap-16 md:px-6 md:py-24">
+          <div className="relative mx-auto flex aspect-square w-full max-w-[300px] flex-[1_1_300px] items-center justify-center md:max-w-[440px] md:flex-[1_1_380px]">
+            <div className="absolute inset-0 rounded-full bg-white" aria-hidden="true" />
+            <img
+              src="/images/onepagerr-phone.webp"
+              alt="A OnePagerr digital card on a phone"
+              width={523}
+              height={1080}
+              loading="lazy"
+              className="relative h-[112%] w-auto drop-shadow-[0_18px_30px_rgba(0,0,0,0.25)]"
+            />
+          </div>
+          <div className="flex min-w-0 flex-[1_1_460px] flex-col gap-5">
+            <span className="self-start rounded-md border border-white/30 px-2.5 py-[5px] text-xs font-bold tracking-[1.4px] text-[#c9d6ee] uppercase">
+              Sponsored · Member Spotlight
+            </span>
+            <h2 className="m-0 text-[32px] leading-[1.08] font-extrabold tracking-[-1px] md:text-[44px]">
+              Ready to Maximize
+              <br />
+              Your Networking?
+            </h2>
+            <p className="m-0 text-[17px] leading-[1.65] text-[#dce4f3] md:text-lg">
+              Make every connection count with <strong className="text-white">OnePagerr</strong> — your all-in-one
+              digital card, link hub, and networking tool. Share your info instantly, stand out in the crowd, and give
+              contacts an easy way to follow up. <strong className="text-white">OnePagerr</strong> helps you turn
+              handshakes into opportunities.
+            </p>
+            <a
+              href="https://onepagerr.io"
+              target="_blank"
+              rel="noopener"
+              className="inline-flex min-h-12 items-center self-start rounded-xl bg-white px-6 text-base font-bold text-navy no-underline hover:bg-light hover:text-navy"
+            >
+              Check It Out
+            </a>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

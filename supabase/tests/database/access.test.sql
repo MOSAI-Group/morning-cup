@@ -409,6 +409,123 @@ select throws_ok($$ select public.remove_former_member_name(tests.member_id('mor
   'P0002', null, 'Admin: cannot remove a current member''s name');
 
 ------------------------------------------------------------------------------
+-- Visitor messages to a member (inquiries)
+------------------------------------------------------------------------------
+
+select tests.act_as_visitor();
+select lives_ok($$ select * from public.send_inquiry('morgan-member', 'Pat Visitor', 'pat@visitor.test', null, 'Do you cater?') $$,
+  'Visitor: messages a member from their profile');
+select throws_ok($$ insert into public.inquiries (member_id, name, email, message)
+                   values (tests.member_id('morgan-member'), 'x', 'x@y.test', 'x') $$,
+  '42501', null, 'Visitor: cannot write inquiries directly');
+select throws_ok($$ select * from public.send_inquiry('quinn-draft', 'Pat', 'pat@visitor.test', null, 'Hi') $$,
+  'P0002', null, 'Visitor: cannot message a listing that isn''t live');
+select throws_ok($$ select count(*) from public.inquiries $$, '42501', null, 'Visitor: cannot read inquiries');
+
+select tests.act_as('drew@example.com');
+select is((select count(*)::int from public.inquiries), 0, 'Admin: cannot read other members'' inquiries');
+
+select tests.act_as('member@example.com');
+select is((select count(*)::int from public.inquiries), 1, 'Member: reads inquiries sent to them');
+select is((select inquiries::int from public.unread_counts()), 1, 'Member: unread count includes the inquiry');
+select lives_ok($$ select public.mark_inquiry_read((select id from public.inquiries limit 1)) $$,
+  'Member: marks an inquiry read');
+select is((select inquiries::int from public.unread_counts()), 0, 'Member: unread count clears once read');
+
+------------------------------------------------------------------------------
+-- Member-to-member messages
+------------------------------------------------------------------------------
+
+select tests.act_as('member@example.com');
+select is((select notify from public.send_message(tests.member_id('drew-sample'), 'Coffee Tuesday?')), true,
+  'Member: messages another member; the first unread one emails them');
+select is((select notify from public.send_message(tests.member_id('drew-sample'), 'Or Wednesday')), false,
+  'Member: a second unread message doesn''t email again');
+select throws_ok($$ select * from public.send_message(tests.member_id('morgan-member'), 'Note to self') $$,
+  'P0002', null, 'Member: cannot message themselves');
+select throws_ok($$ select * from public.send_message(tests.member_id('quinn-draft'), 'Hi') $$,
+  'P0002', null, 'Member: cannot message a listing that isn''t live');
+select throws_ok($$ insert into public.messages (conversation_id, sender_id, body)
+                   values ((select id from public.conversations limit 1), tests.member_id('morgan-member'), 'x') $$,
+  '42501', null, 'Member: cannot write messages directly');
+
+select tests.act_as('newcomer@example.com');
+select throws_ok($$ select * from public.send_message(tests.member_id('drew-sample'), 'Hello') $$,
+  '42501', null, 'Signed in without a live listing: cannot send messages');
+
+select tests.act_as('avery.admin@example.com');
+select is((select count(*)::int from public.messages), 0, 'Admin: cannot read other people''s messages');
+
+select tests.act_as('drew@example.com');
+select is((select count(*)::int from public.messages), 2, 'Member: reads messages sent to them');
+select is((select messages::int from public.unread_counts()), 2, 'Member: unread count shows new messages');
+select lives_ok($$ select public.mark_conversation_read((select id from public.conversations limit 1)) $$,
+  'Member: opening a conversation marks it read');
+select is((select messages::int from public.unread_counts()), 0, 'Member: unread count clears once read');
+select is((select notify from public.send_message(tests.member_id('morgan-member'), 'Tuesday works')), true,
+  'Member: replies in the same conversation, which emails the other member');
+select is((select count(*)::int from public.conversations), 1, 'Messages: one conversation per pair');
+
+------------------------------------------------------------------------------
+-- A second admin approves edits to someone else's live listing
+------------------------------------------------------------------------------
+
+select tests.act_as('drew@example.com');
+select is_empty($$ update public.members set title = 'Changed by admin'
+                   where id = tests.member_id('morgan-member') returning id $$,
+  'Admin: cannot change someone else''s live listing directly');
+select is_empty($$ update public.businesses set name = 'Changed by admin'
+                   where member_id = tests.member_id('morgan-member') returning id $$,
+  'Admin: cannot change businesses on someone else''s live listing directly');
+select lives_ok($$ select public.propose_listing_change(tests.member_id('morgan-member'), 'profile',
+                     '{"title": "Head Baker"}'::jsonb) $$,
+  'Admin: proposes a change to a live listing');
+select throws_ok($$ select public.approve_listing_change((select id from public.listing_changes where status = 'pending')) $$,
+  '42501', null, 'Admin: cannot approve their own change');
+
+select tests.act_as('member@example.com');
+select is((select count(*)::int from public.listing_changes), 0, 'Member: cannot see proposed changes');
+select throws_ok($$ select public.approve_listing_change(gen_random_uuid()) $$,
+  '42501', null, 'Member: cannot approve changes');
+
+select tests.act_as('avery.admin@example.com');
+select lives_ok($$ select public.approve_listing_change((select id from public.listing_changes where status = 'pending')) $$,
+  'Second admin: approves the change');
+select tests.reset();
+select is((select title from public.members where slug = 'morgan-member'), 'Head Baker',
+  'Approved change: goes live');
+select tests.act_as('avery.admin@example.com');
+select throws_ok($$ select public.approve_listing_change((select id from public.listing_changes limit 1)) $$,
+  'P0002', null, 'Approved change: cannot be approved twice');
+
+select tests.act_as('drew@example.com');
+select lives_ok(format($$ select public.propose_listing_change(tests.member_id('morgan-member'), 'businesses', %L::jsonb) $$,
+  jsonb_build_object(
+    'member', jsonb_build_object('phone', '(423) 555-0000'),
+    'businesses', jsonb_build_array(
+      jsonb_build_object('name', 'Morgan Catering', 'services', '{}'::text[]),
+      (select to_jsonb(b) || '{"name": "Morgan Bakes & Co"}' from public.businesses b
+        where b.member_id = tests.member_id('morgan-member') order by position limit 1)))),
+  'Admin: proposes new businesses for a live listing');
+select tests.act_as('avery.admin@example.com');
+select lives_ok($$ select public.approve_listing_change((select id from public.listing_changes where status = 'pending')) $$,
+  'Second admin: approves the business change');
+select tests.reset();
+select is((select array_agg(name order by position) from public.businesses where member_id = tests.member_id('morgan-member')),
+  array['Morgan Catering', 'Morgan Bakes & Co'], 'Approved business change: adds, renames, reorders and removes');
+select is((select phone from public.members where slug = 'morgan-member'), '(423) 555-0000',
+  'Approved business change: updates contact details');
+
+select tests.act_as('drew@example.com');
+select lives_ok($$ select public.propose_listing_change(tests.member_id('morgan-member'), 'profile', '{"title": "Nope"}'::jsonb) $$,
+  'Admin: proposes another change');
+select tests.act_as('avery.admin@example.com');
+select is((select (public.reject_listing_change((select id from public.listing_changes where status = 'pending'), 'Not needed')).status::text),
+  'rejected', 'Second admin: rejects a change');
+select tests.reset();
+select isnt((select title from public.members where slug = 'morgan-member'), 'Nope', 'Rejected change: never goes live');
+
+------------------------------------------------------------------------------
 -- Storage
 ------------------------------------------------------------------------------
 
