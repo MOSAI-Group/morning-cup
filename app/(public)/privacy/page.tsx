@@ -171,7 +171,7 @@ export default function PrivacyPage() {
                   ],
                   [
                     "A message sent through your profile’s contact form",
-                    "You. Admins only when investigating a reported problem.",
+                    "You. Morning Cup keeps a record of it, including after you delete it, for legal and compliance purposes.",
                   ],
                   [
                     "A referral, including the referred person’s details",
@@ -179,16 +179,16 @@ export default function PrivacyPage() {
                   ],
                   [
                     "Member-to-member messages",
-                    "The members in the conversation. Admins only if a message is reported as abusive or we are required by law.",
+                    "The members in the conversation. Morning Cup keeps a record of them, including after you delete them, for legal and compliance purposes.",
                   ],
                   [
                     "Reported business amounts",
                     "The two members involved and admins. The homepage shows only the combined yearly total.",
                   ],
-                  ["Your listing’s edit history", "The site’s super admin, who can undo changes."],
+                  ["Your listing’s edit history", "Morning Cup, which can undo changes."],
                   [
                     "Your sign-in record: when you signed in and were active, and your device type",
-                    "The site’s super admin, for tech support and security.",
+                    "Morning Cup, for tech support, security, and legal and compliance purposes.",
                   ],
                   ["Public page visit counts", "Admins, as totals by page and source. No names are attached."],
                 ]}
@@ -282,12 +282,19 @@ export default function PrivacyPage() {
                 ["Active listing and account", "While you are a member"],
                 ["Paused listing", "Until you return or ask us to delete it, and no longer than 24 months"],
                 ["Closed account", "Deleted within 30 days. Backups are overwritten within 90 days."],
-                ["Contact form messages", "12 months, or sooner if the member deletes them"],
+                [
+                  "Messages sent through a profile’s contact form",
+                  "12 months, including messages the member deletes from their inbox, for legal and compliance purposes",
+                ],
+                ["Messages sent through the Contact page", "12 months"],
                 [
                   "Referrals",
                   "While either member’s account is open. After that, names and contact details are removed within 90 days and only the amount stays, as part of the yearly totals.",
                 ],
-                ["Member messages", "Until the members in the conversation delete them or close their accounts"],
+                [
+                  "Member messages",
+                  "24 months from when they were sent, including messages a member deletes, for legal and compliance purposes",
+                ],
                 ["Email delivery records", "12 months"],
                 ["Server logs", "30 days"],
                 ["Sign-in records", "12 months"],

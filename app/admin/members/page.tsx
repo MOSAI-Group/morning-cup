@@ -46,7 +46,7 @@ export default async function AdminMembersPage({ searchParams }: Props) {
         <h1 className="m-0 text-[30px] font-extrabold tracking-[-0.6px]">Members</h1>
         <span className="text-[15px] text-body">
           {viewer.member!.role === "super_admin"
-            ? "Every listing. As the super admin, your edits go live as soon as you save."
+            ? "Every listing. Your edits go live as soon as you save."
             : "Every listing. Edits you make to a live listing go live once another admin approves them."}
         </span>
       </div>

@@ -65,8 +65,8 @@ export default async function AnalyticsPage({ searchParams }: Props) {
       <>
         {header}
         <Notice>
-          Analytics isn’t connected yet. The super admin adds three Cloudflare settings (see the setup guide, “Site
-          analytics”), and numbers start appearing from then on.
+          Analytics isn’t connected yet. It needs three Cloudflare settings (see the setup guide, “Site analytics”), and
+          numbers start appearing from then on.
         </Notice>
       </>
     );

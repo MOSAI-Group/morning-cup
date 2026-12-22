@@ -47,11 +47,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               </span>
             )}
             <DirectoryButton tone="dark" />
-            <span className="flex items-center gap-2.5" title={`${fullName(me)} · ${me.role === "super_admin" ? "Super admin" : "Admin"}`}>
+            <span className="flex items-center gap-2.5" title={`${fullName(me)} · Admin`}>
               <UserAvatar name={fullName(me)} photo={storageUrl("headshots", me.headshot_path)} tone="dark" />
               <span className="hidden flex-col leading-tight lg:flex">
                 <span className="font-semibold text-white">{me.first_name}</span>
-                <span className="text-xs">{me.role === "super_admin" ? "Super admin" : "Admin"}</span>
+                <span className="text-xs">Admin</span>
               </span>
             </span>
           </div>

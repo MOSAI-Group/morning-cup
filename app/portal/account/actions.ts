@@ -50,7 +50,7 @@ export async function deleteProfile(
     return {
       message:
         error.code === "23514"
-          ? "You’re the super admin. Hand that role to another member first, then delete your profile."
+          ? "You manage this site. Hand that role to another member first, then delete your profile."
           : `Couldn’t delete your profile: ${error.message}`,
     };
 

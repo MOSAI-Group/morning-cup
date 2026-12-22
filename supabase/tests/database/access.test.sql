@@ -634,6 +634,22 @@ select tests.act_as_visitor();
 select lives_ok($$ select 1 $$, 'Visitor: nothing to record');
 select throws_ok($$ select public.record_activity('x') $$, '42501', null, 'Visitor: cannot record activity');
 
+-- Retention: old records go, recent ones stay; only the server can run it
+select tests.reset();
+insert into public.inquiries (member_id, name, email, message, created_at)
+  values (tests.member_id('morgan-member'), 'Old Visitor', 'old@example.org', 'Old message', now() - interval '13 months');
+insert into public.contact_messages (name, email, message, created_at)
+  values ('Old Guest', 'old@example.org', 'Old message', now() - interval '13 months');
+select tests.act_as('member@example.com');
+select throws_ok($$ select * from public.run_retention() $$, '42501', null, 'Member: cannot run the clean-up');
+select tests.reset();
+set local role service_role;
+select lives_ok($$ select * from public.run_retention() $$, 'Server: runs the clean-up');
+reset role;
+select is((select count(*)::int from public.inquiries where name = 'Old Visitor'), 0, 'Clean-up: a 13-month-old contact-form message is gone');
+select is((select count(*)::int from public.contact_messages where name = 'Old Guest'), 0, 'Clean-up: a 13-month-old Contact page message is gone');
+select is((select count(*)::int from public.inquiries where name = 'Vi Visitor'), 1, 'Clean-up: a recent message stays');
+
 select tests.reset();
 select * from finish();
 rollback;

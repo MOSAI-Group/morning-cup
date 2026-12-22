@@ -741,6 +741,11 @@ isOneToOne: false
 "restore_listing":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
+"run_retention":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "removed": number,"what": string
+            }[]
+                           },
 "send_back_listing":
 { Args: { "p_member_id": string,"p_note": string }; Returns: undefined
                            },

@@ -33,7 +33,7 @@ function length(from: string, to: string) {
   return `${h} hr${min % 60 ? ` ${min % 60} min` : ""}`;
 }
 
-const ROLE: Record<string, string> = { super_admin: "Super admin", admin: "Admin" };
+const ROLE: Record<string, string> = { super_admin: "Admin", admin: "Admin" };
 const th = "px-3.5 py-3 text-left";
 const td = "px-3.5 py-3";
 
