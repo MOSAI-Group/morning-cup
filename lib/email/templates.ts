@@ -1,9 +1,14 @@
-// The Phase 3 emails (Emails canvas), plus the Contact form notice. Each
+// The member emails (Emails canvas), plus the Contact form notice. Each
 // returns a subject, HTML and plain text. Anything a person typed is escaped.
 
 import { block, emailLayout, escapeHtml, multiline, toText } from "./layout";
 
-export type Email = { template: string; subject: string; html: string; text: string };
+export type Email = {
+  template: string;
+  subject: string;
+  html: string;
+  text: string;
+};
 
 // Shared footer details, from site settings.
 export type EmailContext = { siteUrl: string; meetingLine: string };
@@ -11,7 +16,13 @@ export type EmailContext = { siteUrl: string; meetingLine: string };
 function build(
   template: string,
   ctx: EmailContext,
-  parts: { subject: string; preview: string; body: string; reason: string; preferences?: boolean },
+  parts: {
+    subject: string;
+    preview: string;
+    body: string;
+    reason: string;
+    preferences?: boolean;
+  },
 ): Email {
   const html = emailLayout({
     subject: parts.subject,
@@ -20,9 +31,15 @@ function build(
     reason: parts.reason,
     siteUrl: ctx.siteUrl,
     meetingLine: ctx.meetingLine,
-    preferencesUrl: parts.preferences === false ? null : `${ctx.siteUrl}/portal/account`,
+    preferencesUrl:
+      parts.preferences === false ? null : `${ctx.siteUrl}/portal/account`,
   });
-  return { template, subject: parts.subject, html, text: `${parts.preview}\n\n${toText(parts.body)}` };
+  return {
+    template,
+    subject: parts.subject,
+    html,
+    text: `${parts.preview}\n\n${toText(parts.body)}`,
+  };
 }
 
 // Sign-in link. Supabase Auth sends this one, so it's rendered once with
@@ -34,17 +51,25 @@ export function signInEmail(ctx: EmailContext, signInUrl: string): Email {
     preview: "Tap the button to sign in. The link works for 1 hour.",
     body:
       block.heading("Sign in to Morning Cup") +
-      block.paragraph("Tap the button below to sign in and keep working on your listing. No password needed.") +
+      block.paragraph(
+        "Tap the button below to sign in and keep working on your listing. No password needed.",
+      ) +
       block.button("Sign in", signInUrl) +
-      block.paragraph("This link works once and expires in 1 hour. Didn’t ask for it? You can ignore this email.", {
-        small: true,
-      }),
+      block.paragraph(
+        "This link works once and expires in 1 hour. Didn’t ask for it? You can ignore this email.",
+        {
+          small: true,
+        },
+      ),
     reason: "You asked to sign in to Morning Cup.",
     preferences: false,
   });
 }
 
-export function liveEmail(ctx: EmailContext, m: { firstName: string; profileUrl: string }): Email {
+export function liveEmail(
+  ctx: EmailContext,
+  m: { firstName: string; profileUrl: string },
+): Email {
   const shown = m.profileUrl.replace(/^https?:\/\//, "");
   return build("live", ctx, {
     subject: "You’re in the Morning Cup directory",
@@ -65,15 +90,24 @@ export function liveEmail(ctx: EmailContext, m: { firstName: string; profileUrl:
 
 export function sentBackEmail(
   ctx: EmailContext,
-  m: { firstName: string; businessName: string | null; note: string; updateUrl: string },
+  m: {
+    firstName: string;
+    businessName: string | null;
+    note: string;
+    updateUrl: string;
+  },
 ): Email {
-  const what = m.businessName ? `Thanks for adding ${escapeHtml(m.businessName)}.` : "Thanks for adding your listing.";
+  const what = m.businessName
+    ? `Thanks for adding ${escapeHtml(m.businessName)}.`
+    : "Thanks for adding your listing.";
   return build("sent_back", ctx, {
     subject: "A quick change before your listing goes live",
     preview: "An admin left a note about your listing.",
     body:
       block.heading(`One quick change, ${m.firstName}`) +
-      block.paragraph(`${what} Before it goes live, an admin asked for a small edit:`) +
+      block.paragraph(
+        `${what} Before it goes live, an admin asked for a small edit:`,
+      ) +
       block.note(
         `“${multiline(m.note)}”<span style="display:block;margin-top:6px;font-size:14px;font-weight:700">— Morning Cup admin</span>`,
       ) +
@@ -88,20 +122,38 @@ export function sentBackEmail(
 
 export function adminNewListingEmail(
   ctx: EmailContext,
-  l: { name: string; businesses: string; industry: string | null; reviewUrl: string; resubmitted: boolean; waiting: number },
+  l: {
+    name: string;
+    businesses: string;
+    industry: string | null;
+    reviewUrl: string;
+    resubmitted: boolean;
+    waiting: number;
+  },
 ): Email {
-  const line = [l.businesses, l.industry].filter(Boolean).map((s) => escapeHtml(s as string)).join(" · ");
+  const line = [l.businesses, l.industry]
+    .filter(Boolean)
+    .map((s) => escapeHtml(s as string))
+    .join(" · ");
   return build("admin_new_listing", ctx, {
     subject: `${l.resubmitted ? "Listing resubmitted" : "New listing waiting"}: ${l.name}${l.businesses ? `, ${l.businesses}` : ""}`,
     preview: `${l.waiting} ${l.waiting === 1 ? "listing is" : "listings are"} waiting for approval.`,
     body:
-      block.heading(l.resubmitted ? "A listing is back for review" : "A new listing is waiting") +
+      block.heading(
+        l.resubmitted
+          ? "A listing is back for review"
+          : "A new listing is waiting",
+      ) +
       block.panel(
         `<strong style="font-size:18px">${escapeHtml(l.name)}</strong>${
-          line ? `<div style="font-size:15px;color:#3F5DC2;font-weight:600;margin-top:4px">${line}</div>` : ""
+          line
+            ? `<div style="font-size:15px;color:#3F5DC2;font-weight:600;margin-top:4px">${line}</div>`
+            : ""
         }`,
       ) +
-      block.paragraph("Any admin can approve it. The first one to act takes it off everyone’s list.") +
+      block.paragraph(
+        "Any admin can approve it. The first one to act takes it off everyone’s list.",
+      ) +
       block.button("Review listing", l.reviewUrl),
     reason: "You get this because you are a Morning Cup admin.",
   });
@@ -120,8 +172,148 @@ export function contactNoticeEmail(
         `<strong>${escapeHtml(c.name)}</strong> · ${block.link(c.email, `mailto:${c.email}`)}<div style="margin-top:4px;color:#5E6676">${escapeHtml(c.topic)}</div>`,
       ) +
       block.paragraph(multiline(c.message)) +
-      block.paragraph("Reply to this email to answer them directly.", { small: true }),
+      block.paragraph("Reply to this email to answer them directly.", {
+        small: true,
+      }),
     reason: "Sent from the Contact page on the Morning Cup website.",
     preferences: false,
+  });
+}
+
+export type ReferralDetails = {
+  contactName: string;
+  contactCompany: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  need: string;
+  warmIntro: boolean;
+};
+
+// To the member who received a referral (unless they turned it off).
+export function referredEmail(
+  ctx: EmailContext,
+  r: ReferralDetails & {
+    senderName: string;
+    businessName: string | null;
+    receiverFirstName: string;
+    referralUrl: string;
+  },
+): Email {
+  const who = [r.contactName, r.contactCompany].filter(Boolean).join(", ");
+  const reach = [r.contactEmail, r.contactPhone]
+    .filter(Boolean)
+    .map((s) => escapeHtml(s as string))
+    .join(" · ");
+  const forWhat = r.businessName
+    ? ` for <strong>${escapeHtml(r.businessName)}</strong>`
+    : "";
+  const label = (s: string) => `<strong>${s}</strong> `;
+  return build("referral_new", ctx, {
+    subject: `New referral: ${who}`,
+    preview: `${r.senderName} sent you a referral${r.businessName ? ` for ${r.businessName}` : ""}.`,
+    body:
+      block.heading("You have a new referral") +
+      block.paragraph(
+        `<strong>${escapeHtml(r.senderName)}</strong> referred someone to you${forWhat}.`,
+      ) +
+      block.panel(
+        `<div style="font-size:19px;font-weight:800;margin-bottom:10px">${escapeHtml(
+          [r.contactName, r.contactCompany].filter(Boolean).join(" · "),
+        )}</div>` +
+          `<div style="margin-bottom:8px">${label("What they need:")}${multiline(r.need)}</div>` +
+          (reach
+            ? `<div style="margin-bottom:8px">${label("Reach them:")}${reach}</div>`
+            : "") +
+          (r.warmIntro
+            ? `<div style="font-size:15px;font-weight:700;color:#1F6B3A">Warm intro: ${escapeHtml(r.contactName)} knows to expect you to reach out.</div>`
+            : ""),
+      ) +
+      block.button("Open referral", r.referralUrl) +
+      block.paragraph(
+        `When you reach out, mark it Contacted so ${escapeHtml(r.senderName)} knows it landed. Reply to this email to write to ${escapeHtml(r.senderName)} directly.`,
+        { small: true },
+      ),
+    reason: "You get this because you have a Morning Cup listing.",
+  });
+}
+
+const UPDATE_COPY: Record<
+  string,
+  { heading: string; preview: string; line: string }
+> = {
+  contacted: {
+    heading: "Your referral landed",
+    preview: "The member you referred has reached out.",
+    line: "has been in touch",
+  },
+  meeting: {
+    heading: "Your referral turned into a meeting",
+    preview: "Good news on the referral you sent.",
+    line: "has a meeting set",
+  },
+  won: {
+    heading: "Your referral turned into business",
+    preview: "Good news on the referral you sent.",
+    line: "won the work",
+  },
+  not_a_fit: {
+    heading: "An update on your referral",
+    preview: "The member closed out the referral you sent.",
+    line: "found it wasn’t a fit this time",
+  },
+  new: {
+    heading: "An update on your referral",
+    preview: "There’s an update on the referral you sent.",
+    line: "moved it back to new",
+  },
+};
+
+// To the member who sent a referral, each time its status changes
+// (unless they turned it off).
+export function referralUpdateEmail(
+  ctx: EmailContext,
+  u: {
+    contactName: string;
+    receiverName: string;
+    receiverFirstName: string;
+    businessName: string | null;
+    status: string;
+    statusLabel: string;
+    amount: string | null;
+    sendUrl: string;
+  },
+): Email {
+  const copy = UPDATE_COPY[u.status] ?? UPDATE_COPY.new!;
+  const pill = `<span style="display:inline-block;padding:1px 8px;border-radius:999px;background:${
+    u.status === "won" ? "#E5F4EA;color:#1F6B3A" : "#EEF2FB;color:#2D4B78"
+  };font-weight:800">${escapeHtml(u.statusLabel)}</span>`;
+  const biz = u.businessName ? ` (${escapeHtml(u.businessName)})` : "";
+  return build("referral_update", ctx, {
+    subject: `Your referral to ${u.receiverName}: ${u.statusLabel}`,
+    preview: copy.preview,
+    body:
+      block.heading(copy.heading) +
+      block.paragraph(
+        `You referred <strong>${escapeHtml(u.contactName)}</strong> to <strong>${escapeHtml(u.receiverName)}</strong>${biz}. ${escapeHtml(
+          u.receiverFirstName,
+        )} just marked it ${pill}.`,
+      ) +
+      (u.status === "won" && u.amount
+        ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px"><tr><td style="background:#F5F8FC;border-radius:12px;padding:18px 20px"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="font-size:32px;font-weight:800;color:#2D4B78;padding-right:16px;white-space:nowrap">${escapeHtml(
+            u.amount,
+          )}</td><td style="font-size:15px;line-height:1.4;color:#3A3A3A">in business, added to Morning Cup’s total for the year</td></tr></table></td></tr></table>`
+        : "") +
+      (u.status === "won"
+        ? block.paragraph("That’s what this group is for. Thank you.")
+        : u.status === "not_a_fit"
+          ? block.paragraph(
+              "Not every referral fits, and that’s fine. Thanks for thinking of a fellow member.",
+            )
+          : "") +
+      block.button(
+        u.status === "won" ? "Send another referral" : "Send a referral",
+        u.sendUrl,
+      ),
+    reason: "You get this because you sent a referral through Morning Cup.",
   });
 }
