@@ -30,23 +30,13 @@ async function shrink(file: File, kind: Props["kind"]): Promise<File> {
   const ctx = canvas.getContext("2d");
   if (!ctx) return file;
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, type, 0.86),
-  );
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.86));
   if (!blob) return file;
   const base = file.name.replace(/\.[^.]+$/, "") || kind;
-  return new File([blob], `${base}.${type === "image/png" ? "png" : "jpg"}`, {
-    type,
-  });
+  return new File([blob], `${base}.${type === "image/png" ? "png" : "jpg"}`, { type });
 }
 
-export function ImageField({
-  name,
-  kind,
-  currentUrl,
-  error,
-  onPreview,
-}: Props) {
+export function ImageField({ name, kind, currentUrl, error, onPreview }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(currentUrl);
   const [busy, setBusy] = useState(false);
@@ -88,11 +78,7 @@ export function ImageField({
         } ${preview ? "border border-card-line bg-white" : "border-2 border-dashed border-[#c9d6ee] bg-[#eef2f9]"}`}
       >
         {preview ? (
-          <img
-            src={preview}
-            alt={`${label} preview`}
-            className={`h-full w-full ${isLogo ? "object-contain p-2" : "object-cover"}`}
-          />
+          <img src={preview} alt={`${label} preview`} className={`h-full w-full ${isLogo ? "object-contain p-2" : "object-cover"}`} />
         ) : (
           label
         )}
@@ -102,38 +88,21 @@ export function ImageField({
           ref={input}
           type="file"
           name={name}
-          accept={
-            isLogo
-              ? "image/png,image/jpeg,image/webp,image/svg+xml"
-              : "image/jpeg,image/png,image/webp"
-          }
+          accept={isLogo ? "image/png,image/jpeg,image/webp,image/svg+xml" : "image/jpeg,image/png,image/webp"}
           onChange={choose}
           className="sr-only"
           tabIndex={-1}
           aria-hidden="true"
         />
-        <button
-          type="button"
-          className={smallButton}
-          onClick={() => input.current?.click()}
-          disabled={busy}
-        >
-          {busy
-            ? "Preparing…"
-            : preview
-              ? `Change ${label.toLowerCase()}`
-              : `Upload ${label.toLowerCase()}`}
+        <button type="button" className={smallButton} onClick={() => input.current?.click()} disabled={busy}>
+          {busy ? "Preparing…" : preview ? `Change ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`}
         </button>
         <span className="text-[13px] font-normal text-[#5e6676]">
           {isLogo
             ? "PNG or SVG with a transparent background."
             : "Square photo, at least 600×600. Friendly and well lit works best."}
         </span>
-        {(problem || error) && (
-          <span className="text-[13px] font-semibold text-[#b42318]">
-            {problem ?? error}
-          </span>
-        )}
+        {(problem || error) && <span className="text-[13px] font-semibold text-[#b42318]">{problem ?? error}</span>}
       </div>
     </div>
   );
