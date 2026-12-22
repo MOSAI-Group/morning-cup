@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
+import { shortDate } from "@/lib/review";
 import { count, dollars } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,10 +15,18 @@ export default async function AdminOverview() {
   const viewer = await getViewer();
   const supabase = await createClient();
   // Live numbers here, not the homepage's 10-minute cache.
-  const [{ count: waiting }, { data: s }] = await Promise.all([
+  const [{ count: waiting }, { data: s }, { data: settings }, { data: flagged }] = await Promise.all([
     supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.rpc("homepage_stats").single(),
+    supabase.from("site_settings").select("review_due_date").single(),
+    supabase
+      .from("referrals")
+      .select("id, amount_cents, receiver:members!referrals_to_member_id_fkey(first_name, last_name)")
+      .eq("amount_flagged", true)
+      .order("created_at", { ascending: false }),
   ]);
+  const due = settings?.review_due_date ?? null;
+  const unusual = flagged ?? [];
   const stats = {
     activeMemberCount: Number(s?.active_member_count ?? 0),
     wonTotalCents: Number(s?.won_total_cents ?? 0),
@@ -48,13 +57,44 @@ export default async function AdminOverview() {
           <span className="text-sm text-[#5e6676]">Active listings in the directory</span>
           <span className="mt-1 text-[13px] font-bold text-link">Open directory →</span>
         </Link>
-        <div className={`${card} border-card-line bg-white`}>
+        <Link href="/admin/review" className={`${card} border-card-line bg-white`}>
+          <span className="font-display text-[34px] font-extrabold text-ink">{due ? shortDate(due) : "Not set"}</span>
+          <span className="text-sm text-[#5e6676]">Next quarterly review</span>
+          <span className="mt-1 text-[13px] font-bold text-link">{due ? "Start early →" : "Open review →"}</span>
+        </Link>
+        <Link href="/admin/referrals" className={`${card} border-card-line bg-white`}>
           <span className="font-display text-[34px] font-extrabold text-ink">{dollars.format(stats.wonTotalCents / 100)}</span>
           <span className="text-sm text-[#5e6676]">
             Business passed this year · {count.format(stats.referralCount)} referrals
           </span>
-        </div>
+          <span className="mt-1 text-[13px] font-bold text-link">Open referrals →</span>
+        </Link>
       </div>
+      {unusual.length > 0 && (
+        <section className="flex flex-wrap items-center gap-4 rounded-[18px] border border-[#f3d9a4] bg-[#fff8e8] p-5">
+          <p className="m-0 flex-[1_1_360px] text-[15px] leading-relaxed text-[#5c3d00]">
+            {unusual.length === 1 ? (
+              <>
+                <strong>One referral amount looks unusual.</strong> A{" "}
+                {dollars.format((unusual[0]!.amount_cents ?? 0) / 100)} “Won” was entered by{" "}
+                {unusual[0]!.receiver ? `${unusual[0]!.receiver.first_name} ${unusual[0]!.receiver.last_name}` : "a member"}, well
+                above the group’s typical amount. Worth a quick check before it counts toward the homepage total.
+              </>
+            ) : (
+              <>
+                <strong>{unusual.length} referral amounts look unusual.</strong> They stay out of the homepage total until
+                an admin confirms or corrects them.
+              </>
+            )}
+          </p>
+          <Link
+            href="/admin/referrals?show=flagged"
+            className="inline-flex min-h-11 items-center rounded-[11px] bg-[#9a5a00] px-4 text-sm font-bold text-white no-underline hover:bg-[#7a4700] hover:text-white"
+          >
+            {unusual.length === 1 ? "Check it" : "Check them"}
+          </Link>
+        </section>
+      )}
     </>
   );
 }

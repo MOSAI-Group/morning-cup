@@ -3,7 +3,12 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 export default defineConfig({
   worker: defineWorker({
     name: "morning-cup",
-    entrypoint: "vinext/server/fetch-handler",
+    // vinext's page handler plus the scheduled Monday reminder.
+    entrypoint: "./worker/index.ts",
+    // The reminder goes at 4pm the day before the meeting, where the group
+    // meets. Cloudflare schedules in UTC, so it runs at 20:00 and 21:00 UTC
+    // and the job sends only on the run that is 4pm locally (summer or winter).
+    triggers: [{ type: "scheduled", schedule: "0 20,21 * * *" }],
     compatibilityDate: "2026-12-21",
     assets: {
       htmlHandling: "none",

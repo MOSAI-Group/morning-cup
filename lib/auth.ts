@@ -53,6 +53,16 @@ export async function requireAdmin(next: string): Promise<Viewer> {
   return viewer;
 }
 
+export function isSuperAdmin(v: Viewer | null): boolean {
+  return !!v?.member && v.member.role === "super_admin";
+}
+
+export async function requireSuperAdmin(next: string): Promise<Viewer> {
+  const viewer = await requireViewer(next);
+  if (!isSuperAdmin(viewer)) notFound();
+  return viewer;
+}
+
 // The site's own address, for links in emails ("https://…workers.dev").
 export async function siteOrigin(): Promise<string> {
   const h = await headers();
