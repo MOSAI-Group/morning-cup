@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Field, inputClass } from "@/components/flow/ui";
+import { DeleteProfileForm } from "@/components/portal/DeleteProfileForm";
 import { EmailPrefsForm } from "@/components/portal/EmailPrefsForm";
 import { PageTitle, panelClass } from "@/components/portal/ui";
 import { requireMember } from "@/lib/portal";
@@ -80,6 +81,21 @@ export default async function AccountPage() {
           <Link href="/contact">Let the admins know</Link> and they can pause
           your listing (hidden from the directory, everything kept) or close it.
         </p>
+      </section>
+
+      <section
+        aria-labelledby="delete-h"
+        className={`${panelClass} flex flex-col gap-3`}
+      >
+        <h2 id="delete-h" className="m-0 text-[22px] font-extrabold">
+          Delete your profile
+        </h2>
+        <p className="m-0 text-body">
+          Changed jobs? You can remove a single business on{" "}
+          <Link href="/portal/listing?tab=business">My listing</Link> and keep
+          everything else. This removes your whole profile.
+        </p>
+        <DeleteProfileForm superAdmin={viewer.member.role === "super_admin"} />
       </section>
     </>
   );

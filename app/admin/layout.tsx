@@ -46,6 +46,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           items={[
             { href: "/admin", label: "Overview" },
             { href: "/admin/approvals", label: "Approvals", badge: count || null },
+            { href: "/admin/former-members", label: "Former members" },
           ]}
         />
         <main id="main" className="flex min-w-0 flex-col gap-[22px] md:flex-[999_1_720px]">

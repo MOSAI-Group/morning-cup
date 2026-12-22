@@ -368,6 +368,47 @@ select throws_ok($$ update public.site_settings set ad_enabled = false $$, '4250
   'Former super admin: no longer controls ad space');
 
 ------------------------------------------------------------------------------
+-- Deleting a profile, and removing a former member's name
+------------------------------------------------------------------------------
+
+select tests.act_as('jordan.lee@example.com');
+select lives_ok($$ select public.delete_own_profile() $$,
+  'Member: deletes their own profile');
+select tests.reset();
+select is((select count(*) from public.businesses where member_id = '00000000-0000-4000-a000-000000000006'),
+  0::bigint, 'Deleted profile: businesses are gone');
+select results_eq(
+  $$ select status::text, user_id is null, deleted_at is not null, email::text like 'former-%@deleted.invalid',
+            slug like 'former-%', title is null and phone is null, first_name || ' ' || last_name
+       from public.members where id = '00000000-0000-4000-a000-000000000006' $$,
+  $$ values ('archived', true, true, true, true, true, 'Jordan Lee') $$,
+  'Deleted profile: sign-in, email, address and details are cleared; the name stays');
+select isnt_empty($$ select 1 from public.referrals where from_member_id = '00000000-0000-4000-a000-000000000006' $$,
+  'Deleted profile: referral history is kept');
+select is_empty($$ select 1 from public.public_directory where id = '00000000-0000-4000-a000-000000000006' $$,
+  'Deleted profile: gone from the directory');
+select is_empty($$ select 1 from public.listing_edits where member_id = '00000000-0000-4000-a000-000000000006' $$,
+  'Deleted profile: removing its businesses is not logged as listing edits');
+
+select tests.act_as('avery.admin@example.com');
+select throws_ok($$ select public.delete_own_profile() $$, '23514', null,
+  'Super admin: must hand over super admin before deleting their profile');
+
+select tests.act_as('member@example.com');
+select throws_ok($$ select public.remove_former_member_name('00000000-0000-4000-a000-000000000006') $$,
+  '42501', null, 'Member: cannot remove a former member''s name');
+
+select tests.act_as('drew@example.com');
+select lives_ok($$ select public.remove_former_member_name('00000000-0000-4000-a000-000000000006') $$,
+  'Admin: removes a former member''s name');
+select tests.reset();
+select is((select first_name || ' ' || last_name from public.members where id = '00000000-0000-4000-a000-000000000006'),
+  'Former Member', 'Former member: shows as "Former Member"');
+select tests.act_as('drew@example.com');
+select throws_ok($$ select public.remove_former_member_name(tests.member_id('morgan-member')) $$,
+  'P0002', null, 'Admin: cannot remove a current member''s name');
+
+------------------------------------------------------------------------------
 -- Storage
 ------------------------------------------------------------------------------
 

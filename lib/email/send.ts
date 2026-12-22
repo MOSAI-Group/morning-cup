@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { emailMeetingLine } from "@/lib/format";
 import { getSiteSettings } from "@/lib/site";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isFormerEmail } from "@/lib/directory-shared";
 import { SENDER } from "./layout";
 import type { Email, EmailContext } from "./templates";
 
@@ -26,7 +27,9 @@ export async function sendEmail(
   let status: "sent" | "skipped" | "failed" = "skipped";
   let messageId: string | null = null;
 
-  if (!key) {
+  if (isFormerEmail(to.email)) {
+    return "skipped"; // a deleted profile: no one to email
+  } else if (!key) {
     console.warn(`[email] BREVO_API_KEY isn't set; not sending "${email.subject}" to ${to.email}.`);
   } else {
     try {

@@ -201,14 +201,14 @@ isOneToOne: false
                   ]
                 },"members": {
                   Row: {
-                    "admin_note": string | null,"approved_at": string | null,"approved_by": string | null,"city": string | null,"email": string,"first_name": string,"headshot_path": string | null,"id": string,"joined_at": string,"last_name": string,"layout": Database["public"]['Enums']["listing_layout"],"onepagerr_url": string | null,"phone": string | null,"pronouns": string | null,"pronunciation": string | null,"role": Database["public"]['Enums']["member_role"],"service_area": string | null,"slug": string,"status": Database["public"]['Enums']["member_status"],"submitted_at": string | null,"title": string | null,"updated_at": string,"user_id": string | null,"wording_flags": (string)[]
+                    "admin_note": string | null,"approved_at": string | null,"approved_by": string | null,"city": string | null,"deleted_at": string | null,"email": string,"first_name": string,"headshot_path": string | null,"id": string,"joined_at": string,"last_name": string,"layout": Database["public"]['Enums']["listing_layout"],"name_removed_at": string | null,"onepagerr_url": string | null,"phone": string | null,"pronouns": string | null,"pronunciation": string | null,"role": Database["public"]['Enums']["member_role"],"service_area": string | null,"slug": string,"status": Database["public"]['Enums']["member_status"],"submitted_at": string | null,"title": string | null,"updated_at": string,"user_id": string | null,"wording_flags": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"city"?: string | null,"email": string,"first_name": string,"headshot_path"?: string | null,"id"?: string,"joined_at"?: string,"last_name": string,"layout"?: Database["public"]['Enums']["listing_layout"],"onepagerr_url"?: string | null,"phone"?: string | null,"pronouns"?: string | null,"pronunciation"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"service_area"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["member_status"],"submitted_at"?: string | null,"title"?: string | null,"updated_at"?: string,"user_id"?: string | null,"wording_flags"?: (string)[]
+                    "admin_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"city"?: string | null,"deleted_at"?: string | null,"email": string,"first_name": string,"headshot_path"?: string | null,"id"?: string,"joined_at"?: string,"last_name": string,"layout"?: Database["public"]['Enums']["listing_layout"],"name_removed_at"?: string | null,"onepagerr_url"?: string | null,"phone"?: string | null,"pronouns"?: string | null,"pronunciation"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"service_area"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["member_status"],"submitted_at"?: string | null,"title"?: string | null,"updated_at"?: string,"user_id"?: string | null,"wording_flags"?: (string)[]
                   }
                   Update: {
-                    "admin_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"city"?: string | null,"email"?: string,"first_name"?: string,"headshot_path"?: string | null,"id"?: string,"joined_at"?: string,"last_name"?: string,"layout"?: Database["public"]['Enums']["listing_layout"],"onepagerr_url"?: string | null,"phone"?: string | null,"pronouns"?: string | null,"pronunciation"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"service_area"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["member_status"],"submitted_at"?: string | null,"title"?: string | null,"updated_at"?: string,"user_id"?: string | null,"wording_flags"?: (string)[]
+                    "admin_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"city"?: string | null,"deleted_at"?: string | null,"email"?: string,"first_name"?: string,"headshot_path"?: string | null,"id"?: string,"joined_at"?: string,"last_name"?: string,"layout"?: Database["public"]['Enums']["listing_layout"],"name_removed_at"?: string | null,"onepagerr_url"?: string | null,"phone"?: string | null,"pronouns"?: string | null,"pronunciation"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"service_area"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["member_status"],"submitted_at"?: string | null,"title"?: string | null,"updated_at"?: string,"user_id"?: string | null,"wording_flags"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -432,6 +432,9 @@ isOneToOne: false
 "confirm_amount":
 { Args: { "p_amount_cents"?: number,"p_referral_id": string }; Returns: undefined
                            },
+"delete_own_profile":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "homepage_stats":
 { Args: Record<PropertyKey, never>; Returns: {
               "active_member_count": number,"referral_count": number,"won_total_cents": number
@@ -444,6 +447,9 @@ isOneToOne: false
                            },
 "pause_listings":
 { Args: { "p_member_ids": (string)[] }; Returns: string[]
+                           },
+"remove_former_member_name":
+{ Args: { "p_member_id": string }; Returns: undefined
                            },
 "restore_listing":
 { Args: { "p_member_id": string }; Returns: undefined
