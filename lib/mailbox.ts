@@ -1,6 +1,7 @@
 // The portal inbox: member conversations and visitor messages in one list,
 // newest first, with the box, filter, search and page from the address bar.
 
+import { storageUrl } from "@/lib/directory-shared";
 import type { createClient } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -16,6 +17,7 @@ export type MailItem = {
   at: string;
   unread: boolean;
   href: string;
+  photo: string | null;
 };
 
 export type MailboxQuery = { box: "inbox" | "archived"; show: "all" | "unread" | "members" | "profile"; q: string; page: number };
@@ -79,6 +81,7 @@ export async function getMailbox(supabase: Supabase, memberId: string, q: Mailbo
         at: c.last_message_at,
         unread: c.unread > 0 || c.marked_unread,
         href: `/portal/messages/${c.id}`,
+        photo: storageUrl("headshots", c.other_photo ?? null),
       })),
     ...(inquiries ?? []).map((i) => ({
       kind: "inquiry" as const,
@@ -89,6 +92,7 @@ export async function getMailbox(supabase: Supabase, memberId: string, q: Mailbo
       at: i.created_at,
       unread: !i.read_at,
       href: `/portal/messages/visitor/${i.id}`,
+      photo: null,
     })),
   ]
     .filter((x) => q.show !== "unread" || x.unread)

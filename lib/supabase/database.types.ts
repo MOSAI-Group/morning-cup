@@ -698,7 +698,7 @@ isOneToOne: false
                            },
 "my_conversations":
 { Args: Record<PropertyKey, never>; Returns: {
-              "box": string,"cleared_at": string,"id": string,"last_body": string,"last_from_me": boolean,"last_message_at": string,"marked_unread": boolean,"other_active": boolean,"other_id": string,"other_name": string,"other_slug": string,"unread": number
+              "box": string,"cleared_at": string,"id": string,"last_body": string,"last_from_me": boolean,"last_message_at": string,"marked_unread": boolean,"other_active": boolean,"other_id": string,"other_name": string,"other_photo": string,"other_slug": string,"unread": number
             }[]
                            },
 "pause_listings":

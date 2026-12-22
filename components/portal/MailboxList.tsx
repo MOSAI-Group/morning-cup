@@ -98,14 +98,25 @@ export function MailboxList({ items, box, back }: { items: MailItem[]; box: "inb
                 prefetch={false}
                 className="flex min-w-0 flex-1 items-center gap-3 py-3 pr-3 text-ink no-underline hover:text-ink md:pr-4"
               >
-                <span
-                  aria-hidden="true"
-                  className={`grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold ${
-                    x.kind === "inquiry" ? "bg-[#fff1d6] text-[#7a4700]" : "bg-[#eef2fb] text-navy"
-                  }`}
-                >
-                  {initialsOf(x.name)}
-                </span>
+                {x.photo ? (
+                  <img
+                    src={x.photo}
+                    alt=""
+                    width={40}
+                    height={40}
+                    loading="lazy"
+                    className="size-10 shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className={`grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold ${
+                      x.kind === "inquiry" ? "bg-[#fff1d6] text-[#7a4700]" : "bg-[#eef2fb] text-navy"
+                    }`}
+                  >
+                    {initialsOf(x.name)}
+                  </span>
+                )}
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex min-w-0 items-center gap-2">
                     {x.unread && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-blue" />}
