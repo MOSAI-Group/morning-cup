@@ -356,15 +356,40 @@ export function missYouEmail(ctx: EmailContext, m: MeetingDetails): Email {
 
 // The day before each meeting, to active members who leave it switched on.
 // One copy goes to everyone; Brevo fills in {{params.firstName}} per person.
-export function mondayReminderEmail(ctx: EmailContext, m: MeetingDetails): Email {
+// Brevo reads {{ }} and {% %} as template tags, so a typed question can't
+// contain them.
+function noBrevoTags(s: string): string {
+  return s.replace(/\{(?=[{%#])/g, "{ ").replace(/([}%])\}/g, "$1 }");
+}
+
+// The week's Question of the Day, with the member who suggested it.
+export type QuestionOfTheDay = { question: string; creditName: string | null };
+
+function questionPanel(q: QuestionOfTheDay): string {
+  const credit = q.creditName
+    ? `<div style="margin-top:10px;font-size:14px;color:#5e6676">Submitted by <strong>${escapeHtml(noBrevoTags(q.creditName))}</strong></div>`
+    : "";
+  return block.panel(
+    `<div style="font-size:17px;font-weight:700;line-height:1.45">${multiline(noBrevoTags(q.question))}</div>` + credit,
+    "Question of the Day",
+  );
+}
+
+export function mondayReminderEmail(ctx: EmailContext, m: MeetingDetails, q: QuestionOfTheDay | null = null): Email {
   const startsAt = m.times.split("–")[0]!.replace(/(am|pm)$/, "");
   const name = "{{params.firstName}}";
   const email = build("monday_reminder", ctx, {
     subject: `See you tomorrow at ${startsAt}`,
-    preview: `${m.day} at ${m.venue}. Your 60 seconds are waiting.`,
+    preview: q
+      ? `Tomorrow’s Question of the Day: ${noBrevoTags(q.question).slice(0, 80)}`
+      : `${m.day} at ${m.venue}. Your 60 seconds are waiting.`,
     body:
       block.heading(`See you tomorrow, ${name}`) +
       meetingPanel(m, m.day) +
+      (q
+        ? block.paragraph("Here’s tomorrow’s Question of the Day, so you can think about your answer ahead of time.") +
+          questionPanel(q)
+        : "") +
       block.paragraph(
         "A quick prep for your 60 seconds: who’s the one referral you want this week? Say it plainly at the end of your pitch.",
       ) +

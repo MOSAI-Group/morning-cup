@@ -6,7 +6,8 @@ import { meetingDetails, reminderDue } from "@/lib/meeting-email";
 import { LIVE_SITE_URL } from "@/lib/site";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendBatch } from "@/lib/email/send";
-import { mondayReminderEmail } from "@/lib/email/templates";
+import { mondayReminderEmail, type QuestionOfTheDay } from "@/lib/email/templates";
+import { qotdState } from "@/lib/qotd";
 
 export async function runMondayReminder(now = new Date(), opts: { force?: boolean } = {}): Promise<string> {
   const db = createAdminClient();
@@ -39,7 +40,27 @@ export async function runMondayReminder(now = new Date(), opts: { force?: boolea
     .map((m) => ({ email: m.email, name: `${m.first_name} ${m.last_name}`, firstName: m.first_name }));
   if (!recipients.length) return "not sending: no one has the reminder on";
 
+  // The admins' Question of the Day, if one is waiting. Sending locks it
+  // until the meeting starts (lib/qotd.ts).
+  const { data: qRow } = await db
+    .from("question_of_the_day")
+    .select("question, credit_member_id, sent_at, sent_for, credit:members!question_of_the_day_credit_member_id_fkey(first_name, last_name)")
+    .single();
+  const question: QuestionOfTheDay | null =
+    qRow && qotdState(qRow, s, now) === "draft"
+      ? {
+          question: qRow.question.trim(),
+          creditName: qRow.credit ? `${qRow.credit.first_name} ${qRow.credit.last_name}`.trim() : null,
+        }
+      : null;
+
   const ctx = { siteUrl: LIVE_SITE_URL, meetingLine: emailMeetingLine(s) };
-  const { sent, failed } = await sendBatch(recipients, mondayReminderEmail(ctx, meetingDetails(s, LIVE_SITE_URL)));
-  return `meeting ${due.meetingDate}: sent ${sent}, failed ${failed}`;
+  const { sent, failed } = await sendBatch(recipients, mondayReminderEmail(ctx, meetingDetails(s, LIVE_SITE_URL), question));
+  if (question && sent > 0) {
+    await db
+      .from("question_of_the_day")
+      .update({ sent_at: now.toISOString(), sent_for: due.meetingDate })
+      .eq("id", true);
+  }
+  return `meeting ${due.meetingDate}: sent ${sent}, failed ${failed}${question ? ", with the Question of the Day" : ""}`;
 }

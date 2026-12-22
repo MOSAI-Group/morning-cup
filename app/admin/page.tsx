@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { QuestionOfTheDay } from "@/components/admin/QuestionOfTheDay";
 import { getViewer } from "@/lib/auth";
+import { startTime } from "@/lib/format";
+import { qotdState } from "@/lib/qotd";
 import { shortDate } from "@/lib/review";
 import { count, dollars } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/server";
@@ -11,20 +14,31 @@ function greeting(tz: string): string {
   return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 }
 
-export default async function AdminOverview() {
+export default async function AdminOverview({ searchParams }: { searchParams: Promise<{ qotd?: string }> }) {
+  const { qotd: qotdNotice } = await searchParams;
   const viewer = await getViewer();
   const supabase = await createClient();
   // Live numbers here, not the homepage's 10-minute cache.
-  const [{ count: waiting }, { data: s }, { data: settings }, { data: flagged }] = await Promise.all([
+  const [{ count: waiting }, { data: s }, { data: settings }, { data: flagged }, { data: qotd }, { data: people }] = await Promise.all([
     supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.rpc("homepage_stats").single(),
-    supabase.from("site_settings").select("review_due_date").single(),
+    supabase.from("site_settings").select("review_due_date, meeting_day, meeting_start, timezone").single(),
     supabase
       .from("referrals")
       .select("id, amount_cents, receiver:members!referrals_to_member_id_fkey(first_name, last_name)")
       .eq("amount_flagged", true)
       .order("created_at", { ascending: false }),
+    supabase.from("question_of_the_day").select("question, credit_member_id, sent_at, sent_for").single(),
+    supabase
+      .from("members")
+      .select("id, first_name, last_name")
+      .in("status", ["active", "paused"])
+      .is("deleted_at", null)
+      .order("first_name")
+      .order("last_name"),
   ]);
+  const clock = { meeting_start: settings?.meeting_start ?? "08:30:00", timezone: settings?.timezone ?? "America/New_York" };
+  const qState = qotdState(qotd ?? null, clock);
   const due = settings?.review_due_date ?? null;
   const unusual = flagged ?? [];
   const stats = {
@@ -70,6 +84,16 @@ export default async function AdminOverview() {
           <span className="mt-1 text-[13px] font-bold text-link">Open referrals →</span>
         </Link>
       </div>
+      <QuestionOfTheDay
+        state={qState}
+        question={qState === "empty" ? "" : (qotd?.question ?? "")}
+        creditId={qState === "empty" ? null : (qotd?.credit_member_id ?? null)}
+        sentFor={qotd?.sent_for ?? null}
+        meetingDay={settings?.meeting_day ?? "Tuesday"}
+        startTime={startTime(clock)}
+        people={(people ?? []).map((p) => ({ id: p.id, name: `${p.first_name} ${p.last_name}`.trim() }))}
+        notice={qotdNotice}
+      />
       {unusual.length > 0 && (
         <section className="flex flex-wrap items-center gap-4 rounded-[18px] border border-[#f3d9a4] bg-[#fff8e8] p-5">
           <p className="m-0 flex-[1_1_360px] text-[15px] leading-relaxed text-[#5c3d00]">
