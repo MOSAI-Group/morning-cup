@@ -45,7 +45,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               </span>
             )}
             <DirectoryButton tone="dark" />
-            <SignOut className="hidden text-chip hover:text-white md:inline" />
             <span className="flex items-center gap-2.5" title={`${fullName(me)} · ${me.role === "super_admin" ? "Super admin" : "Admin"}`}>
               <UserAvatar name={fullName(me)} photo={storageUrl("headshots", me.headshot_path)} tone="dark" />
               <span className="hidden flex-col leading-tight lg:flex">
@@ -55,13 +54,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </span>
           </div>
         </div>
-        <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-2 sm:hidden">
-          {me.status !== "archived" ? <ModeSwitch current="admin" tone="dark" /> : <span />}
-          <SignOut className="text-sm text-chip hover:text-white" />
-        </div>
-        <div className="hidden items-center justify-end border-t border-white/10 px-6 py-1.5 sm:flex md:hidden">
-          <SignOut className="text-sm text-chip hover:text-white" />
-        </div>
+        {me.status !== "archived" && (
+          <div className="flex items-center border-t border-white/10 px-5 py-2 sm:hidden">
+            <ModeSwitch current="admin" tone="dark" />
+          </div>
+        )}
       </header>
       <div className="mx-auto flex max-w-[1360px] flex-col gap-6 px-5 pt-6 pb-14 md:flex-row md:items-start md:gap-7 md:px-6 md:pt-7">
         <AdminNav
@@ -74,8 +71,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             { href: "/admin/referrals", label: "Referrals" },
             { href: "/admin/content", label: "Site content" },
             { href: "/admin/former-members", label: "Former members" },
-            ...(me.role === "super_admin" ? [{ href: "/admin/super", label: "Super admin", badge: "Only you" }] : []),
+            ...(me.role === "super_admin"
+              ? [
+                  { href: "/admin/activity", label: "All activity", badge: "Only you" },
+                  { href: "/admin/super", label: "Super admin", badge: "Only you" },
+                ]
+              : []),
           ]}
+          footer={<SignOut className="text-[15px] text-[#5e6676] no-underline hover:text-navy hover:underline" />}
         />
         <main id="main" className="flex min-w-0 flex-col gap-[22px] md:flex-[999_1_720px]">
           {children}

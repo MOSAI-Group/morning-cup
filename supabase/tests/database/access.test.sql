@@ -594,6 +594,29 @@ select tests.act_as_visitor();
 select throws_ok($$ select question from public.question_of_the_day $$, '42501', null,
   'Visitor: cannot read the Question of the Day');
 
+-- All activity: deleted visitor messages are kept for the super admin only
+select tests.reset();
+insert into public.inquiries (member_id, name, email, message)
+  values (tests.member_id('morgan-member'), 'Vi Visitor', 'vi@example.org', 'Hello from the website');
+select tests.act_as('member@example.com');
+select lives_ok($$ select public.update_mailbox('{}', array(select id from public.inquiries where name = 'Vi Visitor'), 'delete') $$,
+  'Member: deletes a visitor message');
+select is((select count(*)::int from public.inquiries where name = 'Vi Visitor'), 0,
+  'Member: a deleted visitor message leaves their inbox');
+select throws_ok($$ select * from public.super_inquiries() $$, '42501', null, 'Member: cannot open All activity');
+-- (Avery is the super admin by now, after the transfer test above.)
+select tests.act_as('drew@example.com');
+select throws_ok($$ select * from public.super_conversations() $$, '42501', null, 'Admin: cannot open All activity');
+select tests.act_as('avery.admin@example.com');
+select is((select count(*)::int from public.super_inquiries('Vi Visitor') where deleted_at is not null), 1,
+  'Super admin: still sees a visitor message the member deleted');
+select is((select count(*)::int from public.inquiries where name = 'Vi Visitor'), 0,
+  'Super admin: their own inbox doesn''t fill with other members'' messages');
+select ok((select count(*) from public.super_conversations()) > 0, 'Super admin: sees every conversation');
+select lives_ok($$ select * from public.super_share_images_missing() $$, 'Super admin: lists photos without a share image');
+select tests.act_as('member@example.com');
+select throws_ok($$ select * from public.super_share_images_missing() $$, '42501', null, 'Member: cannot list share images');
+
 select tests.reset();
 select * from finish();
 rollback;

@@ -28,6 +28,7 @@ import {
   type FieldErrors,
 } from "@/lib/listing-input";
 import { createClient } from "@/lib/supabase/server";
+import { sharePathFor } from "@/lib/share-image";
 import type { TablesInsert, TablesUpdate } from "@/lib/supabase/database.types";
 
 export type ListingFormState = { errors?: FieldErrors; message?: string };
@@ -126,7 +127,25 @@ async function removeOld(
 ) {
   if (t.live) return;
   if (path && path.startsWith(`${memberId}/`))
-    await t.supabase.storage.from(bucket).remove([path]);
+    await t.supabase.storage
+      .from(bucket)
+      .remove(bucket === "headshots" ? [path, sharePathFor(path)] : [path]);
+}
+
+// The social share image the browser made with a new headshot. Optional:
+// a save never fails because of it.
+function shareFile(form: FormData): File | null {
+  const f = form.get("headshot_share");
+  if (!f || typeof f === "string" || f.size === 0 || f.size > 2_000_000 || f.type !== "image/jpeg") return null;
+  return f;
+}
+
+async function uploadShare(t: Target, headshotPath: string, file: File | null) {
+  if (!file) return;
+  const { error } = await t.supabase.storage
+    .from("headshots")
+    .upload(sharePathFor(headshotPath), file, { contentType: "image/jpeg", upsert: true });
+  if (error) console.error("[share image] Upload failed:", error.message);
 }
 
 const DEFAULT_COLOR = "#2d4b78"; // what the form shows when no colour is set
@@ -220,6 +239,7 @@ export async function saveProfile(
     if (headshot) {
       try {
         changes.headshot_path = await upload(t.supabase, "headshots", t.member.id, "headshot", headshot);
+        await uploadShare(t, changes.headshot_path as string, shareFile(form));
       } catch (e) {
         return { errors: { headshot: "The photo didn’t upload. Try it again." }, message: String(e) };
       }
@@ -258,6 +278,7 @@ export async function saveProfile(
         "headshot",
         headshot,
       );
+      await uploadShare(t, path, shareFile(form));
       const { error } = await t.supabase
         .from("members")
         .update({ headshot_path: path })

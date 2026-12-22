@@ -215,14 +215,14 @@ isOneToOne: false
                   ]
                 },"inquiries": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"email": string,"id": string,"member_id": string,"message": string,"name": string,"phone": string | null,"read_at": string | null
+                    "archived_at": string | null,"created_at": string,"deleted_at": string | null,"email": string,"id": string,"member_id": string,"message": string,"name": string,"phone": string | null,"read_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"email": string,"id"?: string,"member_id": string,"message": string,"name": string,"phone"?: string | null,"read_at"?: string | null
+                    "archived_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"email": string,"id"?: string,"member_id": string,"message": string,"name": string,"phone"?: string | null,"read_at"?: string | null
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"email"?: string,"id"?: string,"member_id"?: string,"message"?: string,"name"?: string,"phone"?: string | null,"read_at"?: string | null
+                    "archived_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string,"id"?: string,"member_id"?: string,"message"?: string,"name"?: string,"phone"?: string | null,"read_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -730,6 +730,26 @@ isOneToOne: false
                            },
 "submit_listing":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["member_status"]
+                           },
+"super_conversation_messages":
+{ Args: { "p_id": string }; Returns: {
+              "body": string,"created_at": string,"id": string,"read_at": string,"sender_name": string,"sender_slug": string
+            }[]
+                           },
+"super_conversations":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_q"?: string }; Returns: {
+              "id": string,"last_at": string,"last_body": string,"member_a_name": string,"member_a_slug": string,"member_b_name": string,"member_b_slug": string,"message_count": number,"total": number
+            }[]
+                           },
+"super_inquiries":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_q"?: string }; Returns: {
+              "created_at": string,"deleted_at": string,"email": string,"id": string,"member_name": string,"member_slug": string,"message": string,"name": string,"phone": string,"read_at": string,"total": number
+            }[]
+                           },
+"super_share_images_missing":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "headshot_path": string,"member_id": string
+            }[]
                            },
 "transfer_super_admin":
 { Args: { "p_member_id": string }; Returns: undefined
