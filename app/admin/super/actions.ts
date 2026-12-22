@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSuperAdmin } from "@/lib/auth";
 import { parseAmount } from "@/lib/referrals";
+import { sharePathFor } from "@/lib/share-image";
 import { createClient } from "@/lib/supabase/server";
 
 const id = (form: FormData, k = "id") => String(form.get(k) ?? "");
@@ -63,4 +64,22 @@ export async function makeSuperAdmin(form: FormData) {
   if (error) redirect("/admin/super?error=transfer");
   revalidatePath("/admin", "layout");
   redirect("/admin?handed=1");
+}
+
+// One share image from the "Make share images" button. The browser makes the
+// picture from the member's current headshot; this saves it beside it.
+export async function saveShareImage(form: FormData): Promise<{ ok: boolean }> {
+  await requireSuperAdmin("/admin/super");
+  const memberId = id(form, "member_id");
+  const file = form.get("file");
+  if (!(file instanceof File) || file.type !== "image/jpeg" || file.size === 0 || file.size > 2_000_000) return { ok: false };
+  const supabase = await createClient();
+  const { data: m } = await supabase.from("members").select("headshot_path").eq("id", memberId).maybeSingle();
+  const path = m?.headshot_path;
+  if (!path || /^https?:\/\//.test(path)) return { ok: false };
+  const { error } = await supabase.storage
+    .from("headshots")
+    .upload(sharePathFor(path), file, { contentType: "image/jpeg", upsert: true });
+  if (error) console.error("[share image]", error.message);
+  return { ok: !error };
 }

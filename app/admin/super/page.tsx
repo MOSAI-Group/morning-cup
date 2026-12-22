@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
+import { ShareImages } from "@/components/admin/ShareImages";
+import { storageUrl } from "@/lib/directory-shared";
 import { Field, FormMessage, inputClass, primaryButton, smallButton } from "@/components/flow/ui";
 import { requireSuperAdmin } from "@/lib/auth";
 import { relativeDay } from "@/lib/referrals";
@@ -70,7 +72,7 @@ export default async function SuperAdminPage({ searchParams }: Props) {
   const viewer = await requireSuperAdmin("/admin/super");
   const me = viewer.member!;
   const supabase = await createClient();
-  const [{ data: edits }, { data: s }, { data: people }] = await Promise.all([
+  const [{ data: edits }, { data: s }, { data: people }, { data: noShare }] = await Promise.all([
     supabase
       .from("listing_edits")
       .select(
@@ -89,7 +91,12 @@ export default async function SuperAdminPage({ searchParams }: Props) {
       .is("deleted_at", null)
       .order("first_name")
       .order("last_name"),
+    supabase.rpc("super_share_images_missing"),
   ]);
+  const shareTodo = (noShare ?? []).flatMap((r) => {
+    const photoUrl = storageUrl("headshots", r.headshot_path);
+    return photoUrl ? [{ memberId: r.member_id, photoUrl }] : [];
+  });
   const all = people ?? [];
   const admins = all.filter((m) => m.role !== "member").sort((a, b) => (a.role === "super_admin" ? -1 : b.role === "super_admin" ? 1 : 0));
   const candidates = all.filter((m) => m.role === "member" && m.status === "active");
@@ -203,6 +210,20 @@ export default async function SuperAdminPage({ searchParams }: Props) {
             </div>
           </form>
         )}
+      </section>
+
+      <section aria-labelledby="share-h" className={panel}>
+        <div className="flex flex-col gap-1">
+          <h2 id="share-h" className="m-0 text-[22px] font-extrabold">
+            Share images
+          </h2>
+          <span className="text-[15px] text-body">
+            When a profile link is shared on Facebook, LinkedIn or in a text, it shows the member’s photo in the Morning
+            Cup frame. New photos get one automatically; this makes them for photos added another way, such as the
+            import. Members without a photo show the main Morning Cup image.
+          </span>
+        </div>
+        <ShareImages todo={shareTodo} />
       </section>
 
       <section aria-labelledby="admins-h" className={panel}>

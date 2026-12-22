@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 type Item = { href: string; label: string; badge?: string | number | null };
 
-export function AdminNav({ items }: { items: Item[] }) {
+export function AdminNav({ items, footer }: { items: Item[]; footer?: React.ReactNode }) {
   const path = usePathname();
   return (
     <nav
@@ -36,6 +36,9 @@ export function AdminNav({ items }: { items: Item[] }) {
           </Link>
         );
       })}
+      {footer && (
+        <div className="flex min-h-11 shrink-0 items-center px-3 md:mt-3 md:border-t md:border-card-line md:pt-3">{footer}</div>
+      )}
     </nav>
   );
 }
