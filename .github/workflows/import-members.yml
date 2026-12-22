@@ -17,6 +17,7 @@ on:
         options:
           - check
           - import
+          - add-new
           - remove-samples
 
 permissions:

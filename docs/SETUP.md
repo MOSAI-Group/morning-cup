@@ -198,6 +198,14 @@ The import matches people by email. If the email on your super admin listing (th
 
 1. GitHub › **Actions › Import members › Run workflow**, choose **check**, **Run workflow**. It changes nothing. When it finishes, open the run: it shows counts only (the log is public). The details are in `report.csv`, now in the same **imports** bucket: download it and look at the **NOT IMPORTED** rows and the notes.
 2. Run it again with **import**. Every live member is added (drafts are skipped), with their photo and logo copied from Framer at up to 800px. It's safe to run again; it updates the same people.
+
+**Adding someone later (one person, or a few)**
+
+Running **import** again would overwrite everyone with the Framer copy, including edits members have made since. To add only the people who aren't in the directory yet:
+
+1. Export a fresh Members.csv from Framer and upload it to the **imports** bucket in Supabase (Storage › imports), replacing the old one.
+2. Actions › **Import members** › **Run workflow** › choose **add-new**.
+3. The summary says how many were added and how many were already in the directory and left as they are. Names are in report.csv in the same bucket.
 3. Run it once more with **remove-samples** to delete the sample members (Morgan, Jordan and the rest) and their test referrals and messages.
 4. Open `/members` on the site and spot-check a few profiles.
 
