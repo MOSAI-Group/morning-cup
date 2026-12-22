@@ -48,3 +48,5 @@ export function addressCity(address: string): string | null {
   const parts = address.split(",").map((p) => p.trim());
   return parts.length >= 3 ? parts[parts.length - 2] : null;
 }
+
+export const FACEBOOK_URL = "https://www.facebook.com/morningcupnetworking";

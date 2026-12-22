@@ -50,6 +50,7 @@ GitHub Actions runs typecheck, unit tests, build and the database tests on every
 | `NEXT_PUBLIC_SUPABASE_URL` | `.env.production` (committed); `.env.local` for local work | No |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `.env.production` (committed); `.env.local` for local work | No (it's in the browser) |
 | `SUPABASE_SECRET_KEY` | Cloudflare Worker secret; `.dev.vars` for local work | **Yes.** Never in the repo, a chat or a doc |
+| `BREVO_API_KEY` | Cloudflare Worker secret; `.dev.vars` for local work (leave empty to skip sending) | **Yes** |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub repository secrets | Yes |
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | GitHub repository secrets | Yes |
 
@@ -99,8 +100,56 @@ In the repository on GitHub: **Settings › Secrets and variables › Actions �
 1. Merge the pull request. Under the **Actions** tab, "Deploy site" and "Update database" start on their own.
 2. Then **Actions › Update database › Run workflow**, tick "Also load the sample members", and **Run workflow**. Do this once, and only before launch.
 
+### Phase 3: sign-in and email
+
+Do these before opening the Phase 3 preview. Both secrets are required: until they exist, deploys and previews fail with a message naming the missing one, and the live site stays as it was.
+
+**1. Brevo: verify the domain and get two keys**
+
+1. In Brevo, **Settings › Senders, Domains & Dedicated IPs › Domains › Add a domain**: `morningcupnetworking.com`. Brevo lists a few DNS records (a code, DKIM, DMARC). Choose to add them yourself.
+2. In Cloudflare, **morningcupnetworking.com › DNS › Records › Add record**, and add each one exactly as Brevo shows it. Set any CNAME to **DNS only** (grey cloud). These are email records only; the website keeps working. If you use Cloudflare Email Routing for hello@, keep **one** SPF record (`v=spf1 …`) and put both includes in it, for example `v=spf1 include:_spf.mx.cloudflare.net include:spf.brevo.com ~all`.
+3. Back in Brevo, click **Verify**. It can take up to an hour.
+4. Under **Senders**, add `hello@morningcupnetworking.com` with the name `Morning Cup`.
+5. **SMTP & API › API keys › Generate a new API key**, named `morning-cup-worker`. Copy it (it's shown once).
+6. **SMTP & API › SMTP**: note the login, then **Generate a new SMTP key** named `morning-cup-supabase`. Copy it too.
+
+**2. Cloudflare: add the two secrets to the Worker**
+
+**Workers & Pages › morning-cup › Settings › Variables and Secrets › Add**. Pick type **Secret** for each:
+
+| Name | Value |
+| --- | --- |
+| `SUPABASE_SECRET_KEY` | Supabase › **Project Settings › API Keys › Secret keys**. Create one named `cloudflare-worker` if none exists and copy it |
+| `BREVO_API_KEY` | the API key from step 1.5 |
+
+**3. Supabase: sign-in links**
+
+1. **Authentication › URL Configuration**. Site URL: `https://morning-cup.morningcupnetworking.workers.dev` (change it to `https://morningcupnetworking.com` at the Phase 6 cut-over). Under Redirect URLs, add both of these:
+   - `https://morning-cup.morningcupnetworking.workers.dev/**`
+   - `https://*-morning-cup.morningcupnetworking.workers.dev/**` (pull request previews)
+2. **Authentication › Emails › SMTP Settings**: turn on **Enable custom SMTP**. Sender email `hello@morningcupnetworking.com`, sender name `Morning Cup`, host `smtp-relay.brevo.com`, port `587`, username = the Brevo SMTP login from step 1.6, password = the SMTP key from step 1.6. Save.
+3. **Authentication › Emails › Templates**. The sign-in email lives in the repository at `supabase/templates/sign-in.html` (open it on GitHub and click **Raw**, then select all and copy). Paste it into **both** of these templates, with the subject `Your Morning Cup sign-in link`:
+   - **Confirm signup** (people signing in for the first time)
+   - **Magic Link** (everyone after that)
+
+   The link in that file must stay exactly as it is: it's what makes a link opened on a different device work.
+4. **Authentication › Rate Limits**: set "Rate limit for sending emails" to at least 30 per hour.
+
+**4. Make yourself the super admin**
+
+The sample data has a sample super admin (`drew@example.com`). Give that listing your real email, and your first sign-in takes it over. In Supabase › **SQL Editor › New query**, paste this with your email in it, and **Run**:
+
+```sql
+update public.members set email = 'you@yourdomain.com' where slug = 'drew-sample';
+```
+
+Then sign in at `/login` with that email. You land on the admin area. (Before launch, the sample members go and your real listing replaces this one.)
+
+**5. Try it**
+
+Open the preview, click **Join**, and add a listing with another email address you can read. Every admin gets a "New listing waiting" email. Approve it under **Admin › Approvals**, and it appears in the directory with a "You're live" email to the member. Contact form messages now email hello@ too, with Reply-To set to the visitor. Every email is also recorded in Supabase › Table Editor › `email_log`.
+
 ### Later
 
-- **Phase 3 (sign-in):** add `SUPABASE_SECRET_KEY` as a secret on the Worker (Cloudflare › Workers & Pages › morning-cup › Settings › Variables and Secrets), and set Supabase's Authentication › URL Configuration to the site's addresses. Brevo is connected then too; until it is, Contact form messages are saved in the `contact_messages` table (Supabase › Table Editor) but nobody is emailed about them.
 - **Photos:** the homepage hero and the Guidelines page have spots for photos in the designs. Send them over and they'll be added.
 - **Phase 6 (launch):** point morningcupnetworking.com at the Worker and remove the sample members.

@@ -101,7 +101,7 @@ export function DirectoryBrowser({ members, industries, initialQuery, initialInd
   );
 }
 
-function MemberCard({ member: m }: { member: Member }) {
+export function MemberCard({ member: m }: { member: Member }) {
   const multi = m.businesses.length > 1;
   const first = m.businesses[0];
   return (

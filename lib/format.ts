@@ -13,3 +13,15 @@ export function meetingTimes(s: { meeting_start: string; meeting_end: string }):
   const sameHalf = Number(s.meeting_start.slice(0, 2)) < 12 === Number(s.meeting_end.slice(0, 2)) < 12;
   return `${clock(s.meeting_start, !sameHalf)}–${clock(s.meeting_end, true)}`;
 }
+
+// "08:30:00" → "8:30am"
+export function startTime(s: { meeting_start: string }): string {
+  return clock(s.meeting_start, true);
+}
+
+// Email footer line: "Tuesdays 8:30am · W XYZ Lounge, Aloft Hotel, 2090 Hamilton Pl Blvd, …".
+// Drops the floor from "W XYZ Lounge (7th Floor, Aloft Hotel)".
+export function emailMeetingLine(s: { meeting_day: string; meeting_start: string; venue: string; address: string }): string {
+  const venue = s.venue.replace(/\s*\(([^)]*)\)\s*$/, (_m, d: string) => `, ${d.replace(/^[^,]*floor[^,]*,\s*/i, "")}`);
+  return `${s.meeting_day}s ${startTime(s)} · ${venue}, ${s.address}`;
+}

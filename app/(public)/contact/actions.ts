@@ -1,13 +1,17 @@
 "use server";
 
+import { siteOrigin } from "@/lib/auth";
 import { supabaseConfigured } from "@/lib/env";
+import { SENDER } from "@/lib/email/layout";
+import { emailContext, sendEmail } from "@/lib/email/send";
+import { contactNoticeEmail } from "@/lib/email/templates";
 import { createPublicClient } from "@/lib/supabase/public";
 import { CONTACT_TOPICS, type ContactState } from "./topics";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-// Saves a Contact form message. Organizers are emailed about it once Brevo is
-// connected (Phase 3); until then messages wait in the contact_messages table.
+// Saves a Contact form message (contact_messages table) and emails it to
+// hello@, with Reply-To set to the visitor so organizers can answer directly.
 export async function sendContactMessage(_prev: ContactState, form: FormData): Promise<ContactState> {
   const value = (k: string) => String(form.get(k) ?? "").trim();
   const fields = { name: value("name"), email: value("email"), topic: value("topic"), message: value("message") };
@@ -38,6 +42,16 @@ export async function sendContactMessage(_prev: ContactState, form: FormData): P
         : "Your message didn’t go through. Please try again, or email hello@morningcupnetworking.com.",
       fields,
     };
+  }
+  const label = CONTACT_TOPICS.find((t) => t.value === topic)?.label ?? topic;
+  try {
+    await sendEmail(
+      SENDER,
+      contactNoticeEmail(await emailContext(await siteOrigin()), { ...fields, topic: label }),
+      { replyTo: { email: fields.email, name: fields.name } },
+    );
+  } catch (e) {
+    console.error("[contact] Couldn't email the notice:", e);
   }
   return { status: "sent", fields: {} };
 }

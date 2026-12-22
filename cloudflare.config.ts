@@ -13,12 +13,14 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       IMAGES: bindings.images(),
-      // Data cache for vinext (see vite.config.ts). Cloudflare creates the
-      // namespace on the first deploy.
-      VINEXT_KV_CACHE: bindings.kv(),
-      // SUPABASE_SECRET_KEY is added in Phase 3, once the Worker exists and the
-      // secret has been set in the Cloudflare dashboard. Declaring it here makes
-      // it required, and Cloudflare refuses to create a Worker without it.
+      // Data cache for vinext (see vite.config.ts). The first deploy created
+      // the namespace; its ID is recorded here so later uploads match it.
+      VINEXT_KV_CACHE: bindings.kv({ id: "43104993c30241908bc293311394e8f6" }),
+      // Set in the Cloudflare dashboard (docs/SETUP.md, Phase 3). Both are
+      // required: a deploy fails with a clear message until they exist. Locally
+      // they come from .dev.vars.
+      SUPABASE_SECRET_KEY: bindings.secret(),
+      BREVO_API_KEY: bindings.secret(),
     },
   }),
 });

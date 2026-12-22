@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Your Morning Cup sign-in link</title>
+</head>
+<body style="margin:0;padding:0;background:#EEF2F7">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">Tap the button to sign in. The link works for 1 hour.</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#EEF2F7">
+<tr><td align="center" style="padding:28px 16px 24px">
+  <a href="{{ .SiteURL }}" style="display:inline-block;margin:0 0 18px"><img src="{{ .SiteURL }}/email/logo.png" width="160" height="24" alt="Morning Cup" style="display:block;border:0"></a>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background:#ffffff;border-radius:16px">
+    <tr><td style="padding:34px 36px 16px"><h1 style="margin:0 0 18px;font-family:Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;font-weight:800;font-size:28px;line-height:1.15;letter-spacing:-0.5px;color:#262626">Sign in to Morning Cup</h1><p style="margin:0 0 18px;font-family:Satoshi, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:16px;line-height:1.6;color:#3A3A3A">Tap the button below to sign in and keep working on your listing. No password needed.</p><table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px"><tr><td style="border-radius:10px;background:#506ED0"><a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:14px 26px;font-family:Satoshi, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;font-weight:700;font-size:16px;color:#ffffff;text-decoration:none;border-radius:10px">Sign in</a></td></tr></table><p style="margin:0 0 18px;font-family:Satoshi, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:14px;line-height:1.6;color:#5E6676">This link works once and expires in 1 hour. Didn’t ask for it? You can ignore this email.</p></td></tr>
+  </table>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px">
+    <tr><td align="center" style="padding:18px 8px 0;font-family:Satoshi, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:12px;line-height:1.6;color:#5E6676">You asked to sign in to Morning Cup.<br>Morning Cup Networking · Tuesdays 8:30am · W XYZ Lounge, Aloft Hotel, 2090 Hamilton Pl Blvd, Chattanooga, TN 37421<br><a href="{{ .SiteURL }}" style="color:#5E6676">Morning Cup website</a></td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>
