@@ -65,23 +65,27 @@ export default async function MyListingPage({ searchParams }: Props) {
           ) : null
         }
       />
-      <div
-        className="inline-flex self-start rounded-xl border border-card-line bg-white p-1"
-        role="group"
-        aria-label="Section"
-      >
-        {TABS.map((t) => (
-          <Link
-            key={t.id}
-            href={`/portal/listing?tab=${t.id}`}
-            aria-current={tab === t.id ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-[10px] px-4 text-[15px] font-bold no-underline ${
-              tab === t.id ? "bg-navy text-white hover:text-white" : "text-navy"
-            }`}
-          >
-            {t.label}
-          </Link>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="inline-flex self-start rounded-xl border border-card-line bg-white p-1"
+          role="group"
+          aria-label="Section"
+        >
+          {TABS.map((t) => (
+            <Link
+              key={t.id}
+              href={`/portal/listing?tab=${t.id}`}
+              aria-current={tab === t.id ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center rounded-[10px] px-4 text-[15px] font-bold no-underline ${
+                tab === t.id ? "bg-navy text-white hover:text-white" : "text-navy"
+              }`}
+            >
+              {t.label}
+            </Link>
+          ))}
+        </div>
+        {/* The business form puts its layout picker here (businesses tab only). */}
+        {tab === "business" && <div id="layout-picker" className="contents" />}
       </div>
       {q.saved && (
         <FormMessage tone="success">
@@ -90,6 +94,7 @@ export default async function MyListingPage({ searchParams }: Props) {
       )}
       {tab === "about" ? (
         <ProfileForm
+          key={m.updated_at}
           heading="About you"
           headingLevel="h2"
           submitLabel="Save changes"
@@ -106,12 +111,16 @@ export default async function MyListingPage({ searchParams }: Props) {
         />
       ) : (
         <BusinessForm
+          // Start fresh from the saved listing after each save.
+          key={[m.updated_at, ...viewer.businesses.map((b) => `${b.id}@${b.updated_at}`)].join("|")}
           backHref=""
           headingLevel="h2"
+          allowNone
+          layoutSlotId="layout-picker"
           submitLabel="Save changes"
           businesses={businessFormValues(viewer.businesses)}
           industries={industries}
-          max={settings?.max_businesses ?? 3}
+          max={settings?.max_businesses ?? 5}
           layout={m.layout}
           email={m.email}
           phone={m.phone ?? ""}

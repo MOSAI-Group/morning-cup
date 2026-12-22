@@ -41,6 +41,7 @@ export default async function AdminEditListing({ params, searchParams }: Props) 
       </div>
       {saved && <FormMessage tone="success">Saved.</FormMessage>}
       <ProfileForm
+        key={m.updated_at}
         heading="About them"
         memberId={id}
         submitLabel="Save"
@@ -56,12 +57,13 @@ export default async function AdminEditListing({ params, searchParams }: Props) 
         headshotUrl={storageUrl("headshots", m.headshot_path)}
       />
       <BusinessForm
+        key={[m.updated_at, ...(rows ?? []).map((b) => `${b.id}@${b.updated_at}`)].join("|")}
         memberId={id}
         backHref=""
         submitLabel="Save"
         businesses={businessFormValues(rows ?? [])}
         industries={industries}
-        max={settings?.max_businesses ?? 3}
+        max={settings?.max_businesses ?? 5}
         layout={m.layout}
         email={m.email}
         phone={m.phone ?? ""}

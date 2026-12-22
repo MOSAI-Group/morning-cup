@@ -164,7 +164,7 @@ export function SendReferralForm({
           </Field>
           <Field
             label="Company"
-            hint="Optional"
+            optional
             error={err.contact_company}
             className="flex-[1_1_240px]"
           >

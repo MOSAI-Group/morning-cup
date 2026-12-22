@@ -10,7 +10,7 @@ import {
   panelClass,
 } from "@/components/portal/ui";
 import { ChevronLeft } from "@/components/site/icons";
-import { fullName, profileHref } from "@/lib/directory-shared";
+import { fullName, isFormerEmail, profileHref } from "@/lib/directory-shared";
 import { getMyReferrals, requireMember, type Referral } from "@/lib/portal";
 import {
   formatCents,
@@ -175,7 +175,9 @@ async function Detail({ r }: { r: Referral }) {
       <div>
         <p className="m-0 text-sm text-[#5e6676]">
           {received ? "From" : "You sent this to"}{" "}
-          {other ? (
+          {other && isFormerEmail(other.email) ? (
+            <strong>{fullName(other)}</strong>
+          ) : other ? (
             <Link href={profileHref(other)} className="font-semibold">
               {fullName(other)}
             </Link>
@@ -285,7 +287,7 @@ async function Detail({ r }: { r: Referral }) {
       )}
 
       <div className="flex flex-wrap gap-3">
-        {received && r.from && (
+        {received && r.from && !isFormerEmail(r.from.email) && (
           <a
             href={`mailto:${r.from.email}?subject=${encodeURIComponent(`Thanks for the referral: ${r.contact_name}`)}`}
             className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-5 font-bold text-white no-underline hover:bg-navy hover:text-white"

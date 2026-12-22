@@ -141,3 +141,8 @@ export function socialLinks(s: Socials): { key: keyof Socials; label: string; ur
     .filter((k) => typeof s[k] === "string" && /^https?:\/\//.test(s[k]!))
     .map((k) => ({ key: k, label: SOCIAL_LABELS[k], url: s[k]! }));
 }
+
+// A deleted profile's email is replaced with a placeholder on this domain
+// (see delete_own_profile), so it's never emailed or shown.
+export const isFormerEmail = (email: string | null | undefined): boolean =>
+  !!email && email.endsWith("@deleted.invalid");

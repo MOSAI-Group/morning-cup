@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { inputClass } from "@/components/flow/ui";
+import { Field, inputClass } from "@/components/flow/ui";
+import { DeleteProfileForm } from "@/components/portal/DeleteProfileForm";
 import { EmailPrefsForm } from "@/components/portal/EmailPrefsForm";
 import { PageTitle, panelClass } from "@/components/portal/ui";
 import { requireMember } from "@/lib/portal";
@@ -28,23 +29,18 @@ export default async function AccountPage() {
         <h2 id="signin-h" className="m-0 text-[22px] font-extrabold">
           Sign-in
         </h2>
-        <label
-          htmlFor="signin-email"
-          className="flex flex-col gap-0.5 text-sm font-semibold text-[#3a3a3a]"
+        <Field
+          label="Sign-in email"
+          hint="We email a link here each time you sign in. No password."
         >
-          Sign-in email
-          <span className="text-[13px] font-normal text-[#5e6676]">
-            We email a link here each time you sign in. No password.
-          </span>
-        </label>
-        <input
-          id="signin-email"
-          type="email"
-          value={viewer.email}
-          readOnly
-          disabled
-          className={inputClass}
-        />
+          <input
+            type="email"
+            value={viewer.email}
+            readOnly
+            disabled
+            className={inputClass}
+          />
+        </Field>
         <p className="m-0 text-sm text-body">
           Need to use a different address?{" "}
           <Link href="/contact">Ask an admin</Link> to change it, so your
@@ -85,6 +81,21 @@ export default async function AccountPage() {
           <Link href="/contact">Let the admins know</Link> and they can pause
           your listing (hidden from the directory, everything kept) or close it.
         </p>
+      </section>
+
+      <section
+        aria-labelledby="delete-h"
+        className={`${panelClass} flex flex-col gap-3`}
+      >
+        <h2 id="delete-h" className="m-0 text-[22px] font-extrabold">
+          Delete your profile
+        </h2>
+        <p className="m-0 text-body">
+          Changed jobs? You can remove a single business on{" "}
+          <Link href="/portal/listing?tab=business">My listing</Link> and keep
+          everything else. This removes your whole profile.
+        </p>
+        <DeleteProfileForm superAdmin={viewer.member.role === "super_admin"} />
       </section>
     </>
   );
