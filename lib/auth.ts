@@ -7,6 +7,7 @@ import { supabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/supabase/database.types";
 import { destinationFor, safeNext } from "@/lib/auth-shared";
+import { canonicalOrigin } from "@/lib/canonical";
 
 export { destinationFor, safeNext };
 
@@ -63,12 +64,14 @@ export async function requireSuperAdmin(next: string): Promise<Viewer> {
   return viewer;
 }
 
-// The site's own address, for links in emails ("https://…workers.dev").
+// The site's own address, for links in emails and the sitemap. The old
+// workers.dev address and www both become the main domain; pull request
+// previews and local copies keep their own address.
 export async function siteOrigin(): Promise<string> {
   const h = await headers();
   const origin = h.get("origin");
-  if (origin && /^https?:\/\/[^/]+$/.test(origin)) return origin;
+  if (origin && /^https?:\/\/[^/]+$/.test(origin)) return canonicalOrigin(origin);
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
-  return `${proto}://${host}`;
+  return canonicalOrigin(`${proto}://${host}`);
 }
