@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { Avatar } from "@/components/directory/Avatar";
-import { MugMark } from "@/components/site/Logo";
 import { ArrowRight, Clock, Pin } from "@/components/site/icons";
 import { getDirectory } from "@/lib/directory";
 import { directionsUrl, mapEmbedUrl } from "@/lib/calendar";
-import { addressCity, addressLines, getSiteSettings, meetingTimes } from "@/lib/site";
+import {
+  addressCity,
+  addressLines,
+  getSiteSettings,
+  meetingTimes,
+} from "@/lib/site";
 import { count, dollars, getHomepageStats } from "@/lib/stats";
 
 // Homepage (Homepage canvas; phone layout on the Phone layouts canvas).
@@ -22,7 +26,11 @@ const TIPS = [
 ];
 
 export default async function HomePage() {
-  const [settings, stats, members] = await Promise.all([getSiteSettings(), getHomepageStats(), getDirectory()]);
+  const [settings, stats, members] = await Promise.all([
+    getSiteSettings(),
+    getHomepageStats(),
+    getDirectory(),
+  ]);
   const city = addressCity(settings.address);
   const memberCount = stats?.activeMemberCount ?? members.length;
   const preview = members.slice(0, 4);
@@ -47,8 +55,9 @@ export default async function HomePage() {
               Support Each Other.
             </h1>
             <p className="m-0 max-w-[520px] text-[17px] leading-relaxed text-body md:text-[19px]">
-              This is your always-available directory of fellow members. Quickly find names, industries, and contact
-              details to make meaningful connections between {settings.meeting_day} meetings.
+              This is your always-available directory of fellow members. Quickly
+              find names, industries, and contact details to make meaningful
+              connections between {settings.meeting_day} meetings.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link
@@ -69,7 +78,12 @@ export default async function HomePage() {
                 <div className="flex" aria-hidden="true">
                   {preview.map((m, i) => (
                     <span key={m.id} className={i ? "-ml-2.5" : ""}>
-                      <Avatar member={m} size={40} shape="circle" className="border-[3px] border-white text-[13px]" />
+                      <Avatar
+                        member={m}
+                        size={40}
+                        shape="circle"
+                        className="border-[3px] border-white text-[13px]"
+                      />
                     </span>
                   ))}
                   {memberCount > preview.length && (
@@ -79,7 +93,10 @@ export default async function HomePage() {
                   )}
                 </div>
                 <span className="text-[15px] text-body">
-                  <strong className="text-ink">{count.format(memberCount)} local businesses</strong> in the directory
+                  <strong className="text-ink">
+                    {count.format(memberCount)} local businesses
+                  </strong>{" "}
+                  in the directory
                 </span>
               </div>
             )}
@@ -88,10 +105,16 @@ export default async function HomePage() {
           <div className="flex min-w-0 flex-[1_1_400px] justify-center">
             <div className="relative aspect-square w-full max-w-[340px] md:max-w-[460px]">
               <div className="absolute inset-0 rounded-full border-4 border-dashed border-navy" />
-              <div className="absolute inset-[18px] flex items-center justify-center overflow-hidden rounded-full bg-navy md:inset-[22px]">
-                <span className="opacity-95">
-                  <MugMark width={170} color="#ffffff" />
-                </span>
+              {/* The same photo twice: once clipped to the circle, and once with only
+                  its top half shown, so the head rises out of the circle. */}
+              <div className="absolute inset-[18px] overflow-hidden rounded-full bg-navy md:inset-[22px]">
+                <HeroPhoto />
+              </div>
+              <div
+                aria-hidden="true"
+                className="absolute inset-[18px] [clip-path:inset(-40%_0_50%_0)] md:inset-[22px]"
+              >
+                <HeroPhoto decorative />
               </div>
               <span className="absolute top-[26%] -right-2 rounded-xl bg-white/95 px-4 py-3 font-display text-base leading-tight font-bold text-navy shadow-[0_10px_30px_rgba(29,51,85,0.18)] md:text-lg">
                 Build
@@ -112,17 +135,32 @@ export default async function HomePage() {
       <section aria-label="Referral impact" className="bg-navy">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-y-6 px-5 py-9 md:gap-y-4 md:px-6">
           <div className="flex flex-[1_1_260px] flex-col gap-1.5 pr-6">
-            <span className="text-xs font-bold tracking-[1.4px] text-sky uppercase">This year at Morning Cup</span>
-            <h2 className="m-0 text-[22px] leading-tight font-bold text-white">Referrals that turned into real business.</h2>
+            <span className="text-xs font-bold tracking-[1.4px] text-sky uppercase">
+              This year at Morning Cup
+            </span>
+            <h2 className="m-0 text-[22px] leading-tight font-bold text-white">
+              Referrals that turned into real business.
+            </h2>
           </div>
           {stats ? (
             <>
-              <Stat value={dollars.format(stats.wonTotalCents / 100)} label="in business passed between members" />
-              <Stat value={count.format(stats.referralCount)} label="referrals sent" />
-              <Stat value={count.format(stats.activeMemberCount)} label="local businesses in the directory" />
+              <Stat
+                value={dollars.format(stats.wonTotalCents / 100)}
+                label="in business passed between members"
+              />
+              <Stat
+                value={count.format(stats.referralCount)}
+                label="referrals sent"
+              />
+              <Stat
+                value={count.format(stats.activeMemberCount)}
+                label="local businesses in the directory"
+              />
             </>
           ) : (
-            <p className="m-0 flex-[3_1_600px] text-mist">This year’s numbers will be back shortly.</p>
+            <p className="m-0 flex-[3_1_600px] text-mist">
+              This year’s numbers will be back shortly.
+            </p>
           )}
         </div>
       </section>
@@ -149,15 +187,20 @@ export default async function HomePage() {
               {settings.meeting_day} Morning
             </h2>
             <p className="m-0 text-[17px] leading-[1.65] text-body md:text-lg">
-              We meet in person every week at <strong className="text-ink">{settings.venue}</strong>, sharing referrals,
-              building connections, and supporting each other in business. If you’re in the area, stop by — we’d love to
-              meet you!
+              We meet in person every week at{" "}
+              <strong className="text-ink">{settings.venue}</strong>, sharing
+              referrals, building connections, and supporting each other in
+              business. If you’re in the area, stop by — we’d love to meet you!
             </p>
             <a
               href={directionsUrl(settings.address)}
               className="flex items-start gap-3 rounded-[14px] bg-light px-5 py-[18px] text-[17px] leading-snug font-semibold text-navy no-underline"
             >
-              <Pin size={22} strokeWidth={2.2} className="mt-0.5 shrink-0 text-blue" />
+              <Pin
+                size={22}
+                strokeWidth={2.2}
+                className="mt-0.5 shrink-0 text-blue"
+              />
               <span>
                 {street}
                 {locality && (
@@ -197,8 +240,8 @@ export default async function HomePage() {
                 Make Every {settings.meeting_day} Count
               </h2>
               <p className="m-0 max-w-[620px] text-[17px] leading-relaxed text-body md:text-lg">
-                Whether you’ve been coming for years or just getting started, here are a few ways to maximize your
-                connections.
+                Whether you’ve been coming for years or just getting started,
+                here are a few ways to maximize your connections.
               </p>
             </div>
             <Link
@@ -214,7 +257,9 @@ export default async function HomePage() {
                 key={tip}
                 className="flex items-center gap-4 rounded-2xl border border-card-line bg-white p-5 md:flex-col md:items-start md:gap-3.5 md:p-6"
               >
-                <span className="font-display text-[28px] font-extrabold text-blue">{String(i + 1).padStart(2, "0")}</span>
+                <span className="font-display text-[28px] font-extrabold text-blue">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
                 <span className="text-lg font-bold">{tip}</span>
               </li>
             ))}
@@ -237,8 +282,23 @@ export default async function HomePage() {
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-[1_1_200px] flex-col gap-1 border-white/20 py-2 md:border-l md:px-6">
-      <span className="font-display text-[36px] font-extrabold tracking-[-1px] text-white md:text-[40px]">{value}</span>
+      <span className="font-display text-[36px] font-extrabold tracking-[-1px] text-white md:text-[40px]">
+        {value}
+      </span>
       <span className="text-[15px] text-mist">{label}</span>
     </div>
+  );
+}
+
+function HeroPhoto({ decorative = false }: { decorative?: boolean }) {
+  return (
+    <img
+      src="/images/hero-member.webp"
+      alt={decorative ? "" : "A smiling Morning Cup member"}
+      width={640}
+      height={1451}
+      fetchPriority="high"
+      className="absolute bottom-0 left-1/2 h-[118%] w-auto max-w-none -translate-x-1/2"
+    />
   );
 }
