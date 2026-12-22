@@ -15,9 +15,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const viewer = await requireAdmin("/admin");
   const me = viewer.member!;
   const supabase = await createClient();
-  const [{ count }, { data: settings }] = await Promise.all([
+  const [{ count }, { data: settings }, { count: toApprove }] = await Promise.all([
     supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("site_settings").select("review_due_date").single(),
+    supabase
+      .from("listing_changes")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending")
+      .neq("proposed_by", me.id),
   ]);
   const due = settings?.review_due_date ? shortDate(settings.review_due_date) : null;
 
@@ -51,6 +56,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           items={[
             { href: "/admin", label: "Overview" },
             { href: "/admin/approvals", label: "Approvals", badge: count || null },
+            { href: "/admin/members", label: "Members" },
+            { href: "/admin/changes", label: "Edits to approve", badge: toApprove || null },
             { href: "/admin/review", label: "Quarterly review", badge: due },
             { href: "/admin/referrals", label: "Referrals" },
             { href: "/admin/content", label: "Site content" },

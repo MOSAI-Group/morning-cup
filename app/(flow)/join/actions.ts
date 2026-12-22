@@ -14,7 +14,7 @@ import {
   pendingCount,
   sendEmail,
 } from "@/lib/email/send";
-import { adminNewListingEmail } from "@/lib/email/templates";
+import { adminNewListingEmail, changeWaitingEmail } from "@/lib/email/templates";
 import {
   check,
   extensionFor,
@@ -43,7 +43,12 @@ type Target = {
   // The member's own listing that's already approved, edited from the portal.
   // Changes go live at once, and the database logs each one for Undo.
   live: boolean;
+  // An admin editing someone else's live listing: the change is saved for a
+  // second admin to approve instead (listing_changes).
+  propose: boolean;
 };
+
+const LIVE = ["active", "paused"];
 
 const IN_JOIN_FLOW = ["draft", "sent_back", "pending"];
 
@@ -69,12 +74,17 @@ async function target(form: FormData): Promise<Target | ListingFormState> {
       .select("*")
       .eq("member_id", id)
       .order("position");
+    // The super admin's edits go live at once; other admins' edits to someone
+    // else's live listing wait for a second admin.
+    const live = LIVE.includes(member.status);
+    const propose = live && member.id !== viewer.member?.id && viewer.member?.role !== "super_admin";
     return {
       supabase,
       member,
       businesses: businesses ?? [],
       adminEditId: id,
-      live: false,
+      live,
+      propose,
     };
   }
 
@@ -87,6 +97,7 @@ async function target(form: FormData): Promise<Target | ListingFormState> {
     businesses: viewer.businesses,
     adminEditId: null,
     live,
+    propose: false,
   };
 }
 
@@ -123,11 +134,44 @@ const sameColor = (a: string | null, b: string | null) =>
   (a ?? DEFAULT_COLOR).toLowerCase() === (b ?? DEFAULT_COLOR).toLowerCase();
 
 const afterSave = (t: Target, form: FormData, next: string) => {
+  if (t.propose) return `/admin/members/${t.adminEditId}/edit?proposed=1`;
+  if (t.adminEditId && t.live) return `/admin/members/${t.adminEditId}/edit?saved=1`;
   if (t.adminEditId) return `/admin/approvals/${t.adminEditId}/edit?saved=1`;
   if (t.live)
     return `/portal/listing?tab=${next === "/join/business" ? "about" : "business"}&saved=1`;
   return text(form, "intent") === "later" ? "/join?saved=1" : next;
 };
+
+// Saves an admin's edit to someone else's live listing for a second admin,
+// and emails the other admins. Returns a form error, or nothing when saved.
+async function proposeChange(
+  t: Target,
+  kind: "profile" | "businesses",
+  changes: Record<string, unknown>,
+): Promise<ListingFormState | null> {
+  const member = t.member!;
+  const { error } = await t.supabase.rpc("propose_listing_change", {
+    p_member_id: member.id,
+    p_kind: kind,
+    p_changes: changes as never,
+  });
+  if (error) return { message: `Couldn’t save the edit: ${error.message}` };
+  try {
+    const viewer = await getViewer();
+    const me = viewer?.member;
+    const origin = await siteOrigin();
+    const [ctx, admins] = await Promise.all([emailContext(origin), adminRecipients()]);
+    const email = changeWaitingEmail(ctx, {
+      adminName: me ? `${me.first_name} ${me.last_name}` : "An admin",
+      memberName: `${member.first_name} ${member.last_name}`,
+      reviewUrl: `${origin}/admin/changes`,
+    });
+    for (const a of admins.filter((a) => a.email !== me?.email)) await sendEmail(a, email);
+  } catch (e) {
+    console.error("[changes] Couldn't email the admins:", e);
+  }
+  return null;
+}
 
 // Step 1: About you.
 export async function saveProfile(
@@ -170,6 +214,20 @@ export async function saveProfile(
     city: v.city || null,
     service_area: v.service_area || null,
   };
+
+  if (t.propose && t.member) {
+    const changes: Record<string, unknown> = { ...values };
+    if (headshot) {
+      try {
+        changes.headshot_path = await upload(t.supabase, "headshots", t.member.id, "headshot", headshot);
+      } catch (e) {
+        return { errors: { headshot: "The photo didn’t upload. Try it again." }, message: String(e) };
+      }
+    }
+    const result = await proposeChange(t, "profile", changes);
+    if (result) return result;
+    redirect(afterSave(t, form, "/join/business"));
+  }
 
   let member = t.member;
   if (member) {
@@ -322,6 +380,28 @@ export async function saveBusinesses(
 
   if (Object.keys(errors).length)
     return { errors, message: "Check the highlighted fields." };
+
+  if (t.propose) {
+    const list: Record<string, unknown>[] = [];
+    for (const [i, p] of parsed.entries()) {
+      const old = t.businesses.find((b) => b.id === p.id);
+      let logo_path = old?.logo_path ?? null;
+      if (p.logo) {
+        try {
+          logo_path = await upload(t.supabase, "logos", member.id, `logo-${(p.id ?? "new").slice(0, 8)}`, p.logo);
+        } catch {
+          return { errors: { [`b${i}_logo`]: "This logo didn’t upload. Try it again." } };
+        }
+      }
+      list.push({ ...(old ?? {}), ...p.values, id: p.id, logo_path });
+    }
+    const result = await proposeChange(t, "businesses", {
+      member: { phone: memberValues.phone, onepagerr_url: memberValues.onepagerr_url, layout: memberValues.layout ?? member.layout },
+      businesses: list,
+    });
+    if (result) return result;
+    redirect(afterSave(t, form, "/join/review"));
+  }
 
   const db = t.supabase;
   // Removed businesses first, so adding one never trips the per-member limit.

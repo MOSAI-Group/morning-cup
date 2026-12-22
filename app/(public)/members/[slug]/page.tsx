@@ -4,6 +4,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { ChevronLeft } from "@/components/site/icons";
 import { ProfileView } from "@/components/profile/ProfileView";
 import { PhoneContactBar } from "@/components/profile/parts";
+import { ProfileContact } from "@/components/profile/ProfileContact";
+import { getViewer } from "@/lib/auth";
 import { fullName, getContact, getProfile, profileHref, type Member } from "@/lib/directory";
 
 // Member Profile (Member Profile canvas). Members with 2+ businesses choose
@@ -32,7 +34,8 @@ export default async function ProfilePage({ params, searchParams }: Props) {
   if (found.kind === "missing") notFound();
 
   const { member, previous, next } = found;
-  const contact = await getContact(member.slug);
+  const [contact, viewer] = await Promise.all([getContact(member.slug), getViewer()]);
+  const me = viewer?.member ?? null;
   const initial = Math.max(0, member.businesses.findIndex((x) => x.slug === b));
 
   return (
@@ -57,6 +60,15 @@ export default async function ProfilePage({ params, searchParams }: Props) {
 
       <section>
         <ProfileView member={member} contact={contact} initial={initial} />
+
+        <div className="mx-auto max-w-[1200px] px-5 pb-12 md:px-6 md:pb-16">
+          <ProfileContact
+            slug={member.slug}
+            firstName={member.first_name}
+            memberId={member.id}
+            viewer={me?.id === member.id ? "self" : me && ["active", "paused"].includes(me.status) ? "member" : "visitor"}
+          />
+        </div>
 
         {previous && next && (
           <div className="mx-auto max-w-[1200px] px-5 pb-16 md:px-6 md:pb-20">

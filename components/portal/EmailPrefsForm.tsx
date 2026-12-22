@@ -9,6 +9,7 @@ type Prefs = {
   new_referral: boolean;
   referral_updates: boolean;
   monday_reminder: boolean;
+  new_message: boolean;
 };
 
 const ROWS: { key: keyof Prefs; label: string; hint: string }[] = [
@@ -21,6 +22,11 @@ const ROWS: { key: keyof Prefs; label: string; hint: string }[] = [
     key: "referral_updates",
     label: "Referral updates",
     hint: "When a member updates a referral you sent them.",
+  },
+  {
+    key: "new_message",
+    label: "New messages",
+    hint: "When another member messages you in the portal.",
   },
   {
     key: "monday_reminder",

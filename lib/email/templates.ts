@@ -374,3 +374,65 @@ export function mondayReminderEmail(ctx: EmailContext, m: MeetingDetails): Email
   });
   return email;
 }
+
+// To a member when a visitor writes from their public profile. Reply-To is
+// the visitor, so answering the email goes straight to them.
+export function inquiryEmail(
+  ctx: EmailContext,
+  i: { firstName: string; name: string; email: string; phone: string | null; message: string; inboxUrl: string },
+): Email {
+  const reach = [i.email, i.phone].filter(Boolean).map((s) => escapeHtml(s as string)).join(" · ");
+  return build("inquiry", ctx, {
+    subject: `${i.name} sent you a message through Morning Cup`,
+    preview: i.message.slice(0, 90),
+    body:
+      block.heading("Someone reached out from your profile") +
+      block.paragraph(`Hi ${escapeHtml(i.firstName)}, <strong>${escapeHtml(i.name)}</strong> used the form on your Morning Cup profile.`) +
+      block.panel(
+        `<div style="margin-bottom:10px">${multiline(i.message)}</div>` +
+          `<div style="font-size:15px;color:#4a4a4a"><strong>Reach them:</strong> ${reach}</div>`,
+      ) +
+      block.paragraph("Reply to this email to answer them directly.", { small: true }) +
+      block.button("See it in your portal", i.inboxUrl),
+    reason: "You get this because a visitor used the contact form on your Morning Cup profile.",
+  });
+}
+
+// To a member when another member messages them in the portal. Sent for the
+// first unread message in a conversation, not every line.
+export function newMessageEmail(
+  ctx: EmailContext,
+  m: { firstName: string; senderName: string; message: string; conversationUrl: string },
+): Email {
+  return build("message_new", ctx, {
+    subject: `${m.senderName} sent you a message`,
+    preview: m.message.slice(0, 90),
+    body:
+      block.heading("You have a new message") +
+      block.paragraph(`Hi ${escapeHtml(m.firstName)}, <strong>${escapeHtml(m.senderName)}</strong> messaged you on Morning Cup.`) +
+      block.panel(multiline(m.message.length > 600 ? `${m.message.slice(0, 600)}…` : m.message)) +
+      block.button("Read and reply", m.conversationUrl) +
+      block.paragraph("Replies stay in the member portal. Signing in only takes your email address.", { small: true }),
+    reason: "You get this because new-message emails are on in your account.",
+    preferences: true,
+  });
+}
+
+// To the other admins when an admin edits someone else's live listing.
+export function changeWaitingEmail(
+  ctx: EmailContext,
+  c: { adminName: string; memberName: string; reviewUrl: string },
+): Email {
+  return build("change_waiting", ctx, {
+    subject: `An edit to ${c.memberName}’s listing needs a second admin`,
+    preview: `${c.adminName} edited ${c.memberName}’s listing. The first admin to check it approves or rejects it.`,
+    body:
+      block.heading("An edit needs a second admin") +
+      block.paragraph(
+        `<strong>${escapeHtml(c.adminName)}</strong> edited <strong>${escapeHtml(c.memberName)}</strong>’s listing. It goes live once another admin approves it.`,
+      ) +
+      block.button("Review the edit", c.reviewUrl) +
+      block.paragraph("The first admin to check it decides; the others will see it’s been handled.", { small: true }),
+    reason: "You get this because you’re a Morning Cup admin.",
+  });
+}

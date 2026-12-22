@@ -6,15 +6,7 @@
 --   member@example.com      active member with two businesses
 --   pending@example.com     listing waiting for approval
 
-insert into public.industries (name, position) values
-  ('Finance & Insurance', 1),
-  ('Real Estate', 2),
-  ('Marketing & Design', 3),
-  ('Health & Wellness', 4),
-  ('Home Services', 5),
-  ('Legal', 6),
-  ('Technology', 7),
-  ('Food & Hospitality', 8);
+-- The directory groups come from the migrations (20261222000500_import.sql).
 
 insert into public.members
   (id, slug, first_name, last_name, pronouns, title, email, phone, city, service_area,
@@ -59,34 +51,34 @@ select m.id, b.position, b.slug, b.name, b.website,
        (select id from public.industries where name = b.industry), b.services, b.about, b.ideal_referral,
        b.brand_color, b.socials::jsonb
 from (values
-  ('drew-sample', 1, 'mosai-group', 'MOSAI Group', 'https://example.com', 'Marketing & Design',
+  ('drew-sample', 1, 'mosai-group', 'MOSAI Group', 'https://example.com', 'Marketing & Advertising',
    array['Branding', 'Web design'], 'A small studio that builds websites and brands for local businesses.',
    'Owners who are unhappy with their website.', '#2D4B78', '{"linkedin": "https://linkedin.com"}'),
-  ('drew-sample', 2, 'onepagerr', 'OnePagerr', 'https://example.com', 'Technology',
+  ('drew-sample', 2, 'onepagerr', 'OnePagerr', 'https://example.com', 'Technology & IT',
    array['Digital business cards'], 'An all-in-one digital card and link hub.',
    'Anyone who networks every week.', '#506ED0', '{}'),
-  ('avery-admin', 1, 'avery-insurance', 'Avery Insurance', 'https://example.com', 'Finance & Insurance',
+  ('avery-admin', 1, 'avery-insurance', 'Avery Insurance', 'https://example.com', 'Financial Planning',
    array['Home', 'Auto', 'Life'], 'Independent agency serving families across Hamilton County.',
    'New homeowners and growing families.', null, '{}'),
   ('blake-admin', 1, 'blake-realty', 'Blake Realty', 'https://example.com', 'Real Estate',
    array['Buying', 'Selling'], 'Helping people buy and sell homes in Southeast Tennessee.',
    'People relocating to Chattanooga.', null, '{}'),
-  ('casey-admin', 1, 'casey-law', 'Casey Law', 'https://example.com', 'Legal',
+  ('casey-admin', 1, 'casey-law', 'Casey Law', 'https://example.com', 'Legal Services',
    array['Estate planning', 'Business formation'], 'Plain-English legal help for families and small businesses.',
    'Business owners starting or selling a company.', null, '{}'),
-  ('morgan-member', 1, 'morgan-bakes', 'Morgan Bakes', 'https://example.com', 'Food & Hospitality',
+  ('morgan-member', 1, 'morgan-bakes', 'Morgan Bakes', 'https://example.com', 'Food & Beverage',
    array['Wedding cakes', 'Office catering'], 'Small-batch baking for events and offices.',
    'Event planners and office managers.', '#B45309', '{"instagram": "https://instagram.com"}'),
-  ('morgan-member', 2, 'morgan-events', 'Morgan Events', 'https://example.com', 'Food & Hospitality',
+  ('morgan-member', 2, 'morgan-events', 'Morgan Events', 'https://example.com', 'Food & Beverage',
    array['Event planning'], 'Planning for weddings and corporate events.',
    'Couples newly engaged.', null, '{}'),
   ('jordan-lee', 1, 'lee-fitness', 'Lee Fitness', 'https://example.com', 'Health & Wellness',
    array['Personal training', 'Small groups'], 'One-on-one and small group training downtown.',
    'Busy professionals who want to get stronger.', null, '{}'),
-  ('riley-park', 1, 'park-web', 'Park Web Studio', 'https://example.com', 'Technology',
+  ('riley-park', 1, 'park-web', 'Park Web Studio', 'https://example.com', 'Technology & IT',
    array['Websites', 'Hosting'], 'Fast, simple websites for service businesses.',
    'Trades businesses with no website.', null, '{}'),
-  ('sam-pending', 1, 'sams-catering', 'Sam''s Catering', 'https://example.com', 'Food & Hospitality',
+  ('sam-pending', 1, 'sams-catering', 'Sam''s Catering', 'https://example.com', 'Food & Beverage',
    array['Catering'], 'The BEST CATERING IN town!! Guaranteed.', 'Anyone hosting a party.', null, '{}'),
   ('taylor-paused', 1, 'taylor-plumbing', 'Taylor Plumbing', 'https://example.com', 'Home Services',
    array['Repairs', 'Water heaters'], 'Residential plumbing repairs.', 'Homeowners and property managers.', null, '{}')

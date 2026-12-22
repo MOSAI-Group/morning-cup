@@ -1,9 +1,10 @@
 name: Update database
 
 # Applies new files in supabase/migrations to the Supabase project whenever
-# they reach main. Run it by hand (Actions › Update database › Run workflow)
-# to load the sample members as well. Needs the SUPABASE_ACCESS_TOKEN and
-# SUPABASE_DB_PASSWORD repository secrets (docs/SETUP.md).
+# they reach main (or when run by hand from Actions). Needs the
+# SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD repository secrets
+# (docs/SETUP.md). The sample members are for local use only now that the
+# real members are imported.
 
 on:
   push:
@@ -11,11 +12,6 @@ on:
     paths:
       - "supabase/migrations/**"
   workflow_dispatch:
-    inputs:
-      sample_data:
-        description: "Also load the sample members (only before launch; run once)"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -50,8 +46,4 @@ jobs:
       - name: Show what will change
         run: npx supabase migration list --remote -p "$SUPABASE_DB_PASSWORD"
       - name: Apply migrations
-        if: ${{ !inputs.sample_data }}
         run: npx supabase db push --remote -p "$SUPABASE_DB_PASSWORD" --yes
-      - name: Apply migrations and load sample members
-        if: ${{ inputs.sample_data }}
-        run: npx supabase db push --remote -p "$SUPABASE_DB_PASSWORD" --include-seed --yes

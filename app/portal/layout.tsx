@@ -7,6 +7,7 @@ import { Logo } from "@/components/site/Logo";
 import { isAdmin } from "@/lib/auth";
 import { initials, profileHref } from "@/lib/directory-shared";
 import { requireMember } from "@/lib/portal";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: {
@@ -26,6 +27,9 @@ export default async function PortalLayout({
   const viewer = await requireMember("/portal");
   const m = viewer.member;
   const live = m.status === "active";
+  const supabase = await createClient();
+  const { data: counts } = await supabase.rpc("unread_counts").single();
+  const unread = Number(counts?.messages ?? 0) + Number(counts?.inquiries ?? 0);
 
   return (
     <div className="min-h-screen bg-light pb-24 md:pb-0">
@@ -77,7 +81,7 @@ export default async function PortalLayout({
         </div>
       </header>
       <div className="mx-auto flex max-w-[1280px] gap-8 px-4 pt-6 pb-14 md:px-6 md:pt-8">
-        <PortalSideNav>
+        <PortalSideNav unread={unread}>
           <div className="mt-6 px-3.5">
             <SignOut className="text-[#3a3a3a] no-underline hover:text-navy" />
           </div>
@@ -86,7 +90,7 @@ export default async function PortalLayout({
           {children}
         </main>
       </div>
-      <PortalTabBar />
+      <PortalTabBar unread={unread} />
     </div>
   );
 }

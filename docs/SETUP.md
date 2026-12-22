@@ -167,6 +167,46 @@ The **Monday reminder** runs by itself: Cloudflare starts the Worker at 20:00 an
 
 Emails to the sample members' example.com addresses are skipped (they'd only bounce), so before launch only real addresses get anything.
 
-### Later
+### Phase 6: new features, the member import and launch
 
-- **Phase 6 (launch):** point morningcupnetworking.com at the Worker and remove the sample members.
+**What's new (nothing to set up):**
+
+- **Messages** in the member portal: members message each other, with a red bubble on **Messages** for anything unread. The first unread message in a conversation is also emailed (members can turn that off under **Account › New messages**).
+- **"Send {name} a message"** on every public profile. Visitors' messages are saved under the member's **Messages › From your profile** and emailed to them, with Reply-To set to the visitor. Signed-in members get a **Message** button instead.
+- **Admin › Members** lists every listing, with **Edit**. When an admin edits someone else's live listing, it doesn't go live until a *different* admin approves it under **Admin › Edits to approve** (the other admins are emailed). The super admin's edits go live straight away and are logged under **Super admin**, with Undo.
+- The OnePagerr section on the homepage, above the footer.
+
+**1. Add the secret key to GitHub (once)**
+
+The import runs in GitHub Actions, which needs the Supabase secret key.
+
+1. Supabase › **Project Settings › API Keys › Secret keys** › **New secret key**, name it `github-import`, and copy it.
+2. GitHub › the repository › **Settings › Secrets and variables › Actions › New repository secret**. Name: `SUPABASE_SECRET_KEY`. Paste the key. **Add secret**.
+
+**2. Check your own email**
+
+The import matches people by email. If the email on your super admin listing (the one you sign in with) is the same as your row in the Framer export, your listing simply becomes your imported one and you stay super admin. If it's different, change one of them first so they match.
+
+**3. Upload the export**
+
+1. In Framer, export the Members collection as CSV (the night before launch, so it's current; stop editing Framer after that).
+2. Rename the file to exactly `Members.csv`.
+3. Supabase › **Storage › imports** (a private bucket, made by the migrations) › **Upload file** › choose `Members.csv`. If one is already there, delete it first.
+
+**4. Check, then import**
+
+1. GitHub › **Actions › Import members › Run workflow**, choose **check**, **Run workflow**. It changes nothing. When it finishes, open the run: it shows counts only (the log is public). The details are in `report.csv`, now in the same **imports** bucket: download it and look at the **NOT IMPORTED** rows and the notes.
+2. Run it again with **import**. Every live member is added (drafts are skipped), with their photo and logo copied from Framer at up to 800px. It's safe to run again; it updates the same people.
+3. Run it once more with **remove-samples** to delete the sample members (Morgan, Jordan and the rest) and their test referrals and messages.
+4. Open `/members` on the site and spot-check a few profiles.
+
+The import adds members as **live** and doesn't email anyone. Each member signs in at `/login` with the email from Framer, and their listing is waiting for them.
+
+**5. Point the domain at the site**
+
+1. Cloudflare › **morningcupnetworking.com › DNS › Records**: delete the records for `morningcupnetworking.com` and `www` that point at Framer (leave the email records — MX, TXT, DKIM — alone).
+2. Cloudflare › **Workers & Pages › morning-cup › Settings › Domains & Routes › Add › Custom domain**: add `morningcupnetworking.com`, then again for `www.morningcupnetworking.com`.
+3. Supabase › **Authentication › URL Configuration**: set **Site URL** to `https://morningcupnetworking.com`, and under **Redirect URLs** add `https://morningcupnetworking.com/**` (keep the workers.dev one too).
+4. Tell Claude the domain works. One small pull request then switches the Monday reminder's links to the new address.
+
+The old Framer site and the Replit intake app (info.morningcupnetworking.com) are retired with no redirects. Profile addresses keep their Framer slugs, so `/members/…` links on the main domain still work.
