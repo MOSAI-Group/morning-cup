@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { analyticsConfigured, getSiteAnalytics, type SiteAnalytics } from "@/lib/site-analytics";
-import { memberSlug, pageLabel } from "@/lib/site-analytics-shape";
+import { isPublicPage, memberSlug, pageLabel } from "@/lib/site-analytics-shape";
 import { count } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,7 +22,10 @@ export default async function AnalyticsPage({ searchParams }: Props) {
   await requireAdmin("/admin/analytics");
   const params = await searchParams;
   const days = RANGES.includes(Number(params.days) as 7 | 30) ? Number(params.days) : 30;
-  const path = params.path && /^\/[\w\-/]*$/.test(params.path) && params.path.length < 200 ? params.path : null;
+  const path =
+    params.path && /^\/[\w\-/]*$/.test(params.path) && params.path.length < 200 && isPublicPage(params.path)
+      ? params.path
+      : null;
 
   const href = (p: { days?: number; path?: string | null }) => {
     const s = new URLSearchParams();

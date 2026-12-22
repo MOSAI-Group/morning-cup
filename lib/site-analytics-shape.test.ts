@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daily, normalisePath, pageLabel, rollUp, sourceLabel } from "./site-analytics-shape";
+import { daily, isPublicPage, normalisePath, pageLabel, publicOnly, rollUp, sourceLabel, totals } from "./site-analytics-shape";
 
 const HOST = "morningcupnetworking.com";
 
@@ -39,5 +39,27 @@ describe("site analytics", () => {
     const d = daily([{ count: 5, sum: { visits: 2 }, dimensions: { date: "2026-12-21" } }], start, 3);
     expect(d.map((x) => x.views)).toEqual([0, 5, 0]);
     expect(d[2].date).toBe("2026-12-22");
+  });
+});
+
+describe("public pages only", () => {
+  it("keeps marketing pages and member profiles", () => {
+    for (const p of ["/", "/members", "/members/jane-doe", "/members/jane-doe/", "/terms", "/privacy", "/guidelines", "/contact"])
+      expect(isPublicPage(p)).toBe(true);
+  });
+  it("drops anything behind a sign-in", () => {
+    for (const p of ["/admin", "/admin/super", "/admin/analytics", "/portal", "/portal/messages", "/login", "/join", "/auth/confirm", "/api/activity", "/members/jane/share.jpg"])
+      expect(isPublicPage(p)).toBe(false);
+  });
+  it("adds up only public pages, per day too", () => {
+    const groups = [
+      { count: 40, sum: { visits: 30 }, dimensions: { requestPath: "/", date: "2026-12-21" } },
+      { count: 20, sum: { visits: 5 }, dimensions: { requestPath: "/admin/super", date: "2026-12-21" } },
+      { count: 10, sum: { visits: 2 }, dimensions: { requestPath: "/members/jr", date: "2026-12-21" } },
+      { count: 10, sum: { visits: 1 }, dimensions: { requestPath: "/portal", date: "2026-12-22" } },
+    ];
+    expect(totals(publicOnly(groups))).toEqual({ views: 50, visits: 32 });
+    const d = daily(publicOnly(groups), new Date("2026-12-21T00:00:00Z"), 2);
+    expect(d.map((x) => x.views)).toEqual([50, 0]);
   });
 });
