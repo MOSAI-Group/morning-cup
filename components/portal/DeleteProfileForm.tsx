@@ -18,7 +18,7 @@ export function DeleteProfileForm({ superAdmin }: { superAdmin: boolean }) {
   if (superAdmin)
     return (
       <p className="m-0 text-sm text-body">
-        You’re the super admin, so your profile can’t be deleted until you hand that role to another member.
+        You manage this site, so your profile can’t be deleted until you hand that role to another member.
       </p>
     );
 

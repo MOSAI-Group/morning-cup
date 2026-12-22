@@ -617,6 +617,39 @@ select lives_ok($$ select * from public.super_share_images_missing() $$, 'Super 
 select tests.act_as('member@example.com');
 select throws_ok($$ select * from public.super_share_images_missing() $$, '42501', null, 'Member: cannot list share images');
 
+-- Sign-in log: members add to their own record; only the super admin reads it
+select tests.act_as('member@example.com');
+select lives_ok($$ select public.record_activity('iPhone · Safari', true) $$, 'Member: a sign-in is recorded');
+select lives_ok($$ select public.record_activity('iPhone · Safari') $$, 'Member: later activity is recorded');
+select throws_ok($$ select * from public.access_sessions $$, '42501', null, 'Member: cannot read the sign-in log table');
+select throws_ok($$ select * from public.super_access_log() $$, '42501', null, 'Member: cannot open the sign-in log');
+select tests.act_as('drew@example.com');
+select throws_ok($$ select * from public.super_access_people() $$, '42501', null, 'Admin: cannot open the sign-in log');
+select tests.act_as('avery.admin@example.com');
+select is((select count(*)::int from public.super_access_log(tests.member_id('morgan-member'))), 1,
+  'Super admin: a sign-in and the activity right after it are one record');
+select is((select visits_30d::int from public.super_access_people() where member_slug = 'morgan-member'), 1,
+  'Super admin: sees how many times each person was active');
+select tests.act_as_visitor();
+select lives_ok($$ select 1 $$, 'Visitor: nothing to record');
+select throws_ok($$ select public.record_activity('x') $$, '42501', null, 'Visitor: cannot record activity');
+
+-- Retention: old records go, recent ones stay; only the server can run it
+select tests.reset();
+insert into public.inquiries (member_id, name, email, message, created_at)
+  values (tests.member_id('morgan-member'), 'Old Visitor', 'old@example.org', 'Old message', now() - interval '13 months');
+insert into public.contact_messages (name, email, message, created_at)
+  values ('Old Guest', 'old@example.org', 'Old message', now() - interval '13 months');
+select tests.act_as('member@example.com');
+select throws_ok($$ select * from public.run_retention() $$, '42501', null, 'Member: cannot run the clean-up');
+select tests.reset();
+set local role service_role;
+select lives_ok($$ select * from public.run_retention() $$, 'Server: runs the clean-up');
+reset role;
+select is((select count(*)::int from public.inquiries where name = 'Old Visitor'), 0, 'Clean-up: a 13-month-old contact-form message is gone');
+select is((select count(*)::int from public.contact_messages where name = 'Old Guest'), 0, 'Clean-up: a 13-month-old Contact page message is gone');
+select is((select count(*)::int from public.inquiries where name = 'Vi Visitor'), 1, 'Clean-up: a recent message stays');
+
 select tests.reset();
 select * from finish();
 rollback;

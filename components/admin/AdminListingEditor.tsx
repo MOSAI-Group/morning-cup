@@ -42,7 +42,7 @@ export async function AdminListingEditor({
         </h1>
         <span className="text-[15px] text-body">
           {["active", "paused"].includes(m.status) && superAdmin
-            ? "As the super admin, your changes go live as soon as you save. Each one is logged under Super admin, with Undo."
+            ? "Your changes go live as soon as you save. Each one is logged, with Undo."
             : ["active", "paused"].includes(m.status)
             ? "Your changes won’t go live until another admin approves them. Save each form separately."
             : "Changes save straight to their listing. When you’re done, go back to approve it or send it back."}

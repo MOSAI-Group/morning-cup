@@ -51,6 +51,7 @@ GitHub Actions runs typecheck, unit tests, build and the database tests on every
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `.env.production` (committed); `.env.local` for local work | No (it's in the browser) |
 | `SUPABASE_SECRET_KEY` | Cloudflare Worker secret; `.dev.vars` for local work | **Yes.** Never in the repo, a chat or a doc |
 | `BREVO_API_KEY` | Cloudflare Worker secret; `.dev.vars` for local work (leave empty to skip sending) | **Yes** |
+| `CF_ACCOUNT_ID`, `CF_ANALYTICS_TOKEN`, `CF_WEB_ANALYTICS_TOKEN` | Cloudflare Worker secrets for Site analytics (Phase 6, step 6); optional in `.dev.vars` | The API token, **yes** |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub repository secrets | Yes |
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | GitHub repository secrets | Yes |
 
@@ -198,6 +199,10 @@ The import matches people by email. If the email on your super admin listing (th
 
 1. GitHub › **Actions › Import members › Run workflow**, choose **check**, **Run workflow**. It changes nothing. When it finishes, open the run: it shows counts only (the log is public). The details are in `report.csv`, now in the same **imports** bucket: download it and look at the **NOT IMPORTED** rows and the notes.
 2. Run it again with **import**. Every live member is added (drafts are skipped), with their photo and logo copied from Framer at up to 800px. It's safe to run again; it updates the same people.
+3. Run it once more with **remove-samples** to delete the sample members (Morgan, Jordan and the rest) and their test referrals and messages.
+4. Open `/members` on the site and spot-check a few profiles.
+
+The import adds members as **live** and doesn't email anyone. Each member signs in at `/login` with the email from Framer, and their listing is waiting for them.
 
 **Adding someone later (one person, or a few)**
 
@@ -206,10 +211,8 @@ Running **import** again would overwrite everyone with the Framer copy, includin
 1. Export a fresh Members.csv from Framer and upload it to the **imports** bucket in Supabase (Storage › imports), replacing the old one.
 2. Actions › **Import members** › **Run workflow** › choose **add-new**.
 3. The summary says how many were added and how many were already in the directory and left as they are. Names are in report.csv in the same bucket.
-3. Run it once more with **remove-samples** to delete the sample members (Morgan, Jordan and the rest) and their test referrals and messages.
-4. Open `/members` on the site and spot-check a few profiles.
 
-The import adds members as **live** and doesn't email anyone. Each member signs in at `/login` with the email from Framer, and their listing is waiting for them.
+After adding people, open **Admin › Super admin › Share images** and click **Make share images** so their profiles share their photo.
 
 **5. Point the domain at the site** (done December 22, 2026)
 
@@ -224,3 +227,22 @@ The domain's nameservers are Cloudflare's (it's registered at Namecheap), and th
 Email links, the Monday reminder and the sitemap all use https://morningcupnetworking.com, even when someone is on the old workers.dev address.
 
 The old Framer site and the Replit intake app (info.morningcupnetworking.com) are retired with no redirects. Profile addresses keep their Framer slugs, so `/members/…` links on the main domain still work.
+
+**6. Site analytics and the sign-in log**
+
+The admin **Site analytics** page shows visits to the public pages (homepage, directory, member profiles, Guidelines and so on) and where visitors came from, using Cloudflare Web Analytics: no cookies, nothing that follows people to other sites. Signed-in pages aren't counted. The super admin's **Sign-in log** needs no setup; it fills in as people sign in.
+
+Add these **before** merging the pull request that adds analytics: the Worker requires all three, and until they exist a deploy stops with a message naming the missing one (the live site stays as it was).
+
+1. Cloudflare › **Analytics & Logs › Web Analytics › Add a site**. Enter `morningcupnetworking.com` and choose the **JavaScript snippet** (manual) option, not automatic setup, so only public pages are counted. Copy the `token` value from the snippet (the long string after `"token":`).
+2. Cloudflare › your profile icon › **My Profile › API Tokens › Create Token › Create Custom Token**. Name it `morning-cup-analytics`. Permissions: **Account** · **Account Analytics** · **Read**. Account Resources: your account. **Continue to summary › Create Token**, and copy it. It's shown once.
+3. Your **Account ID**: Cloudflare › **Workers & Pages** (or the account home page) shows it in the right-hand column. Copy it.
+4. Cloudflare › **Workers & Pages › morning-cup › Settings › Variables and Secrets › Add**. Add each as type **Secret**:
+
+| Name | Value |
+| --- | --- |
+| `CF_WEB_ANALYTICS_TOKEN` | the snippet token from step 1 |
+| `CF_ANALYTICS_TOKEN` | the API token from step 2 |
+| `CF_ACCOUNT_ID` | the Account ID from step 3 |
+
+Numbers start from the moment the counting script is live; Cloudflare keeps about six months. The API token can only read analytics, nothing else.

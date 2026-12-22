@@ -5,7 +5,33 @@ export type Database = {
   
   "public": {
           Tables: {
-            "businesses": {
+            "access_sessions": {
+                  Row: {
+                    "device": string | null,"id": number,"last_seen_at": string,"member_id": string,"signed_in": boolean,"started_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "device"?: string | null,"id"?: never,"last_seen_at"?: string,"member_id": string,"signed_in"?: boolean,"started_at"?: string
+                  }
+                  Update: {
+                    "device"?: string | null,"id"?: never,"last_seen_at"?: string,"member_id"?: string,"signed_in"?: boolean,"started_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "access_sessions_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "access_sessions_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"businesses": {
                   Row: {
                     "about": string | null,"brand_color": string | null,"created_at": string,"id": string,"ideal_referral": string | null,"industry_id": number | null,"logo_path": string | null,"member_id": string,"name": string,"position": number,"services": (string)[],"slug": string,"socials": NonNullable<Json>,"updated_at": string,"website": string | null
                   }
@@ -672,7 +698,7 @@ isOneToOne: false
                            },
 "my_conversations":
 { Args: Record<PropertyKey, never>; Returns: {
-              "box": string,"cleared_at": string,"id": string,"last_body": string,"last_from_me": boolean,"last_message_at": string,"marked_unread": boolean,"other_active": boolean,"other_id": string,"other_name": string,"other_slug": string,"unread": number
+              "box": string,"cleared_at": string,"id": string,"last_body": string,"last_from_me": boolean,"last_message_at": string,"marked_unread": boolean,"other_active": boolean,"other_id": string,"other_name": string,"other_photo": string,"other_slug": string,"unread": number
             }[]
                            },
 "pause_listings":
@@ -680,6 +706,9 @@ isOneToOne: false
                            },
 "propose_listing_change":
 { Args: { "p_changes": Json,"p_kind": string,"p_member_id": string }; Returns: string
+                           },
+"record_activity":
+{ Args: { "p_device"?: string,"p_signed_in"?: boolean }; Returns: undefined
                            },
 "reject_listing_change":
 { Args: { "p_id": string,"p_note"?: string }; Returns: {
@@ -712,6 +741,11 @@ isOneToOne: false
 "restore_listing":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
+"run_retention":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "removed": number,"what": string
+            }[]
+                           },
 "send_back_listing":
 { Args: { "p_member_id": string,"p_note": string }; Returns: undefined
                            },
@@ -730,6 +764,16 @@ isOneToOne: false
                            },
 "submit_listing":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["member_status"]
+                           },
+"super_access_log":
+{ Args: { "p_limit"?: number,"p_member"?: string,"p_offset"?: number }; Returns: {
+              "device": string,"id": number,"last_seen_at": string,"member_id": string,"member_name": string,"member_role": string,"member_slug": string,"signed_in": boolean,"started_at": string,"total": number
+            }[]
+                           },
+"super_access_people":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "last_device": string,"last_seen_at": string,"member_id": string,"member_name": string,"member_role": string,"member_slug": string,"sign_ins_30d": number,"visits_30d": number
+            }[]
                            },
 "super_conversation_messages":
 { Args: { "p_id": string }; Returns: {

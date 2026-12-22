@@ -5,6 +5,8 @@ import { MessageComposer } from "@/components/portal/MessageComposer";
 import { panelClass } from "@/components/portal/ui";
 import { MessageActions } from "@/components/portal/MessageActions";
 import { requireMember } from "@/lib/portal";
+import { UserAvatar } from "@/components/site/UserAvatar";
+import { storageUrl } from "@/lib/directory-shared";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Conversation" };
@@ -32,13 +34,16 @@ export default async function ConversationPage({ params }: Props) {
   return (
     <>
       <MessageActions kind="c" id={c.id} archived={c.box === "archived"} />
-      <div className="flex flex-col gap-1">
-        <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-[-0.6px] md:text-[32px]">{c.other_name}</h1>
-        {c.other_active && (
-          <Link href={`/members/${c.other_slug}`} className="text-sm font-semibold" target="_blank">
-            View their profile
-          </Link>
-        )}
+      <div className="flex items-center gap-3.5">
+        <UserAvatar name={c.other_name} photo={storageUrl("headshots", c.other_photo ?? null)} size={56} />
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-[-0.6px] md:text-[32px]">{c.other_name}</h1>
+          {c.other_active && (
+            <Link href={`/members/${c.other_slug}`} className="text-sm font-semibold" target="_blank">
+              View their profile
+            </Link>
+          )}
+        </div>
       </div>
 
       <section aria-label={`Conversation with ${c.other_name}`} className={`${panelClass} flex flex-col gap-3`}>

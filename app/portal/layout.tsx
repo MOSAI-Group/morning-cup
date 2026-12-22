@@ -9,6 +9,7 @@ import { UserAvatar } from "@/components/site/UserAvatar";
 import { isAdmin } from "@/lib/auth";
 import { fullName, storageUrl } from "@/lib/directory-shared";
 import { requireMember } from "@/lib/portal";
+import { ActivityPing } from "@/components/site/ActivityPing";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default async function PortalLayout({
 
   return (
     <div className="min-h-screen bg-light pb-24 md:pb-0">
+      <ActivityPing />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2"
