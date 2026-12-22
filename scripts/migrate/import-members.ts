@@ -3,6 +3,8 @@
 //
 //   MODE=check           read Members.csv and write report.csv; change nothing
 //   MODE=import          add or update every live member, with photos and logos
+//   MODE=add-new         add only members whose email isn't in the directory
+//                        yet; everyone already here is left exactly as is
 //   MODE=remove-samples  delete the sample members from supabase/seed.sql
 //
 // Needs SUPABASE_URL and SUPABASE_SECRET_KEY. Reads imports/Members.csv from
@@ -152,7 +154,7 @@ async function main() {
       console.log("::warning::The super admin is still on the sample listing (drew-sample). Their email didn't match a row in Members.csv, so it was kept. Fix the email in Supabase and run the import again.");
     return;
   }
-  if (MODE !== "check" && MODE !== "import") throw new Error(`Unknown MODE ${MODE}`);
+  if (MODE !== "check" && MODE !== "import" && MODE !== "add-new") throw new Error(`Unknown MODE ${MODE}`);
 
   const rows = await readCsv();
   const { data: industries } = await db.from("industries").select("id, name");
@@ -193,6 +195,15 @@ async function main() {
       report.push({ ...base, outcome: "ready", notes: notes.join("; ") });
       continue;
     }
+    if (MODE === "add-new") {
+      const { data: here, error } = await db.from("members").select("id").eq("email", t.member.email).maybeSingle();
+      if (error) throw new Error(`Couldn't check who is already here: ${error.message}`);
+      if (here) {
+        count("already in the directory (left as is)");
+        report.push({ ...base, outcome: "already here, left as is", notes: "" });
+        continue;
+      }
+    }
     try {
       const outcome = await importMember(t.member, notes, industryIds);
       count(`members ${outcome}`);
@@ -207,13 +218,14 @@ async function main() {
 
   console.log(`Rows in Members.csv: ${rows.length}`);
   for (const [k, v] of Object.entries(summary)) console.log(`  ${k}: ${v}`);
-  console.log(
-    boss
-      ? bossFound
-        ? "The super admin's email matches a row: their listing becomes that one."
-        : "::warning::The super admin's email isn't in Members.csv. Their listing stays as it is."
-      : "No super admin yet.",
-  );
+  if (MODE !== "add-new")
+    console.log(
+      boss
+        ? bossFound
+          ? "The super admin's email matches a row: their listing becomes that one."
+          : "::warning::The super admin's email isn't in Members.csv. Their listing stays as it is."
+        : "No super admin yet.",
+    );
   await saveReport();
   if (summary["members that failed"]) process.exitCode = 1;
 }
