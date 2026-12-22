@@ -63,6 +63,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"conversation_states": {
+                  Row: {
+                    "archived_at": string | null,"conversation_id": string,"deleted_at": string | null,"marked_unread": boolean,"member_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"conversation_id": string,"deleted_at"?: string | null,"marked_unread"?: boolean,"member_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"conversation_id"?: string,"deleted_at"?: string | null,"marked_unread"?: boolean,"member_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversation_states_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversation_states_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversation_states_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"conversations": {
                   Row: {
                     "created_at": string,"id": string,"last_message_at": string,"member_a": string,"member_b": string
@@ -183,14 +215,14 @@ isOneToOne: false
                   ]
                 },"inquiries": {
                   Row: {
-                    "created_at": string,"email": string,"id": string,"member_id": string,"message": string,"name": string,"phone": string | null,"read_at": string | null
+                    "archived_at": string | null,"created_at": string,"email": string,"id": string,"member_id": string,"message": string,"name": string,"phone": string | null,"read_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"id"?: string,"member_id": string,"message": string,"name": string,"phone"?: string | null,"read_at"?: string | null
+                    "archived_at"?: string | null,"created_at"?: string,"email": string,"id"?: string,"member_id": string,"message": string,"name": string,"phone"?: string | null,"read_at"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"id"?: string,"member_id"?: string,"message"?: string,"name"?: string,"phone"?: string | null,"read_at"?: string | null
+                    "archived_at"?: string | null,"created_at"?: string,"email"?: string,"id"?: string,"member_id"?: string,"message"?: string,"name"?: string,"phone"?: string | null,"read_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -602,7 +634,7 @@ isOneToOne: false
                            },
 "my_conversations":
 { Args: Record<PropertyKey, never>; Returns: {
-              "id": string,"last_body": string,"last_from_me": boolean,"last_message_at": string,"other_active": boolean,"other_id": string,"other_name": string,"other_slug": string,"unread": number
+              "box": string,"cleared_at": string,"id": string,"last_body": string,"last_from_me": boolean,"last_message_at": string,"marked_unread": boolean,"other_active": boolean,"other_id": string,"other_name": string,"other_slug": string,"unread": number
             }[]
                            },
 "pause_listings":
@@ -671,6 +703,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "inquiries": number,"messages": number
             }[]
+                           },
+"update_mailbox":
+{ Args: { "p_action": string,"p_conversations": (string)[],"p_inquiries": (string)[] }; Returns: undefined
                            }
           }
           Enums: {

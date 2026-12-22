@@ -458,13 +458,43 @@ select is((select count(*)::int from public.messages), 0, 'Admin: cannot read ot
 
 select tests.act_as('drew@example.com');
 select is((select count(*)::int from public.messages), 2, 'Member: reads messages sent to them');
-select is((select messages::int from public.unread_counts()), 2, 'Member: unread count shows new messages');
+select is((select messages::int from public.unread_counts()), 1, 'Member: unread count shows the unread conversation');
 select lives_ok($$ select public.mark_conversation_read((select id from public.conversations limit 1)) $$,
   'Member: opening a conversation marks it read');
 select is((select messages::int from public.unread_counts()), 0, 'Member: unread count clears once read');
 select is((select notify from public.send_message(tests.member_id('morgan-member'), 'Tuesday works')), true,
   'Member: replies in the same conversation, which emails the other member');
 select is((select count(*)::int from public.conversations), 1, 'Messages: one conversation per pair');
+
+-- Inbox actions (Drew's side only)
+select tests.act_as('drew@example.com');
+select lives_ok($$ select public.update_mailbox(array[(select id from public.conversations limit 1)], '{}', 'unread') $$,
+  'Inbox: marks a conversation unread');
+select is((select messages::int from public.unread_counts()), 1, 'Inbox: marked-unread counts in the bubble');
+select lives_ok($$ select public.update_mailbox(array[(select id from public.conversations limit 1)], '{}', 'archive') $$,
+  'Inbox: archives a conversation');
+select is((select box from public.my_conversations()), 'archived', 'Inbox: archived conversation moves to Archived');
+select tests.act_as('member@example.com');
+select is((select box from public.my_conversations()), 'inbox', 'Inbox: archiving is only on your own side');
+select tests.reset();
+update public.conversation_states set archived_at = archived_at - interval '1 minute'; -- tests share one clock
+select tests.act_as('member@example.com');
+select lives_ok($$ select public.send_message(tests.member_id('drew-sample'), 'One more thing') $$, 'Member: sends another message');
+select tests.act_as('drew@example.com');
+select is((select box from public.my_conversations()), 'inbox', 'Inbox: a new message brings an archived conversation back');
+select lives_ok($$ select public.update_mailbox(array[(select id from public.conversations limit 1)], '{}', 'delete') $$,
+  'Inbox: deletes a conversation');
+select tests.reset();
+update public.conversations set last_message_at = last_message_at - interval '2 minutes';
+select tests.act_as('drew@example.com');
+select is((select count(*)::int from public.my_conversations()), 0, 'Inbox: deleted conversation is hidden');
+select tests.act_as('member@example.com');
+select is((select count(*)::int from public.my_conversations()), 1, 'Inbox: deleting is only on your own side');
+select tests.act_as('avery.admin@example.com');
+select lives_ok($$ select public.update_mailbox(array[(select id from public.conversations limit 1)], '{}', 'archive') $$,
+  'Inbox: someone outside the conversation changes nothing');
+select is((select count(*)::int from public.conversation_states where member_id = tests.member_id('avery-admin')), 0,
+  'Inbox: no state saved for outsiders');
 
 ------------------------------------------------------------------------------
 -- A second admin approves edits to someone else's live listing

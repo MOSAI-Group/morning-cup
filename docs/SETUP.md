@@ -171,7 +171,8 @@ Emails to the sample members' example.com addresses are skipped (they'd only bou
 
 **What's new (nothing to set up):**
 
-- **Messages** in the member portal: members message each other, with a red bubble on **Messages** for anything unread. The first unread message in a conversation is also emailed (members can turn that off under **Account › New messages**).
+- **Messages** in the member portal works like an email inbox: **Inbox** and **Archived**, filters (Unread, Members, Website form), search, tick boxes with **Archive / Mark read / Mark unread / Delete**, and 25 per page. **Compose** finds anyone by name, business, category, title, city or services. A red bubble on **Messages** counts unread conversations; the first unread message in a conversation is also emailed (members can turn that off under **Account › New messages**). Archiving and deleting only affect your own side of a conversation.
+- **Headers:** admins get an **Admin / My profile** switch. The portal and admin headers have an always-visible **Directory** button and your photo top right. On the public site, signed-in people see their photo and **My dashboard** instead of Member Login / Join.
 - **"Send {name} a message"** on every public profile. Visitors' messages are saved under the member's **Messages › From your profile** and emailed to them, with Reply-To set to the visitor. Signed-in members get a **Message** button instead.
 - **Admin › Members** lists every listing, with **Edit**. When an admin edits someone else's live listing, it doesn't go live until a *different* admin approves it under **Admin › Edits to approve** (the other admins are emailed). The super admin's edits go live straight away and are logged under **Super admin**, with Undo.
 - The OnePagerr section on the homepage, above the footer.

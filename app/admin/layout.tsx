@@ -3,6 +3,10 @@ import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { SignOut } from "@/components/flow/ui";
 import { Logo } from "@/components/site/Logo";
+import { DirectoryButton } from "@/components/site/DirectoryButton";
+import { ModeSwitch } from "@/components/site/ModeSwitch";
+import { UserAvatar } from "@/components/site/UserAvatar";
+import { fullName, storageUrl } from "@/lib/directory-shared";
 import { requireAdmin } from "@/lib/auth";
 import { shortDate } from "@/lib/review";
 import { createClient } from "@/lib/supabase/server";
@@ -29,26 +33,34 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen bg-light">
       <header className="bg-footer">
-        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-5 py-3 md:px-6">
+        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3 px-4 py-3 md:gap-4 md:px-6">
           <Link href="/admin" aria-label="Admin home" className="flex items-center gap-2.5 no-underline">
             <Logo size="sm" tone="white" />
-            <span className="rounded-md bg-sky px-2 py-[3px] text-xs font-bold text-footer">Admin</span>
+            <span className="hidden rounded-md bg-sky px-2 py-[3px] text-xs font-bold text-footer sm:inline">Admin</span>
           </Link>
-          <div className="flex flex-wrap items-center gap-x-[18px] gap-y-1 text-sm text-chip">
-            <Link href="/" className="font-semibold text-chip hover:text-white">
-              View site
-            </Link>
+          <div className="flex items-center gap-2.5 text-sm text-chip md:gap-3">
             {me.status !== "archived" && (
-              <Link href="/portal" className="font-semibold text-chip hover:text-white">
-                My portal
-              </Link>
+              <span className="hidden sm:block">
+                <ModeSwitch current="admin" tone="dark" />
+              </span>
             )}
-            <span>
-              {me.first_name} {me.last_name} ·{" "}
-              <strong className="text-white">{me.role === "super_admin" ? "Super admin" : "Admin"}</strong>
+            <DirectoryButton tone="dark" />
+            <SignOut className="hidden text-chip hover:text-white md:inline" />
+            <span className="flex items-center gap-2.5" title={`${fullName(me)} · ${me.role === "super_admin" ? "Super admin" : "Admin"}`}>
+              <UserAvatar name={fullName(me)} photo={storageUrl("headshots", me.headshot_path)} tone="dark" />
+              <span className="hidden flex-col leading-tight lg:flex">
+                <span className="font-semibold text-white">{me.first_name}</span>
+                <span className="text-xs">{me.role === "super_admin" ? "Super admin" : "Admin"}</span>
+              </span>
             </span>
-            <SignOut className="text-chip hover:text-white" />
           </div>
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-2 sm:hidden">
+          {me.status !== "archived" ? <ModeSwitch current="admin" tone="dark" /> : <span />}
+          <SignOut className="text-sm text-chip hover:text-white" />
+        </div>
+        <div className="hidden items-center justify-end border-t border-white/10 px-6 py-1.5 sm:flex md:hidden">
+          <SignOut className="text-sm text-chip hover:text-white" />
         </div>
       </header>
       <div className="mx-auto flex max-w-[1360px] flex-col gap-6 px-5 pt-6 pb-14 md:flex-row md:items-start md:gap-7 md:px-6 md:pt-7">

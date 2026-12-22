@@ -7,10 +7,10 @@ import { createPortal } from "react-dom";
 import { Logo } from "./Logo";
 import { JOIN_HREF, LOGIN_HREF, NAV_LINKS } from "./nav";
 
-type Props = { meetingLine: string; venue: string; address: string };
+type Props = { meetingLine: string; venue: string; address: string; dashboard?: string | null };
 
 // Phone menu: opens full screen (Phone layouts canvas, "Menu (open)").
-export function MobileMenu({ meetingLine, venue, address }: Props) {
+export function MobileMenu({ meetingLine, venue, address, dashboard = null }: Props) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -34,7 +34,10 @@ export function MobileMenu({ meetingLine, venue, address }: Props) {
     };
   }, [open]);
 
-  const links = [...NAV_LINKS.map((l) => ({ href: l.href, label: l.label })), { href: LOGIN_HREF, label: "Member Login" }];
+  const links = [
+    ...NAV_LINKS.map((l) => ({ href: l.href, label: l.label })),
+    dashboard ? { href: dashboard, label: "My dashboard" } : { href: LOGIN_HREF, label: "Member Login" },
+  ];
   // Directory first on phones, as in the design.
   links.sort((a, b) => (a.href === "/members" ? -1 : b.href === "/members" ? 1 : 0));
 
@@ -94,7 +97,7 @@ export function MobileMenu({ meetingLine, venue, address }: Props) {
             ))}
           </nav>
 
-          <div className="flex flex-col gap-3 px-6 py-7">
+          <div className={`flex flex-col gap-3 px-6 py-7 ${dashboard ? "hidden" : ""}`}>
             <Link
               href={JOIN_HREF}
               className="flex h-[52px] items-center justify-center rounded-xl bg-white text-[17px] font-bold text-navy no-underline"

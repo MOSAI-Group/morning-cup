@@ -64,7 +64,7 @@ export async function sendInquiry(_prev: InquiryState, form: FormData): Promise<
         email: fields.email,
         phone: fields.phone || null,
         message: fields.message,
-        inboxUrl: `${origin}/portal/messages?inquiry=${data.inquiry_id}`,
+        inboxUrl: `${origin}/portal/messages/visitor/${data.inquiry_id}`,
       }),
       { replyTo: { email: fields.email, name: fields.name } },
     );

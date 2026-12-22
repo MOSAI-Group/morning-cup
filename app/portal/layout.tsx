@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PortalSideNav, PortalTabBar } from "@/components/portal/PortalNav";
 import { SignOut } from "@/components/flow/ui";
-import { ExternalLink } from "@/components/site/icons";
 import { Logo } from "@/components/site/Logo";
+import { DirectoryButton } from "@/components/site/DirectoryButton";
+import { ModeSwitch } from "@/components/site/ModeSwitch";
+import { UserAvatar } from "@/components/site/UserAvatar";
 import { isAdmin } from "@/lib/auth";
-import { initials, profileHref } from "@/lib/directory-shared";
+import { fullName, storageUrl } from "@/lib/directory-shared";
 import { requireMember } from "@/lib/portal";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,7 +28,6 @@ export default async function PortalLayout({
 }) {
   const viewer = await requireMember("/portal");
   const m = viewer.member;
-  const live = m.status === "active";
   const supabase = await createClient();
   const { data: counts } = await supabase.rpc("unread_counts").single();
   const unread = Number(counts?.messages ?? 0) + Number(counts?.inquiries ?? 0);
@@ -51,34 +52,24 @@ export default async function PortalLayout({
               Members
             </span>
           </Link>
-          <div className="flex items-center gap-4 text-sm">
+          <div className="flex items-center gap-2.5 text-sm md:gap-3">
             {isAdmin(viewer) && (
-              <Link href="/admin" className="font-semibold">
-                Admin
-              </Link>
-            )}
-            {live && (
-              <Link
-                href={profileHref(m)}
-                target="_blank"
-                className="hidden items-center gap-1.5 font-semibold sm:inline-flex"
-              >
-                View public profile <ExternalLink size={15} />
-              </Link>
-            )}
-            <span className="flex items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className="grid size-9 place-items-center rounded-full bg-[#e7edf8] text-xs font-bold text-navy"
-              >
-                {initials(m)}
+              <span className="hidden sm:block">
+                <ModeSwitch current="profile" tone="light" />
               </span>
-              <span className="hidden font-semibold text-ink sm:inline">
-                {m.first_name}
-              </span>
-            </span>
+            )}
+            <DirectoryButton tone="light" />
+            <Link href="/portal/account" aria-label={`Your account, ${fullName(m)}`} className="flex items-center gap-2.5 no-underline">
+              <UserAvatar name={fullName(m)} photo={storageUrl("headshots", m.headshot_path)} />
+              <span className="hidden font-semibold text-ink lg:inline">{m.first_name}</span>
+            </Link>
           </div>
         </div>
+        {isAdmin(viewer) && (
+          <div className="flex justify-center border-t border-line px-4 py-2 sm:hidden">
+            <ModeSwitch current="profile" tone="light" />
+          </div>
+        )}
       </header>
       <div className="mx-auto flex max-w-[1280px] gap-8 px-4 pt-6 pb-14 md:px-6 md:pt-8">
         <PortalSideNav unread={unread}>
