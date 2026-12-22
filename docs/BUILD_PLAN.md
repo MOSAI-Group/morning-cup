@@ -208,7 +208,7 @@ All 81 members move over as active listings with their current profile addresses
 4. **Images.** Headshots and logos are downloaded from Framer, resized to 800 px and uploaded to Supabase Storage.
 5. **Rehearse.** Import into a separate staging Supabase project and click through the preview deploy. Drew spot-checks 10 profiles against the current site.
 6. **Set roles.** Drew becomes super admin and the three admins become admins. Everyone starts the quarterly review at “First review”.
-7. **Cut over.** Stop editing the Framer CMS the evening before, re-export, import into production, then point morningcupnetworking.com at Cloudflare. info.morningcupnetworking.com redirects to `/join`, and old Framer paths that changed get permanent redirects.
+7. **Cut over.** Stop editing the Framer CMS the evening before, re-export, import into production, then point morningcupnetworking.com at Cloudflare. The old Framer site and the Replit intake app (info.morningcupnetworking.com) are retired, with no redirects: profile addresses keep their Framer slugs, so links to /members/… on the main domain still work.
 8. **Verify.** A script requests every saved profile address and fails on anything that isn’t a 200 or a redirect to one. Submit the sitemap to Google Search Console.
 9. **Tell members.** A one-time email (sent as a Brevo campaign, not part of the app) plus a mention at the Tuesday meeting: “Sign in with your email to update your listing and send referrals.”
 

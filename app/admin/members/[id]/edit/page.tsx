@@ -7,10 +7,10 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Edit listing" };
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ proposed?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ proposed?: string; saved?: string }> };
 
 export default async function AdminEditMember({ params, searchParams }: Props) {
-  const [{ id }, { proposed }] = await Promise.all([params, searchParams]);
+  const [{ id }, { proposed, saved }] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
   const { count } = await supabase
     .from("listing_changes")
@@ -23,6 +23,7 @@ export default async function AdminEditMember({ params, searchParams }: Props) {
       back={{ href: "/admin/members", label: "Back to members" }}
       notice={
         <>
+          {saved && <FormMessage tone="success">Saved. The change is live.</FormMessage>}
           {proposed && (
             <FormMessage tone="success">
               Saved for approval. The other admins have been emailed; it goes live once one of them approves it.

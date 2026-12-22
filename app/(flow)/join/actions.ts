@@ -74,13 +74,16 @@ async function target(form: FormData): Promise<Target | ListingFormState> {
       .select("*")
       .eq("member_id", id)
       .order("position");
-    const propose = LIVE.includes(member.status) && member.id !== viewer.member?.id;
+    // The super admin's edits go live at once; other admins' edits to someone
+    // else's live listing wait for a second admin.
+    const live = LIVE.includes(member.status);
+    const propose = live && member.id !== viewer.member?.id && viewer.member?.role !== "super_admin";
     return {
       supabase,
       member,
       businesses: businesses ?? [],
       adminEditId: id,
-      live: propose,
+      live,
       propose,
     };
   }
@@ -132,6 +135,7 @@ const sameColor = (a: string | null, b: string | null) =>
 
 const afterSave = (t: Target, form: FormData, next: string) => {
   if (t.propose) return `/admin/members/${t.adminEditId}/edit?proposed=1`;
+  if (t.adminEditId && t.live) return `/admin/members/${t.adminEditId}/edit?saved=1`;
   if (t.adminEditId) return `/admin/approvals/${t.adminEditId}/edit?saved=1`;
   if (t.live)
     return `/portal/listing?tab=${next === "/join/business" ? "about" : "business"}&saved=1`;

@@ -249,10 +249,13 @@ $$;
 -- Admins can no longer change a live listing that isn't theirs directly:
 -- they propose the change, and another admin approves it. Listings still
 -- going through Approvals (draft, sent back, pending) stay directly editable.
+-- The super admin's edits go live straight away (and are still logged in
+-- listing_edits, with Undo).
 drop policy "Members edit their own listing; admins edit any" on public.members;
 create policy "Members edit their own listing; admins edit ones not yet live" on public.members
   for update to authenticated
   using (user_id = (select auth.uid())
+         or (select private.is_super_admin())
          or ((select private.is_admin()) and status not in ('active', 'paused')))
   with check (user_id = (select auth.uid()) or (select private.is_admin()));
 
@@ -263,17 +266,21 @@ drop policy "Remove a business from your own listing" on public.businesses;
 create policy "Add a business to your own listing" on public.businesses
   for insert to authenticated
   with check (private.owns_member(member_id)
+              or (select private.is_super_admin())
               or ((select private.is_admin()) and not private.member_is_live(member_id)));
 create policy "Edit businesses on your own listing" on public.businesses
   for update to authenticated
   using (private.owns_member(member_id)
-         or ((select private.is_admin()) and not private.member_is_live(member_id)))
+         or (select private.is_super_admin())
+              or ((select private.is_admin()) and not private.member_is_live(member_id)))
   with check (private.owns_member(member_id)
+              or (select private.is_super_admin())
               or ((select private.is_admin()) and not private.member_is_live(member_id)));
 create policy "Remove a business from your own listing" on public.businesses
   for delete to authenticated
   using (private.owns_member(member_id)
-         or ((select private.is_admin()) and not private.member_is_live(member_id)));
+         or (select private.is_super_admin())
+              or ((select private.is_admin()) and not private.member_is_live(member_id)));
 
 create type public.change_status as enum ('pending', 'approved', 'rejected', 'withdrawn');
 

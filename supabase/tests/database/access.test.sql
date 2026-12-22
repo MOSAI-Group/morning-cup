@@ -525,6 +525,20 @@ select is((select (public.reject_listing_change((select id from public.listing_c
 select tests.reset();
 select isnt((select title from public.members where slug = 'morgan-member'), 'Nope', 'Rejected change: never goes live');
 
+-- The super admin (Avery, after the transfer above) edits live listings directly.
+-- (An earlier profile deletion turned edit logging off for this transaction.)
+select set_config('app.skip_edit_log', '', true);
+select tests.act_as('avery.admin@example.com');
+update public.members set title = 'Pastry Chef' where slug = 'morgan-member';
+update public.businesses set name = 'Morgan Catering Co' where member_id = tests.member_id('morgan-member') and name = 'Morgan Catering';
+select tests.reset();
+select is((select title from public.members where slug = 'morgan-member'), 'Pastry Chef',
+  'Super admin: edits a live listing directly');
+select is((select count(*)::int from public.businesses where name = 'Morgan Catering Co'), 1,
+  'Super admin: edits a live business directly');
+select ok(exists (select 1 from public.listing_edits where field = 'title' and after = '"Pastry Chef"'::jsonb),
+  'Super admin: the direct edit is logged for Undo');
+
 ------------------------------------------------------------------------------
 -- Storage
 ------------------------------------------------------------------------------

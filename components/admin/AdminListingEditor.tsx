@@ -5,6 +5,7 @@ import { ProfileForm } from "@/components/flow/ProfileForm";
 import { getIndustries } from "@/lib/directory";
 import { storageUrl } from "@/lib/directory-shared";
 import { businessFormValues } from "@/lib/listing-view";
+import { getViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 // The member's own two forms, used by an admin. On a listing in Approvals
@@ -19,6 +20,8 @@ export async function AdminListingEditor({
   back: { href: string; label: string };
   notice: React.ReactNode;
 }) {
+  const viewer = await getViewer();
+  const superAdmin = viewer?.member?.role === "super_admin";
   const supabase = await createClient();
   const { data: m } = await supabase.from("members").select("*").eq("id", id).maybeSingle();
   if (!m) notFound();
@@ -38,7 +41,9 @@ export async function AdminListingEditor({
           Edit {m.first_name} {m.last_name}’s listing
         </h1>
         <span className="text-[15px] text-body">
-          {["active", "paused"].includes(m.status)
+          {["active", "paused"].includes(m.status) && superAdmin
+            ? "As the super admin, your changes go live as soon as you save. Each one is logged under Super admin, with Undo."
+            : ["active", "paused"].includes(m.status)
             ? "Your changes won’t go live until another admin approves them. Save each form separately."
             : "Changes save straight to their listing. When you’re done, go back to approve it or send it back."}
         </span>

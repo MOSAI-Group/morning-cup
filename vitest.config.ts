@@ -6,5 +6,5 @@ import { defineConfig } from "vitest/config";
 // pgTAP instead (npm run db:test).
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
-  test: { include: ["lib/**/*.test.ts", "components/**/*.test.ts"] },
+  test: { include: ["lib/**/*.test.ts", "components/**/*.test.ts", "scripts/**/*.test.ts"] },
 });

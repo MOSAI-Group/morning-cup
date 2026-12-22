@@ -634,6 +634,11 @@ isOneToOne: false
 "remove_former_member_name":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
+"remove_sample_members":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "kept_super_admin": boolean,"removed": number
+            }[]
+                           },
 "restore_listing":
 { Args: { "p_member_id": string }; Returns: undefined
                            },

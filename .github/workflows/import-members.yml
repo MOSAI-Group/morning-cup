@@ -1,0 +1,50 @@
+name: Import members
+
+# Copies the members from Framer's Members.csv into Supabase (Phase 6).
+# Upload Members.csv to the private "imports" bucket in Supabase first, then
+# run this from Actions › Import members › Run workflow. See docs/SETUP.md.
+#
+# This repository is public, and so are these logs: the script prints counts
+# only. Names, emails and problems go to report.csv in the same bucket.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "What to do"
+        type: choice
+        default: check
+        options:
+          - check
+          - import
+          - remove-samples
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-members
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: https://fsnnhphjvlxvspgeijpy.supabase.co
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      MODE: ${{ inputs.mode }}
+    steps:
+      - name: Check the secret
+        run: |
+          if [ -z "$SUPABASE_SECRET_KEY" ]; then
+            echo "::error::Add SUPABASE_SECRET_KEY as a repository secret (docs/SETUP.md, Phase 6)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run (${{ inputs.mode }})
+        run: npx tsx scripts/migrate/import-members.ts
