@@ -177,7 +177,7 @@ export default function PrivacyPage() {
                   ],
                   [
                     "A referral, including the referred person’s details",
-                    "The member who sent it, the member who received it, and admins, who use referral records to run the group and check unusual amounts.",
+                    "The member who sent it and the member who received it. Morning Cup keeps the record for legal and compliance purposes and to check unusual amounts. Other admins see only totals and how many referrals each member sent.",
                   ],
                   [
                     "Member-to-member messages",

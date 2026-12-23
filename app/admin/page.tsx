@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { QuestionOfTheDay } from "@/components/admin/QuestionOfTheDay";
-import { getViewer } from "@/lib/auth";
+import { getViewer, isSuperAdmin } from "@/lib/auth";
 import { startTime } from "@/lib/format";
 import { qotdState } from "@/lib/qotd";
 import { shortDate } from "@/lib/review";
@@ -23,11 +23,14 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
     supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.rpc("homepage_stats").single(),
     supabase.from("site_settings").select("review_due_date, meeting_day, meeting_start, timezone").single(),
-    supabase
-      .from("referrals")
-      .select("id, amount_cents, receiver:members!referrals_to_member_id_fkey(first_name, last_name)")
-      .eq("amount_flagged", true)
-      .order("created_at", { ascending: false }),
+    // Checking unusual amounts is the super admin's (it means reading the referral).
+    isSuperAdmin(viewer)
+      ? supabase
+          .from("referrals")
+          .select("id, amount_cents, receiver:members!referrals_to_member_id_fkey(first_name, last_name)")
+          .eq("amount_flagged", true)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] as { id: string; amount_cents: number | null; receiver: { first_name: string; last_name: string } | null }[] }),
     supabase.from("question_of_the_day").select("question, credit_member_id, sent_at, sent_for").single(),
     supabase
       .from("members")

@@ -265,8 +265,18 @@ select tests.act_as('avery.admin@example.com');
 
 select is((select count(*) from public.members), 11::bigint,
   'Admin: sees every listing');
-select is((select count(*) from public.referrals), 6::bigint,
-  'Admin: sees every referral');
+select is((select count(*) from public.referrals
+            where tests.member_id('avery-admin') not in (from_member_id, to_member_id)), 0::bigint,
+  'Admin: cannot read referral details (who, what, contact) of other members');
+select is((select count(*) from public.referral_events e join public.referrals r on r.id = e.referral_id
+            where tests.member_id('avery-admin') not in (r.from_member_id, r.to_member_id)), 0::bigint,
+  'Admin: cannot read other members'' referral history');
+select is((select (public.admin_referral_summary()->>'sent')::int), 6,
+  'Admin: sees the number of referrals sent this year');
+select is((select jsonb_array_length(public.admin_referral_summary()->'referrers')), 5,
+  'Admin: sees each referrer''s name and count');
+select ok((select not (public.admin_referral_summary()::text ilike '%Kim Doe%')),
+  'Admin: the numbers don''t include who the referral was for');
 select lives_ok($$ select public.approve_listing(tests.member_id('sam-pending')) $$,
   'Admin: approves a listing');
 select is((select status::text from public.members where slug = 'sam-pending'), 'active',
@@ -283,12 +293,9 @@ select is((select admin_note from public.members where slug = 'quinn-draft'), 'P
 select lives_ok($$ update public.members set city = 'Chattanooga' where slug = 'riley-park' $$,
   'Admin: edits someone''s listing');
 
-select lives_ok($$ select public.confirm_amount((select id from public.referrals where contact_name = 'Kim Doe'), 500000) $$,
-  'Admin: confirms and corrects a flagged amount');
-select results_eq(
-  $$ select amount_cents, amount_flagged from public.referrals where contact_name = 'Kim Doe' $$,
-  $$ values (500000::bigint, false) $$,
-  'Admin: corrected amount is trusted');
+select throws_ok($$ select public.confirm_amount(
+    (select r.id from public.referrals r join public.members m on m.id = r.to_member_id where m.slug = 'jordan-lee' and r.amount_flagged limit 1), 500000) $$,
+  '42501', null, 'Admin: cannot confirm amounts (that''s the super admin''s)');
 
 select lives_ok($$ update public.site_settings set venue = 'New Venue', no_meeting_dates = array['2026-12-29'::date] $$,
   'Admin: edits meeting details');
@@ -329,6 +336,15 @@ select lives_ok($$ select public.restore_listing(tests.member_id('jordan-lee')) 
 ------------------------------------------------------------------------------
 
 select tests.act_as('drew@example.com');
+
+select is((select count(*) from public.referrals), 6::bigint,
+  'Super admin: sees every referral in full');
+select lives_ok($$ select public.confirm_amount((select id from public.referrals where contact_name = 'Kim Doe'), 500000) $$,
+  'Super admin: confirms and corrects a flagged amount');
+select results_eq(
+  $$ select amount_cents, amount_flagged from public.referrals where contact_name = 'Kim Doe' $$,
+  $$ values (500000::bigint, false) $$,
+  'Super admin: corrected amount is trusted');
 
 select isnt_empty($$ select * from public.listing_edits where field = 'title' $$,
   'Super admin: sees the edit log');

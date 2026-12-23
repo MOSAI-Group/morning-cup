@@ -23,15 +23,8 @@ export default async function FormerMembersPage({ searchParams }: Props) {
     .not("deleted_at", "is", null)
     .order("deleted_at", { ascending: false });
   const former = rows ?? [];
-  const ids = former.map((m) => m.id);
-  const { data: refs } = ids.length
-    ? await supabase
-        .from("referrals")
-        .select("from_member_id, to_member_id")
-        .or(`from_member_id.in.(${ids.join(",")}),to_member_id.in.(${ids.join(",")})`)
-    : { data: [] };
-  const referralCount = (id: string) =>
-    (refs ?? []).filter((r) => r.from_member_id === id || r.to_member_id === id).length;
+  const { data: counts } = former.length ? await supabase.rpc("former_member_referral_counts") : { data: [] };
+  const referralCount = (id: string) => Number((counts ?? []).find((c) => c.member_id === id)?.referrals ?? 0);
 
   return (
     <>
