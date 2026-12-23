@@ -484,3 +484,30 @@ export function changeWaitingEmail(
     reason: "You get this because you’re a Morning Cup admin.",
   });
 }
+
+// To admins when another admin asks for input on a waiting application, or
+// replies. Tagged admins get "tagged you"; with nobody tagged, all of them do.
+export function applicationNoteEmail(
+  ctx: EmailContext,
+  n: { authorName: string; applicantName: string; body: string; tagged: boolean; reply: boolean; url: string },
+): Email {
+  const what = n.tagged
+    ? `${n.authorName} tagged you on ${n.applicantName}’s application`
+    : n.reply
+      ? `${n.authorName} replied about ${n.applicantName}’s application`
+      : `${n.authorName} wants input on ${n.applicantName}’s application`;
+  return build("application_note", ctx, {
+    subject: what,
+    preview: n.body.length > 120 ? `${n.body.slice(0, 117)}…` : n.body,
+    body:
+      block.heading(n.tagged ? "You were tagged" : "Admins are discussing an application") +
+      block.paragraph(
+        `<strong>${escapeHtml(n.authorName)}</strong> wrote about <strong>${escapeHtml(n.applicantName)}</strong>’s application:`,
+      ) +
+      block.note(multiline(n.body)) +
+      block.button("Read and reply", n.url) +
+      block.paragraph("The application stays waiting until an admin approves, sends it back or declines it.", { small: true }),
+    reason: "You get this because you’re a Morning Cup admin.",
+    preferences: false,
+  });
+}

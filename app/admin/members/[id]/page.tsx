@@ -1,3 +1,6 @@
+import { alreadyDoneMessage } from "@/lib/already-done";
+import { Discussion } from "@/components/admin/Discussion";
+import { applicationNotes } from "@/lib/application-notes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,7 +15,7 @@ import { reinstateMember, removeMember } from "../actions";
 export const metadata: Metadata = { title: "Member history" };
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; by?: string; what?: string; at?: string }> };
 
 const STATUS: Record<string, string> = {
   active: "Live",
@@ -29,7 +32,6 @@ const ERRORS: Record<string, string> = {
   reason: "Write the reason first. It’s kept in their history.",
   long: "Keep the reason under 2,000 characters.",
   not_allowed: "You can’t remove this person. Admins can’t remove themselves or other admins.",
-  handled: "Someone else already did that, so nothing changed.",
   failed: "That didn’t work. Please try again.",
 };
 
@@ -46,7 +48,7 @@ export default async function MemberHistoryPage({ params, searchParams }: Props)
     .eq("id", id)
     .maybeSingle();
   if (!m) notFound();
-  const history = await memberHistory(supabase, id);
+  const [history, notes] = await Promise.all([memberHistory(supabase, id), applicationNotes(supabase, id, viewer.member!.id)]);
   const me = viewer.member!;
   const name = `${m.first_name} ${m.last_name}`;
   const canRemove =
@@ -84,7 +86,8 @@ export default async function MemberHistoryPage({ params, searchParams }: Props)
         <FormMessage tone="success">{name} was removed. Their listing is out of the directory and the reason is recorded below.</FormMessage>
       )}
       {sp.done === "reinstated" && <FormMessage tone="success">{name} was reinstated. The reason is recorded below.</FormMessage>}
-      {sp.error && <FormMessage>{ERRORS[sp.error] ?? ERRORS.failed}</FormMessage>}
+      {sp.error === "handled" && <FormMessage tone="note">{alreadyDoneMessage(sp, false)}</FormMessage>}
+      {sp.error && sp.error !== "handled" && <FormMessage>{ERRORS[sp.error] ?? ERRORS.failed}</FormMessage>}
 
       <section aria-labelledby="history-h" className={panel}>
         <h2 id="history-h" className="m-0 text-[20px] font-extrabold">
@@ -96,6 +99,24 @@ export default async function MemberHistoryPage({ params, searchParams }: Props)
         </p>
         <HistoryList events={history} />
       </section>
+
+      {(notes.length > 0 || m.status === "pending") && (
+        <section aria-labelledby="discussion-h" className={panel}>
+          <h2 id="discussion-h" className="m-0 text-[20px] font-extrabold">
+            Admin discussion
+          </h2>
+          <p className="m-0 text-sm text-[#5e6676]">
+            What admins said to each other about their application. Only admins see this.
+            {m.status === "pending" && (
+              <>
+                {" "}
+                To add to it, open them in <Link href={`/admin/approvals?id=${m.id}#discussion`}>Approvals</Link>.
+              </>
+            )}
+          </p>
+          <Discussion notes={notes} meId={viewer.member!.id} />
+        </section>
+      )}
 
       {canRemove && (
         <section aria-labelledby="remove-h" className={panel}>
@@ -116,6 +137,7 @@ export default async function MemberHistoryPage({ params, searchParams }: Props)
             <div>
               <ConfirmSubmit
                 question={`Remove ${name} from Morning Cup? This is recorded with your name.`}
+                busyLabel="Removing…"
                 className={`${smallButton} text-[#8a2a1f]`}
               >
                 Remove {m.first_name}
@@ -140,7 +162,7 @@ export default async function MemberHistoryPage({ params, searchParams }: Props)
               <textarea name="reason" rows={3} maxLength={2000} required className={textareaClass} />
             </label>
             <div>
-              <ConfirmSubmit question={`Reinstate ${name}?`} className={smallButton}>
+              <ConfirmSubmit question={`Reinstate ${name}?`} busyLabel="Reinstating…" className={smallButton}>
                 Reinstate {m.first_name}
               </ConfirmSubmit>
             </div>

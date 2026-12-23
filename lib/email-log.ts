@@ -6,6 +6,7 @@ export const EMAIL_KINDS: Record<string, string> = {
   declined: "Listing declined",
   admin_new_listing: "New listing waiting (to admins)",
   change_waiting: "Edit waiting (to admins)",
+  application_note: "Application discussion (to admins)",
   contact_notice: "Contact page message",
   referral_new: "New referral",
   referral_update: "Referral update",
