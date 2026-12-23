@@ -38,7 +38,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 });
 
 export function isAdmin(v: Viewer | null): boolean {
-  return !!v?.member && (v.member.role === "admin" || v.member.role === "super_admin") && v.member.status !== "archived";
+  return !!v?.member && (v.member.role === "admin" || v.member.role === "super_admin") && !["archived", "declined", "removed"].includes(v.member.status);
 }
 
 // Pages that need a sign-in send visitors to /login and back again after.

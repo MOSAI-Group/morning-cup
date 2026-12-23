@@ -159,19 +159,39 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"email_log": {
+                },"email_contents": {
                   Row: {
-                    "brevo_message_id": string | null,"created_at": string,"id": number,"status": string,"template": string,"to_email": string
+                    "created_at": string,"html": string,"id": string,"subject": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "brevo_message_id"?: string | null,"created_at"?: string,"id"?: never,"status": string,"template": string,"to_email": string
+                    "created_at"?: string,"html": string,"id"?: string,"subject": string
                   }
                   Update: {
-                    "brevo_message_id"?: string | null,"created_at"?: string,"id"?: never,"status"?: string,"template"?: string,"to_email"?: string
+                    "created_at"?: string,"html"?: string,"id"?: string,"subject"?: string
                   }
                   Relationships: [
                     
+                  ]
+                },"email_log": {
+                  Row: {
+                    "brevo_message_id": string | null,"content_id": string | null,"created_at": string,"id": number,"status": string,"template": string,"to_email": string,"to_name": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brevo_message_id"?: string | null,"content_id"?: string | null,"created_at"?: string,"id"?: never,"status": string,"template": string,"to_email": string,"to_name"?: string | null
+                  }
+                  Update: {
+                    "brevo_message_id"?: string | null,"content_id"?: string | null,"created_at"?: string,"id"?: never,"status"?: string,"template"?: string,"to_email"?: string,"to_name"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_log_content_id_fkey"
+      columns: ["content_id"]
+isOneToOne: false
+      referencedRelation: "email_contents"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"email_prefs": {
                   Row: {
@@ -366,6 +386,44 @@ isOneToOne: false
     },{
       foreignKeyName: "listing_edits_undone_by_fkey"
       columns: ["undone_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"member_events": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"created_at": string,"id": number,"member_id": string,"note": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"created_at"?: string,"id"?: never,"member_id": string,"note"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"created_at"?: string,"id"?: never,"member_id"?: string,"note"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_events_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_events_member_id_fkey"
+      columns: ["member_id"]
 isOneToOne: false
       referencedRelation: "public_directory"
       referencedColumns: ["id"]
@@ -665,7 +723,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "approve_listing":
+            "admin_edit_history":
+{ Args: { "p_limit"?: number,"p_offset"?: number }; Returns: {
+              "decided_at": string,"decided_by": string,"edited_at": string,"edited_by": string,"fields": number,"member_id": string,"member_name": string,"member_slug": string,"note": string,"outcome": string,"total": number
+            }[]
+                           },
+"approve_listing":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
 "approve_listing_change":
@@ -676,6 +739,9 @@ isOneToOne: false
                            },
 "confirm_amount":
 { Args: { "p_amount_cents"?: number,"p_referral_id": string }; Returns: undefined
+                           },
+"decline_listing":
+{ Args: { "p_member_id": string,"p_note"?: string }; Returns: undefined
                            },
 "delete_own_profile":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -710,6 +776,9 @@ isOneToOne: false
 "record_activity":
 { Args: { "p_device"?: string,"p_signed_in"?: boolean }; Returns: undefined
                            },
+"reinstate_member":
+{ Args: { "p_member_id": string,"p_note": string }; Returns: undefined
+                           },
 "reject_listing_change":
 { Args: { "p_id": string,"p_note"?: string }; Returns: {
               "before": NonNullable<Json>,
@@ -732,6 +801,9 @@ isOneToOne: false
       } },
 "remove_former_member_name":
 { Args: { "p_member_id": string }; Returns: undefined
+                           },
+"remove_member":
+{ Args: { "p_member_id": string,"p_reason": string }; Returns: undefined
                            },
 "remove_sample_members":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -785,6 +857,16 @@ isOneToOne: false
               "id": string,"last_at": string,"last_body": string,"member_a_name": string,"member_a_slug": string,"member_b_name": string,"member_b_slug": string,"message_count": number,"total": number
             }[]
                            },
+"super_email":
+{ Args: { "p_id": number }; Returns: {
+              "created_at": string,"html": string,"id": number,"status": string,"subject": string,"template": string,"to_email": string,"to_name": string
+            }[]
+                           },
+"super_email_log":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_q"?: string }; Returns: {
+              "created_at": string,"has_copy": boolean,"id": number,"status": string,"subject": string,"template": string,"to_email": string,"to_name": string,"total": number
+            }[]
+                           },
 "super_inquiries":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_q"?: string }; Returns: {
               "created_at": string,"deleted_at": string,"email": string,"id": string,"member_name": string,"member_slug": string,"message": string,"name": string,"phone": string,"read_at": string,"total": number
@@ -811,7 +893,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "change_status": "pending"|"approved"|"rejected"|"withdrawn","listing_layout": "tabs"|"stacked"|"combined","member_role": "member"|"admin"|"super_admin","member_status": "draft"|"pending"|"active"|"sent_back"|"paused"|"archived","referral_status": "new"|"contacted"|"meeting"|"won"|"not_a_fit"
+            "change_status": "pending"|"approved"|"rejected"|"withdrawn","listing_layout": "tabs"|"stacked"|"combined","member_role": "member"|"admin"|"super_admin","member_status": "draft"|"pending"|"active"|"sent_back"|"paused"|"archived"|"declined"|"removed","referral_status": "new"|"contacted"|"meeting"|"won"|"not_a_fit"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -927,7 +1009,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "change_status": ["pending", "approved", "rejected", "withdrawn"],"listing_layout": ["tabs", "stacked", "combined"],"member_role": ["member", "admin", "super_admin"],"member_status": ["draft", "pending", "active", "sent_back", "paused", "archived"],"referral_status": ["new", "contacted", "meeting", "won", "not_a_fit"]
+            "change_status": ["pending", "approved", "rejected", "withdrawn"],"listing_layout": ["tabs", "stacked", "combined"],"member_role": ["member", "admin", "super_admin"],"member_status": ["draft", "pending", "active", "sent_back", "paused", "archived", "declined", "removed"],"referral_status": ["new", "contacted", "meeting", "won", "not_a_fit"]
           }
         }
 } as const

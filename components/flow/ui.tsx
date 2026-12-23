@@ -1,8 +1,5 @@
 // Form building blocks for the join flow and admin screens (Join Flow canvas).
 
-import Link from "next/link";
-import { Logo } from "@/components/site/Logo";
-
 export const inputClass =
   "h-[50px] w-full min-w-0 rounded-[10px] border-[1.5px] border-[#d5ddec] bg-[#fafbfd] px-3.5 font-sans text-base font-normal text-ink placeholder:text-[#8a93a5] focus:border-blue focus:outline-none aria-[invalid=true]:border-[#c4320a] disabled:bg-[#f2f4f7] disabled:text-[#5e6676]";
 
@@ -93,29 +90,6 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
     <span className="text-xs font-bold tracking-[1.2px] text-[#5e6676] uppercase">
       {children}
     </span>
-  );
-}
-
-// Header for the join flow: logo, optional steps, and a link on the right.
-export function FlowHeader({
-  center,
-  right,
-}: {
-  center?: React.ReactNode;
-  right?: React.ReactNode;
-}) {
-  return (
-    <header className="border-b border-line bg-white">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-4 md:px-6">
-        <Link href="/" aria-label="Morning Cup home" className="no-underline">
-          <Logo size="sm" />
-        </Link>
-        {center && (
-          <div className="order-3 w-full md:order-none md:w-auto">{center}</div>
-        )}
-        {right && <div className="text-sm font-semibold">{right}</div>}
-      </div>
-    </header>
   );
 }
 

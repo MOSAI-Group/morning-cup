@@ -5,9 +5,11 @@ export function ConfirmSubmit({
   question,
   className,
   disabled,
+  formAction,
   children,
 }: {
   question: string;
+  formAction?: (form: FormData) => void | Promise<void>;
   className?: string;
   disabled?: boolean;
   children: React.ReactNode;
@@ -17,6 +19,7 @@ export function ConfirmSubmit({
       type="submit"
       className={className}
       disabled={disabled}
+      formAction={formAction}
       onClick={(e) => {
         if (!window.confirm(question)) e.preventDefault();
       }}

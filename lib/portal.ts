@@ -15,7 +15,7 @@ export type PortalViewer = Viewer & { member: NonNullable<Viewer["member"]> };
 export async function requireMember(next: string): Promise<PortalViewer> {
   const viewer = await requireViewer(next);
   const m = viewer.member;
-  if (!m || ["draft", "sent_back", "pending"].includes(m.status))
+  if (!m || ["draft", "sent_back", "pending", "declined", "removed"].includes(m.status))
     redirect(destinationFor(viewer));
   return viewer as PortalViewer;
 }

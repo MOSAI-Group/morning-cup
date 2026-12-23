@@ -78,6 +78,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               ? [
                   { href: "/admin/activity", label: "All activity", badge: "Only you" },
                   { href: "/admin/sign-ins", label: "Sign-in log", badge: "Only you" },
+                  { href: "/admin/emails", label: "Emails sent", badge: "Only you" },
                   { href: "/admin/super", label: "Super admin", badge: "Only you" },
                 ]
               : []),

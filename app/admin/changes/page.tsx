@@ -12,7 +12,18 @@ import { approveChange, rejectChange } from "./actions";
 export const metadata: Metadata = { title: "Edits to approve" };
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ done?: string; error?: string }> };
+type Props = { searchParams: Promise<{ done?: string; error?: string; page?: string }> };
+
+const HISTORY_PAGE = 30;
+const stamp = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/New_York",
+  });
 
 const DONE: Record<string, string> = {
   approved: "Approved. The change is live now.",
@@ -33,11 +44,14 @@ export default async function ChangesPage({ searchParams }: Props) {
     member:members!listing_changes_member_id_fkey(first_name, last_name, slug),
     proposer:members!listing_changes_proposed_by_fkey(first_name, last_name),
     decider:members!listing_changes_decided_by_fkey(first_name, last_name)`;
-  const [{ data: pending }, { data: recent }, { data: industries }] = await Promise.all([
+  const page = Math.max(1, Math.floor(Number(params.page) || 1));
+  const [{ data: pending }, { data: history }, { data: industries }] = await Promise.all([
     supabase.from("listing_changes").select(select).eq("status", "pending").order("created_at"),
-    supabase.from("listing_changes").select(select).neq("status", "pending").order("decided_at", { ascending: false }).limit(15),
+    supabase.rpc("admin_edit_history", { p_limit: HISTORY_PAGE, p_offset: (page - 1) * HISTORY_PAGE }),
     supabase.from("industries").select("id, name"),
   ]);
+  const past = history ?? [];
+  const pages = Math.max(1, Math.ceil(Number(past[0]?.total ?? 0) / HISTORY_PAGE));
   const names = new Map((industries ?? []).map((i) => [i.id, i.name]));
 
   return (
@@ -125,23 +139,61 @@ export default async function ChangesPage({ searchParams }: Props) {
         );
       })}
 
-      {(recent ?? []).length > 0 && (
-        <section aria-labelledby="recent-h" className={panel}>
-          <h2 id="recent-h" className="m-0 text-[20px] font-extrabold">
-            Recently handled
+      <section aria-labelledby="history-h" id="history" className={panel}>
+        <div className="flex flex-col gap-1">
+          <h2 id="history-h" className="m-0 text-[20px] font-extrabold">
+            Edit history
           </h2>
-          <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
-            {(recent ?? []).map((c) => (
-              <li key={c.id} className="border-t border-line pt-2 first:border-t-0 first:pt-0">
-                <strong>{name(c.member)}</strong>: edited by {name(c.proposer)},{" "}
-                {c.status === "withdrawn" ? "withdrawn" : `${c.status} by ${name(c.decider)}`}
-                {c.decided_at ? ` · ${relativeDay(c.decided_at)}` : ""}
-                {c.note ? <span className="text-[#5e6676]"> · “{c.note}”</span> : null}
+          <span className="text-sm text-[#5e6676]">
+            Every admin edit to someone else’s listing: who made it, and who approved or rejected it. Edits that go live
+            without a second admin show one name.
+          </span>
+        </div>
+        {past.length === 0 ? (
+          <p className="m-0 text-sm text-[#5e6676]">No admin edits yet.</p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col p-0 text-sm">
+            {past.map((h, i) => (
+              <li key={`${h.member_id}-${h.edited_at}-${i}`} className="flex flex-col gap-1 border-t border-line py-3 first:border-t-0 first:pt-0">
+                <span>
+                  <Link href={`/admin/members/${h.member_id}`} className="font-bold">
+                    {h.member_name}
+                  </Link>
+                  <span className="text-[#5e6676]"> · edited by </span>
+                  <strong>{h.edited_by}</strong>
+                  <span className="text-[#5e6676]"> · {stamp(h.edited_at)}</span>
+                </span>
+                <span>
+                  {h.outcome === "direct" ? (
+                    <span className="font-semibold text-[#1f6b3a]">Live at once (no second approval needed)</span>
+                  ) : h.outcome === "pending" ? (
+                    <span className="font-semibold text-[#7a4700]">Waiting for a second admin</span>
+                  ) : h.outcome === "withdrawn" ? (
+                    <span className="font-semibold text-[#5e6676]">Withdrawn by {h.decided_by}</span>
+                  ) : (
+                    <span className={`font-semibold ${h.outcome === "approved" ? "text-[#1f6b3a]" : "text-[#8a2a1f]"}`}>
+                      {h.outcome === "approved" ? "Approved" : "Rejected"} by {h.decided_by}
+                    </span>
+                  )}
+                  {h.decided_at && h.outcome !== "direct" && h.outcome !== "pending" && (
+                    <span className="text-[#5e6676]"> · {stamp(h.decided_at)}</span>
+                  )}
+                </span>
+                {h.note && <span className="text-[#5e6676]">Note: “{h.note}”</span>}
               </li>
             ))}
           </ul>
-        </section>
-      )}
+        )}
+        {pages > 1 && (
+          <nav aria-label="Edit history pages" className="flex items-center gap-4 text-sm">
+            {page > 1 && <Link href={`/admin/changes?page=${page - 1}#history`}>‹ Newer</Link>}
+            <span className="text-[#5e6676]">
+              Page {page} of {pages}
+            </span>
+            {page < pages && <Link href={`/admin/changes?page=${page + 1}#history`}>Older ›</Link>}
+          </nav>
+        )}
+      </section>
     </>
   );
 }

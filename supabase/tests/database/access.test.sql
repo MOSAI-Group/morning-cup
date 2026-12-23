@@ -650,6 +650,59 @@ select is((select count(*)::int from public.inquiries where name = 'Old Visitor'
 select is((select count(*)::int from public.contact_messages where name = 'Old Guest'), 0, 'Clean-up: a 13-month-old Contact page message is gone');
 select is((select count(*)::int from public.inquiries where name = 'Vi Visitor'), 1, 'Clean-up: a recent message stays');
 
+-- Chain of custody: decline, remove, reinstate, histories, email log
+select tests.reset();
+insert into public.members (slug, first_name, last_name, email, status, role, approved_at)
+values ('cc-applicant', 'Cc', 'Applicant', 'cc.applicant@example.com', 'pending', 'member', null),
+       ('cc-member', 'Cc', 'Member', 'cc.member@example.com', 'active', 'member', now()),
+       ('cc-admin', 'Cc', 'Admin', 'cc.admin@example.com', 'active', 'admin', now()),
+       ('cc-admin-two', 'Cc', 'Admintwo', 'cc.admin2@example.com', 'active', 'admin', now());
+select tests.sign_up(e) from unnest(array['cc.applicant@example.com', 'cc.member@example.com', 'cc.admin@example.com']) e;
+create temporary table cc_super as select id from public.members where role = 'super_admin';
+grant select on cc_super to authenticated;
+create temporary table cc_super_email as select email::text as email from public.members where role = 'super_admin';
+
+select tests.act_as('member@example.com');
+select throws_ok($$ select public.decline_listing(tests.member_id('cc-applicant'), 'no') $$, '42501', null, 'Member: cannot decline');
+select is((select count(*)::int from public.member_events), 0, 'Member: cannot read member history');
+select throws_ok($$ select public.remove_member(tests.member_id('cc-member'), 'x') $$, '42501', null, 'Member: cannot remove anyone');
+select throws_ok($$ select * from public.admin_edit_history() $$, '42501', null, 'Member: cannot read edit history');
+
+select tests.act_as('cc.admin@example.com');
+select lives_ok($$ select public.decline_listing(tests.member_id('cc-applicant'), 'Not a fit for the group') $$, 'Admin: declines a waiting listing');
+select is((select status::text from public.members where slug = 'cc-applicant'), 'declined', 'Declined: status recorded');
+select is((select note from public.member_events where member_id = tests.member_id('cc-applicant') and action = 'declined'),
+  'Not a fit for the group', 'Declined: note kept in the history');
+select is((select actor_id from public.member_events where member_id = tests.member_id('cc-applicant') and action = 'declined'),
+  tests.member_id('cc-admin'), 'Declined: who did it is recorded');
+select throws_ok($$ select public.remove_member(tests.member_id('cc-member'), '  ') $$, '23514', null, 'Remove: needs a reason');
+select throws_ok($$ select public.remove_member(tests.member_id('cc-admin-two'), 'x') $$, '42501', null, 'Remove: an admin cannot remove another admin');
+select throws_ok($$ select public.remove_member(tests.member_id('cc-admin'), 'x') $$, '42501', null, 'Remove: nobody removes themselves');
+select throws_ok($$ select public.remove_member((select id from cc_super), 'x') $$, '42501', null, 'Remove: nobody removes the super admin');
+select lives_ok($$ select public.remove_member(tests.member_id('cc-member'), 'Repeated spam to members') $$, 'Admin: removes a member with a reason');
+select is((select status::text from public.members where slug = 'cc-member'), 'removed', 'Removed: status recorded');
+select is((select note from public.member_events where member_id = tests.member_id('cc-member') and action = 'removed'),
+  'Repeated spam to members', 'Removed: reason kept in the history');
+select lives_ok($$ select * from public.admin_edit_history() $$, 'Admin: reads the edit history');
+select throws_ok($$ select * from public.super_email_log() $$, '42501', null, 'Admin: cannot read the email log');
+
+select tests.act_as_visitor();
+select is_empty($$ select 1 from public.public_directory where slug = 'cc-member' $$, 'Visitor: a removed member is out of the directory');
+
+select tests.act_as('cc.member@example.com');
+select throws_ok($$ select public.delete_own_profile() $$, '23514', null, 'Removed member: cannot delete the record to rejoin');
+select throws_ok($$ select public.send_message(tests.member_id('morgan-member'), 'hi') $$, null, null, 'Removed member: cannot message');
+
+select tests.act_as('cc.admin@example.com');
+select lives_ok($$ select public.reinstate_member(tests.member_id('cc-member'), 'Spoke with them; resolved') $$, 'Admin: reinstates with a reason');
+select is((select status::text from public.members where slug = 'cc-member'), 'active', 'Reinstated: approved listing is live again');
+
+select tests.reset();
+select tests.act_as((select email from cc_super_email));
+select lives_ok($$ select * from public.super_email_log() $$, 'Super admin: reads the email log');
+select tests.act_as('member@example.com');
+select throws_ok($$ select * from public.email_contents $$, '42501', null, 'Member: cannot read email copies');
+
 select tests.reset();
 select * from finish();
 rollback;

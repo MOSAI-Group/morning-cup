@@ -14,6 +14,8 @@ const STATUS: Record<string, string> = {
   pending: "Waiting for approval",
   sent_back: "Sent back",
   draft: "Unfinished",
+  declined: "Declined",
+  removed: "Removed",
 };
 
 export default async function AdminMembersPage({ searchParams }: Props) {
@@ -116,7 +118,10 @@ export default async function AdminMembersPage({ searchParams }: Props) {
                         View
                       </Link>
                     )}
-                    {own ? (
+                    <Link href={`/admin/members/${m.id}`} className="mr-4 font-semibold">
+                      History
+                    </Link>
+                    {m.status === "removed" || m.status === "declined" ? null : own ? (
                       <Link href="/portal/listing" className="font-bold">
                         Edit (your portal)
                       </Link>
