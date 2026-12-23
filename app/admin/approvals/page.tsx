@@ -12,7 +12,10 @@ import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
 import { HistoryList } from "@/components/admin/HistoryList";
 import { memberHistory } from "@/lib/member-history";
 import { alreadyDoneMessage } from "@/lib/already-done";
-import { approveListing, declineListing, sendBackListing } from "./actions";
+import { Discussion } from "@/components/admin/Discussion";
+import { applicationNotes, currentAdmins, notesSummary } from "@/lib/application-notes";
+import { requireAdmin } from "@/lib/auth";
+import { approveListing, declineListing, postApplicationNote, sendBackListing } from "./actions";
 
 export const metadata: Metadata = { title: "Approvals" };
 export const dynamic = "force-dynamic";
@@ -21,6 +24,8 @@ const ERRORS: Record<string, string> = {
   gone: "That listing no longer exists.",
   note: "Add a note saying what to change before sending it back.",
   long: "Keep the note under 2,000 characters.",
+  note_empty: "Write your note to the admins first.",
+  tag: "Only current admins can be tagged. Please try again.",
   failed: "That didn’t work. Please try again.",
 };
 
@@ -33,11 +38,12 @@ function ago(iso: string | null): string {
 }
 
 type Props = {
-  searchParams: Promise<{ id?: string; done?: string; who?: string; error?: string; again?: string; by?: string; what?: string; at?: string }>;
+  searchParams: Promise<{ id?: string; done?: string; who?: string; error?: string; again?: string; by?: string; what?: string; at?: string; noted?: string; note?: string }>;
 };
 
 export default async function ApprovalsPage({ searchParams }: Props) {
   const params = await searchParams;
+  const me = (await requireAdmin("/admin/approvals")).member!;
   const supabase = await createClient();
   const [{ data: waiting }, industries] = await Promise.all([
     supabase.from("members").select("*").eq("status", "pending").order("submitted_at", { ascending: true }),
@@ -53,7 +59,12 @@ export default async function ApprovalsPage({ searchParams }: Props) {
     member: toPublicMember(m, (bizRows ?? []).filter((b) => b.member_id === m.id), industries),
   }));
   const current = listings.find((l) => l.row.id === params.id) ?? listings[0];
-  const history = current ? await memberHistory(supabase, current.row.id) : [];
+  const [history, notes, admins, summary] = await Promise.all([
+    current ? memberHistory(supabase, current.row.id) : [],
+    current ? applicationNotes(supabase, current.row.id, me.id) : [],
+    currentAdmins(supabase),
+    notesSummary(supabase, ids, me.id),
+  ]);
 
   return (
     <>
@@ -78,8 +89,16 @@ export default async function ApprovalsPage({ searchParams }: Props) {
           {params.again && " (Your click went through once; the repeat was ignored, so they got one email.)"}
         </FormMessage>
       )}
-      {params.error === "handled" && <FormMessage tone="note">{alreadyDoneMessage(params)}</FormMessage>}
-      {params.error && params.error !== "handled" && <FormMessage>{ERRORS[params.error] ?? ERRORS.failed}</FormMessage>}
+      {params.error === "handled" && (
+        <FormMessage tone="note">
+          {params.note
+            ? alreadyDoneMessage(params, false).replace("your change wasn’t saved", "your note wasn’t posted")
+            : alreadyDoneMessage(params)}
+        </FormMessage>
+      )}
+      {params.error && !["handled", "note_empty", "tag"].includes(params.error) && (
+        <FormMessage>{ERRORS[params.error] ?? ERRORS.failed}</FormMessage>
+      )}
 
       {!current ? (
         <div className="rounded-[18px] border border-card-line bg-white p-8 text-center">
@@ -107,7 +126,16 @@ export default async function ApprovalsPage({ searchParams }: Props) {
                       {member.businesses.map((b) => b.name).join(", ") || "No business yet"} · {ago(row.submitted_at)}
                     </span>
                   </span>
-                  <span className="rounded-full bg-[#eef2fb] px-2.5 py-1 text-xs font-bold text-navy">Waiting</span>
+                  <span className="flex flex-col items-end gap-1">
+                    {summary.get(row.id)?.taggedMe && (
+                      <span className="rounded-full bg-[#fff1d6] px-2.5 py-1 text-xs font-bold whitespace-nowrap text-[#7a4700]">
+                        Tagged you
+                      </span>
+                    )}
+                    <span className="rounded-full bg-[#eef2fb] px-2.5 py-1 text-xs font-bold whitespace-nowrap text-navy">
+                      {summary.get(row.id)?.count ? `Discussing · ${summary.get(row.id)!.count}` : "Waiting"}
+                    </span>
+                  </span>
                 </Link>
               );
             })}
@@ -166,6 +194,34 @@ export default async function ApprovalsPage({ searchParams }: Props) {
                 History
               </h2>
               <HistoryList events={history} />
+            </section>
+
+            <section
+              id="discussion"
+              aria-labelledby="discussion-h"
+              className="flex scroll-mt-24 flex-col gap-3 rounded-xl border border-card-line p-4"
+            >
+              <div className="flex flex-col gap-0.5">
+                <h2 id="discussion-h" className="m-0 text-base font-extrabold">
+                  Discussion with admins
+                </h2>
+                <span className="text-[13px] text-[#5e6676]">
+                  Only admins see this. Posting doesn’t change anything; the listing stays waiting until someone decides.
+                </span>
+              </div>
+              {params.noted && params.id === current.row.id && (
+                <FormMessage tone="success">
+                  {params.noted === "tagged" ? "Posted. The admins you tagged were emailed." : "Posted. The other admins were emailed."}
+                </FormMessage>
+              )}
+              {(params.error === "note_empty" || params.error === "tag") && <FormMessage>{ERRORS[params.error]}</FormMessage>}
+              <Discussion
+                notes={notes}
+                meId={me.id}
+                admins={admins}
+                memberId={current.row.id}
+                action={postApplicationNote}
+              />
             </section>
 
             <form className="flex flex-col gap-[18px]">

@@ -189,7 +189,7 @@ export default function PrivacyPage() {
                   ],
                   ["Your listing’s edit history", "Morning Cup, which can undo changes, and admins."],
                   [
-                    "Decisions about your listing and the notes admins wrote",
+                    "Decisions about your listing, the notes admins wrote, and what admins said to each other while reviewing your application",
                     "Admins, so every decision has a record of who made it.",
                   ],
                   [
@@ -307,7 +307,7 @@ export default function PrivacyPage() {
                 ],
                 ["Emails the site sends, with a copy of what each said", "12 months"],
                 [
-                  "Decisions about your listing",
+                  "Decisions about your listing, and admins’ discussion of your application",
                   "As long as Morning Cup keeps your member record, for legal and compliance purposes",
                 ],
                 ["Server logs", "30 days"],

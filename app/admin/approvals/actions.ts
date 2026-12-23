@@ -4,7 +4,8 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, siteOrigin } from "@/lib/auth";
 import { emailContext, sendEmail } from "@/lib/email/send";
-import { declinedEmail, liveEmail, sentBackEmail } from "@/lib/email/templates";
+import { applicationNoteEmail, declinedEmail, liveEmail, sentBackEmail } from "@/lib/email/templates";
+import { currentAdmins } from "@/lib/application-notes";
 import { createClient } from "@/lib/supabase/server";
 import { doneParams, lastMemberStep } from "@/lib/already-done";
 
@@ -106,4 +107,49 @@ export async function declineListing(form: FormData) {
   );
   revalidatePath("/admin", "layout");
   redirect(back({ done: "declined", who: `${m.first_name} ${m.last_name}` }));
+}
+
+// Ask the other admins for input, or reply. Leaves the application waiting.
+// Tagged admins are emailed; with nobody tagged, all the other admins are.
+export async function postApplicationNote(form: FormData) {
+  const me = (await requireAdmin("/admin/approvals")).member!;
+  const id = String(form.get("member_id") ?? "");
+  const body = String(form.get("body") ?? "").trim();
+  const tagged = form.getAll("tag").map(String).filter((t) => /^[0-9a-f-]{36}$/i.test(t) && t !== me.id);
+  const at = (p: Record<string, string>) => `${back({ id, ...p })}#discussion`;
+  if (!body) redirect(at({ error: "note_empty" }));
+  if (body.length > 2000) redirect(at({ error: "long" }));
+  const { supabase, m } = await load(id);
+  if (!m) redirect(back({ error: "gone" }));
+
+  const { count: before } = await supabase
+    .from("application_notes")
+    .select("id", { count: "exact", head: true })
+    .eq("member_id", id);
+  const { error } = await supabase.rpc("add_application_note", { p_member_id: id, p_body: body, p_tagged: tagged });
+  if (error?.code === "P0002") {
+    // Decided while this admin was writing: say who decided it.
+    const step = await lastMemberStep(supabase, id, me.id);
+    redirect(back({ id, error: "handled", note: "1", ...doneParams(step ? { ...step, by: step.mine ? "You" : step.by } : null) }));
+  }
+  if (error) redirect(at({ error: error.code === "23514" ? "tag" : "failed" }));
+
+  try {
+    const origin = await siteOrigin();
+    const admins = (await currentAdmins(supabase)).filter((a) => a.id !== me.id);
+    const to = tagged.length ? admins.filter((a) => tagged.includes(a.id)) : admins;
+    const ctx = await emailContext(origin);
+    const email = applicationNoteEmail(ctx, {
+      authorName: `${me.first_name} ${me.last_name}`,
+      applicantName: `${m.first_name} ${m.last_name}`,
+      body,
+      tagged: tagged.length > 0,
+      reply: (before ?? 0) > 0,
+      url: `${origin}/admin/approvals?id=${id}#discussion`,
+    });
+    for (const a of to) await sendEmail({ email: a.email, name: a.name }, email);
+  } catch (e) {
+    console.error("[approvals] Couldn't email the admins about a note:", e);
+  }
+  redirect(at({ noted: tagged.length ? "tagged" : "all" }));
 }

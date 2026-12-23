@@ -703,6 +703,43 @@ select lives_ok($$ select * from public.super_email_log() $$, 'Super admin: read
 select tests.act_as('member@example.com');
 select throws_ok($$ select * from public.email_contents $$, '42501', null, 'Member: cannot read email copies');
 
+
+-- Admin discussion on a waiting application
+select tests.reset();
+insert into public.members (slug, first_name, last_name, email, status, role)
+values ('cc-disc', 'Cc', 'Discussed', 'cc.disc@example.com', 'pending', 'member');
+select tests.sign_up('cc.admin2@example.com');
+select tests.act_as('cc.admin@example.com');
+select lives_ok($$ select public.add_application_note(tests.member_id('cc-disc'), 'Do we know this person?') $$,
+  'Discussion: an admin asks the other admins about a waiting application');
+select throws_ok($$ select public.add_application_note(tests.member_id('cc-disc'), '   ') $$,
+  '23514', null, 'Discussion: an empty note is refused');
+select tests.act_as('cc.admin2@example.com');
+select is((select count(*)::int from public.application_notes where member_id = tests.member_id('cc-disc')), 1,
+  'Discussion: other admins see the note');
+select lives_ok($$ select public.add_application_note(tests.member_id('cc-disc'), 'Yes, came twice in November.') $$,
+  'Discussion: another admin replies');
+select lives_ok($$ select public.add_application_note(tests.member_id('cc-disc'), 'Cc, can you check?', array[tests.member_id('cc-admin'), tests.member_id('cc-admin-two')]) $$,
+  'Discussion: an admin tags another admin');
+select is((select tagged from public.application_notes where body = 'Cc, can you check?'), array[tests.member_id('cc-admin')],
+  'Discussion: tagging yourself is dropped');
+select throws_ok($$ select public.add_application_note(tests.member_id('cc-disc'), 'hey', array[tests.member_id('cc-member')]) $$,
+  '23514', null, 'Discussion: only admins can be tagged');
+select tests.act_as('cc.member@example.com');
+select is((select count(*)::int from public.application_notes), 0, 'Discussion: members can''t read admin notes');
+select throws_ok($$ select public.add_application_note(tests.member_id('cc-disc'), 'hi') $$,
+  '42501', null, 'Discussion: members can''t post');
+select throws_ok($$ insert into public.application_notes (member_id, body) values (tests.member_id('cc-disc'), 'x') $$,
+  '42501', null, 'Discussion: nobody writes notes directly');
+select tests.reset();
+select is((select status::text from public.members where slug = 'cc-disc'), 'pending', 'Discussion: the application stays in the queue');
+select tests.act_as('cc.admin@example.com');
+select lives_ok($$ select public.approve_listing(tests.member_id('cc-disc')) $$, 'Discussion: an admin then approves it');
+select throws_ok($$ select public.add_application_note(tests.member_id('cc-disc'), 'late') $$,
+  'P0002', null, 'Discussion: no new notes once it''s decided');
+select is((select count(*)::int from public.application_notes where member_id = tests.member_id('cc-disc')), 3,
+  'Discussion: the notes stay on record after the decision');
+
 select tests.reset();
 select * from finish();
 rollback;

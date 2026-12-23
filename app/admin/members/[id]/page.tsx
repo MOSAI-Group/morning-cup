@@ -1,4 +1,6 @@
 import { alreadyDoneMessage } from "@/lib/already-done";
+import { Discussion } from "@/components/admin/Discussion";
+import { applicationNotes } from "@/lib/application-notes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,7 +48,7 @@ export default async function MemberHistoryPage({ params, searchParams }: Props)
     .eq("id", id)
     .maybeSingle();
   if (!m) notFound();
-  const history = await memberHistory(supabase, id);
+  const [history, notes] = await Promise.all([memberHistory(supabase, id), applicationNotes(supabase, id, viewer.member!.id)]);
   const me = viewer.member!;
   const name = `${m.first_name} ${m.last_name}`;
   const canRemove =
@@ -97,6 +99,24 @@ export default async function MemberHistoryPage({ params, searchParams }: Props)
         </p>
         <HistoryList events={history} />
       </section>
+
+      {(notes.length > 0 || m.status === "pending") && (
+        <section aria-labelledby="discussion-h" className={panel}>
+          <h2 id="discussion-h" className="m-0 text-[20px] font-extrabold">
+            Admin discussion
+          </h2>
+          <p className="m-0 text-sm text-[#5e6676]">
+            What admins said to each other about their application. Only admins see this.
+            {m.status === "pending" && (
+              <>
+                {" "}
+                To add to it, open them in <Link href={`/admin/approvals?id=${m.id}#discussion`}>Approvals</Link>.
+              </>
+            )}
+          </p>
+          <Discussion notes={notes} meId={viewer.member!.id} />
+        </section>
+      )}
 
       {canRemove && (
         <section aria-labelledby="remove-h" className={panel}>

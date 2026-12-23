@@ -31,6 +31,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"application_notes": {
+                  Row: {
+                    "author_id": string | null,"body": string,"created_at": string,"id": number,"member_id": string,"tagged": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"body": string,"created_at"?: string,"id"?: never,"member_id": string,"tagged"?: (string)[]
+                  }
+                  Update: {
+                    "author_id"?: string | null,"body"?: string,"created_at"?: string,"id"?: never,"member_id"?: string,"tagged"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "application_notes_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "application_notes_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "application_notes_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "application_notes_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"businesses": {
                   Row: {
                     "about": string | null,"brand_color": string | null,"created_at": string,"id": string,"ideal_referral": string | null,"industry_id": number | null,"logo_path": string | null,"member_id": string,"name": string,"position": number,"services": (string)[],"slug": string,"socials": NonNullable<Json>,"updated_at": string,"website": string | null
@@ -723,7 +761,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_edit_history":
+            "add_application_note":
+{ Args: { "p_body": string,"p_member_id": string,"p_tagged"?: (string)[] }; Returns: number
+                           },
+"admin_edit_history":
 { Args: { "p_limit"?: number,"p_offset"?: number }; Returns: {
               "decided_at": string,"decided_by": string,"edited_at": string,"edited_by": string,"fields": number,"member_id": string,"member_name": string,"member_slug": string,"note": string,"outcome": string,"total": number
             }[]
