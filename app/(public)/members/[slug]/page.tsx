@@ -1,3 +1,5 @@
+import { shareKey } from "@/lib/share-image";
+import { currentShareImage, shareDetails } from "@/lib/share-images";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -24,8 +26,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${fullName(m)}${names ? ` · ${names}` : ""}`;
   const description =
     m.businesses[0]?.about?.slice(0, 160) ?? `${fullName(m)} is a member of Morning Cup Networking.`;
-  // ?v changes with the photo, so sites that cache share images pick up a new one.
-  const image = `/members/${m.slug}/share.jpg${m.headshot_path ? `?v=${versionOf(m.headshot_path)}` : ""}`;
+  // ?v changes when the image does (new details, or once it's been made), so
+  // sites that cache share images pick up the new one.
+  const ready = await currentShareImage(m);
+  const image = `/members/${m.slug}/share.jpg?v=${ready ? shareKey(shareDetails(m)) : "site"}`;
   return {
     title,
     description,
@@ -40,12 +44,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     twitter: { card: "summary_large_image", images: [image] },
   };
-}
-
-function versionOf(s: string): string {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36);
 }
 
 export default async function ProfilePage({ params, searchParams }: Props) {

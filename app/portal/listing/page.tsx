@@ -1,3 +1,4 @@
+import { MakeShareImageFor } from "@/components/admin/ShareImageMaker";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BusinessForm } from "@/components/flow/BusinessForm";
@@ -92,6 +93,7 @@ export default async function MyListingPage({ searchParams }: Props) {
           Saved. Your profile is updated.
         </FormMessage>
       )}
+      {q.saved && <MakeShareImageFor memberId={m.id} />}
       {tab === "about" ? (
         <ProfileForm
           key={m.updated_at}

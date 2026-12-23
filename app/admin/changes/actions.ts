@@ -19,11 +19,12 @@ export async function approveChange(form: FormData) {
   const me = (await requireAdmin("/admin/changes")).member!;
   const supabase = await createClient();
   const id = String(form.get("id") ?? "");
+  const { data: change } = await supabase.from("listing_changes").select("member_id").eq("id", id).maybeSingle();
   const { error } = await supabase.rpc("approve_listing_change", { p_id: id });
   revalidatePath("/admin", "layout");
   revalidatePath("/members", "layout");
   if (error?.code === "P0002") await alreadyDone(supabase, id, me.id, ["approved"]);
-  redirect(`/admin/changes?${error ? "error=failed" : "done=approved"}`);
+  redirect(`/admin/changes?${error ? "error=failed" : `done=approved${change ? `&m=${change.member_id}` : ""}`}`);
 }
 
 export async function rejectChange(form: FormData) {

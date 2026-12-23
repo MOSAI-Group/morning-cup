@@ -1,10 +1,9 @@
-import { storageUrl } from "@/lib/directory-shared";
 import { getProfile } from "@/lib/directory";
-import { sharePathFor } from "@/lib/share-image";
+import { currentShareImage } from "@/lib/share-images";
 
 // The picture shown when a member's profile link is shared (Facebook,
-// LinkedIn, texts): their headshot in the Morning Cup frame, or the
-// site-wide image when they have no photo or it hasn't been made yet.
+// LinkedIn, texts): their share image, or the site-wide image while theirs
+// is being made or after their details change.
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const fallback = () =>
@@ -15,8 +14,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
 
   const found = await getProfile(slug);
   if (found.kind !== "member") return fallback();
-  const path = found.member.headshot_path;
-  const url = path && !/^https?:\/\//.test(path) ? storageUrl("headshots", sharePathFor(path)) : null;
+  const url = await currentShareImage(found.member);
   if (!url) return fallback();
 
   const res = await fetch(url);

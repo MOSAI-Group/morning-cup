@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
-import { ShareImages } from "@/components/admin/ShareImages";
+import { ShareImageStatus } from "@/components/admin/ShareImageMaker";
+import { shareJobs } from "@/lib/share-images";
+import { getDirectory } from "@/lib/directory";
 import { storageUrl } from "@/lib/directory-shared";
 import { Field, FormMessage, inputClass, primaryButton, smallButton } from "@/components/flow/ui";
 import { requireSuperAdmin } from "@/lib/auth";
@@ -72,7 +74,7 @@ export default async function SuperAdminPage({ searchParams }: Props) {
   const viewer = await requireSuperAdmin("/admin/super");
   const me = viewer.member!;
   const supabase = await createClient();
-  const [{ data: edits }, { data: s }, { data: people }, { data: noShare }] = await Promise.all([
+  const [{ data: edits }, { data: s }, { data: people }, shareJobs_, directory] = await Promise.all([
     supabase
       .from("listing_edits")
       .select(
@@ -91,12 +93,9 @@ export default async function SuperAdminPage({ searchParams }: Props) {
       .is("deleted_at", null)
       .order("first_name")
       .order("last_name"),
-    supabase.rpc("super_share_images_missing"),
+    shareJobs(),
+    getDirectory(),
   ]);
-  const shareTodo = (noShare ?? []).flatMap((r) => {
-    const photoUrl = storageUrl("headshots", r.headshot_path);
-    return photoUrl ? [{ memberId: r.member_id, photoUrl }] : [];
-  });
   const all = people ?? [];
   const admins = all.filter((m) => m.role !== "member").sort((a, b) => (a.role === "super_admin" ? -1 : b.role === "super_admin" ? 1 : 0));
   const candidates = all.filter((m) => m.role === "member" && m.status === "active");
@@ -218,12 +217,13 @@ export default async function SuperAdminPage({ searchParams }: Props) {
             Share images
           </h2>
           <span className="text-[15px] text-body">
-            When a profile link is shared on Facebook, LinkedIn or in a text, it shows the member’s photo in the Morning
-            Cup frame. New photos get one automatically; this makes them for photos added another way, such as the
-            import. Members without a photo show the main Morning Cup image.
+            When a profile link is shared on Facebook, LinkedIn or in a text, it shows the member’s own image: their
+            name, title, businesses and photo. A new image is made automatically when a listing is approved, and
+            whenever a member or admin saves a change to it. If one is ever missing, the main Morning Cup image shows
+            until it’s made here.
           </span>
         </div>
-        <ShareImages todo={shareTodo} />
+        <ShareImageStatus jobs={shareJobs_} total={directory.length} autoStart={params.saved === "undo"} />
       </section>
 
       <section aria-labelledby="admins-h" className={panel}>
