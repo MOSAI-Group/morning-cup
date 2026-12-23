@@ -26,7 +26,7 @@ export async function lastMemberStep(supabase: Supabase, memberId: string, meId:
   return { mine: row.actor_id === meId, by: name(row.actor), action: row.action, at: row.created_at };
 }
 
-// Who decided an edit waiting for a second admin.
+// Who decided an edit waiting for approval.
 export async function changeDecision(supabase: Supabase, id: string, meId: string): Promise<DoneBy | null> {
   const { data } = await supabase
     .from("listing_changes")

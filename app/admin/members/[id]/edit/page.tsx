@@ -8,10 +8,10 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Edit listing" };
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ proposed?: string; saved?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ proposed?: string; saved?: string; unchanged?: string }> };
 
 export default async function AdminEditMember({ params, searchParams }: Props) {
-  const [{ id }, { proposed, saved }] = await Promise.all([params, searchParams]);
+  const [{ id }, { proposed, saved, unchanged }] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
   const { count } = await supabase
     .from("listing_changes")
@@ -28,8 +28,11 @@ export default async function AdminEditMember({ params, searchParams }: Props) {
           {saved && <MakeShareImageFor memberId={id} />}
           {proposed && (
             <FormMessage tone="success">
-              Saved for approval. The other admins have been emailed; it goes live once one of them approves it.
+              Sent for approval. The other admins have been emailed; it goes live once one of them approves it.
             </FormMessage>
+          )}
+          {unchanged && (
+            <FormMessage tone="note">Nothing changed, so there was nothing to send for approval.</FormMessage>
           )}
           {!!count && (
             <FormMessage tone="note">

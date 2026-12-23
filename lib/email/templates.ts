@@ -486,12 +486,12 @@ export function changeWaitingEmail(
       reason: "You get this because you’re a Morning Cup admin.",
     });
   return build("change_waiting", ctx, {
-    subject: `An edit to ${c.memberName}’s listing needs a second admin`,
+    subject: `An edit to ${c.memberName}’s listing to approve`,
     preview: `${c.adminName} edited ${c.memberName}’s listing. The first admin to check it approves or rejects it.`,
     body:
-      block.heading("An edit needs a second admin") +
+      block.heading("A listing edit to approve") +
       block.paragraph(
-        `<strong>${escapeHtml(c.adminName)}</strong> edited <strong>${escapeHtml(c.memberName)}</strong>’s listing. It goes live once another admin approves it.`,
+        `<strong>${escapeHtml(c.adminName)}</strong> edited <strong>${escapeHtml(c.memberName)}</strong>’s listing. It goes live once an admin approves it.`,
       ) +
       block.button("Review the edit", c.reviewUrl) +
       block.paragraph("The first admin to check it decides; the others will see it’s been handled.", { small: true }),
