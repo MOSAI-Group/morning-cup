@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "My listing" };
 
-type Props = { searchParams: Promise<{ tab?: string; saved?: string; sent?: string }> };
+type Props = { searchParams: Promise<{ tab?: string; saved?: string; sent?: string; unchanged?: string }> };
 
 type Json = Record<string, unknown>;
 // A field from the waiting edit if it has one (even if cleared), else the live value.
@@ -27,8 +27,8 @@ const TABS = [
   { id: "business", label: "Business & contact" },
 ] as const;
 
-// Edits to a live listing wait for an admin to approve them (the super
-// admin's own go live at once). While one waits, the form shows the waiting
+// Members' edits to a live listing wait for an admin to approve them
+// (admins' own go live at once). While one waits, the form shows the waiting
 // version, so saving again builds on it rather than starting over.
 export default async function MyListingPage({ searchParams }: Props) {
   const viewer = await requireMember("/portal/listing");
@@ -36,7 +36,7 @@ export default async function MyListingPage({ searchParams }: Props) {
   const q = await searchParams;
   const tab = q.tab === "business" ? "business" : "about";
   const supabase = await createClient();
-  const needsApproval = m.role !== "super_admin";
+  const needsApproval = m.role === "member";
   const [industries, { data: settings }, { data: mine }] = await Promise.all([
     getIndustries(),
     supabase.from("site_settings").select("max_businesses").single(),
@@ -127,6 +127,9 @@ export default async function MyListingPage({ searchParams }: Props) {
         <FormMessage tone="success">
           Sent for approval. The admins have been told, and we’ll email you once it’s approved.
         </FormMessage>
+      )}
+      {q.unchanged && (
+        <FormMessage tone="note">Nothing changed, so there was nothing to send for approval.</FormMessage>
       )}
       {waiting && !q.sent && (
         <FormMessage tone="note">

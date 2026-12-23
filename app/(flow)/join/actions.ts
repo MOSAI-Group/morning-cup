@@ -15,6 +15,7 @@ import {
   sendEmail,
 } from "@/lib/email/send";
 import { adminNewListingEmail, changeWaitingEmail } from "@/lib/email/templates";
+import { describeChange } from "@/lib/listing-changes";
 import {
   check,
   extensionFor,
@@ -77,8 +78,9 @@ async function target(form: FormData): Promise<Target | ListingFormState> {
       .select("*")
       .eq("member_id", id)
       .order("position");
-    // The super admin's edits go live at once; other admins' edits to someone
-    // else's live listing wait for a second admin.
+    // The super admin's edits go live at once, and so do an admin's to their
+    // own listing; an admin's edits to someone else's live listing wait for
+    // another admin to approve them.
     const live = LIVE.includes(member.status);
     const propose = live && member.id !== viewer.member?.id && viewer.member?.role !== "super_admin";
     return {
@@ -95,7 +97,9 @@ async function target(form: FormData): Promise<Target | ListingFormState> {
   if (viewer.member?.status === "archived")
     return { message: "This listing has been closed." };
   const live = !!viewer.member && !IN_JOIN_FLOW.includes(viewer.member.status);
-  const propose = live && viewer.member?.role !== "super_admin";
+  // Members' edits to their own live listing wait for an admin; admins' own
+  // edits go live at once.
+  const propose = live && viewer.member?.role === "member";
   const pending: Target["pending"] = {};
   if (propose && viewer.member) {
     const { data } = await supabase
@@ -161,14 +165,41 @@ const afterSave = (t: Target, form: FormData, next: string) => {
   return text(form, "intent") === "later" ? "/join?saved=1" : next;
 };
 
+// A save that matched the live listing: nothing was sent for approval.
+const unchanged = (t: Target, next: string) =>
+  t.adminEditId
+    ? `/admin/members/${t.adminEditId}/edit?unchanged=1`
+    : `/portal/listing?tab=${next === "/join/business" ? "about" : "business"}&unchanged=1`;
+
 // Saves an edit to a live listing for an admin to approve, and emails the
-// admins (but not the one who made it). Returns a form error, or nothing.
+// admins (but not the one who made it). Returns a form error, "unchanged"
+// when the save matches the live listing (nothing is queued, and any edit
+// this person had waiting for it is withdrawn), or nothing when queued.
 async function proposeChange(
   t: Target,
   kind: "profile" | "businesses",
   changes: Record<string, unknown>,
-): Promise<ListingFormState | null> {
+): Promise<ListingFormState | "unchanged" | null> {
   const member = t.member!;
+  const before =
+    kind === "profile"
+      ? (member as unknown as Record<string, unknown>)
+      : {
+          member: { phone: member.phone, onepagerr_url: member.onepagerr_url, layout: member.layout },
+          businesses: t.businesses as unknown as Record<string, unknown>[],
+        };
+  if (describeChange(kind, before, changes).length === 0) {
+    const viewer = await getViewer();
+    const { data: waiting } = await t.supabase
+      .from("listing_changes")
+      .select("id")
+      .eq("member_id", member.id)
+      .eq("kind", kind)
+      .eq("proposed_by", viewer?.member?.id ?? "")
+      .eq("status", "pending");
+    for (const w of waiting ?? []) await t.supabase.rpc("withdraw_listing_change", { p_id: w.id });
+    return "unchanged";
+  }
   const { error } = await t.supabase.rpc("propose_listing_change", {
     p_member_id: member.id,
     p_kind: kind,
@@ -246,6 +277,7 @@ export async function saveProfile(
       }
     }
     const result = await proposeChange(t, "profile", changes);
+    if (result === "unchanged") redirect(unchanged(t, "/join/business"));
     if (result) return result;
     redirect(afterSave(t, form, "/join/business"));
   }
@@ -422,6 +454,7 @@ export async function saveBusinesses(
       member: { phone: memberValues.phone, onepagerr_url: memberValues.onepagerr_url, layout: memberValues.layout ?? member.layout },
       businesses: list,
     });
+    if (result === "unchanged") redirect(unchanged(t, "/join/review"));
     if (result) return result;
     redirect(afterSave(t, form, "/join/review"));
   }

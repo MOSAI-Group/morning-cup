@@ -862,7 +862,7 @@ isOneToOne: false
                            },
 "admin_edit_history":
 { Args: { "p_limit"?: number,"p_offset"?: number }; Returns: {
-              "decided_at": string,"decided_by": string,"edited_at": string,"edited_by": string,"fields": number,"member_id": string,"member_name": string,"member_slug": string,"note": string,"outcome": string,"total": number
+              "decided_at": string,"decided_by": string,"edited_at": string,"edited_by": string,"fields": number,"member_id": string,"member_name": string,"member_slug": string,"note": string,"outcome": string,"self_edit": boolean,"total": number
             }[]
                            },
 "admin_referral_summary":
@@ -1051,6 +1051,9 @@ isOneToOne: false
                            },
 "update_mailbox":
 { Args: { "p_action": string,"p_conversations": (string)[],"p_inquiries": (string)[] }; Returns: undefined
+                           },
+"withdraw_listing_change":
+{ Args: { "p_id": string }; Returns: undefined
                            }
           }
           Enums: {

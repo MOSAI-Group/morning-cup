@@ -139,6 +139,12 @@ select lives_ok($$ select public.propose_listing_change(tests.member_id('morgan-
   'Member: proposes again');
 select is((select count(*)::int from public.listing_changes where status = 'pending'), 1,
   'Member: a newer edit replaces their waiting one');
+select lives_ok($$ select public.withdraw_listing_change((select id from public.listing_changes where status = 'pending')) $$,
+  'Member: withdraws their own waiting edit');
+select is((select count(*)::int from public.listing_changes where status = 'pending'), 0,
+  'Member: the withdrawn edit is no longer waiting');
+select lives_ok($$ select public.propose_listing_change(tests.member_id('morgan-member'), 'profile', '{"title": "Head Baker"}'::jsonb) $$,
+  'Member: proposes it again');
 select is((select changes ->> 'title' from public.listing_changes where status = 'pending'), 'Head Baker',
   'Member: sees their own waiting edit');
 select throws_ok($$ select public.propose_listing_change(tests.member_id('jordan-lee'), 'profile', '{"title": "x"}'::jsonb) $$,
@@ -541,7 +547,7 @@ select is((select count(*)::int from public.conversation_states where member_id 
   'Inbox: no state saved for outsiders');
 
 ------------------------------------------------------------------------------
--- A second admin approves edits to someone else's live listing
+-- Another admin approves an admin's edits to someone else's live listing
 ------------------------------------------------------------------------------
 
 select tests.act_as('drew@example.com');
@@ -551,6 +557,11 @@ select is_empty($$ update public.members set title = 'Changed by admin'
 select is_empty($$ update public.businesses set name = 'Changed by admin'
                    where member_id = tests.member_id('morgan-member') returning id $$,
   'Admin: cannot change businesses on someone else''s live listing directly');
+select set_config('app.skip_edit_log', '', true);
+select isnt_empty($$ update public.members set title = 'Organizer' where user_id = auth.uid() and status = 'active' returning id $$,
+  'Admin: edits their own live listing directly');
+select isnt_empty($$ select 1 from public.admin_edit_history() where self_edit and outcome = 'direct' $$,
+  'Admin: their own edit shows in the history as self-edited');
 select lives_ok($$ select public.propose_listing_change(tests.member_id('morgan-member'), 'profile',
                      '{"title": "Head Baker"}'::jsonb) $$,
   'Admin: proposes a change to a live listing');

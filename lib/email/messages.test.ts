@@ -17,9 +17,9 @@ describe("message emails", () => {
     expect(e.html).not.toContain("<b>Pat</b>");
     expect(e.subject).toContain("Pat");
   });
-  it("builds the member-message and second-admin emails", () => {
+  it("builds the member-message and edit-to-approve emails", () => {
     expect(newMessageEmail(ctx as never, { firstName: "Drew", senderName: "Morgan Member", message: "Hey", conversationUrl: "u" }).html).toContain("Read and reply");
-    expect(changeWaitingEmail(ctx as never, { adminName: "Drew", memberName: "Morgan", reviewUrl: "u" }).subject).toContain("second admin");
+    expect(changeWaitingEmail(ctx as never, { adminName: "Drew", memberName: "Morgan", reviewUrl: "u" }).subject).toBe("An edit to Morgan’s listing to approve");
   });
 });
 

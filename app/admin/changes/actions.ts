@@ -63,10 +63,12 @@ export async function rejectChange(form: FormData) {
   const id = String(form.get("id") ?? "");
   const { data, error } = await supabase.rpc("reject_listing_change", {
     p_id: id,
-    p_note: String(form.get("note") ?? ""),
+    p_note: form.get("empty") ? "Nothing changed" : String(form.get("note") ?? ""),
   });
   revalidatePath("/admin", "layout");
   if (error?.code === "P0002") await alreadyDone(supabase, id, me.id, ["rejected", "withdrawn"]);
+  // An edit that changed nothing is cleared quietly, without emailing anyone.
+  if (form.get("empty")) redirect(`/admin/changes?${error ? "error=failed" : "done=cleared"}`);
   if (!error && (data as { status?: string } | null)?.status === "rejected") await tellMember(supabase, id, false);
   redirect(`/admin/changes?${error ? "error=failed" : `done=${(data as { status?: string } | null)?.status ?? "rejected"}`}`);
 }

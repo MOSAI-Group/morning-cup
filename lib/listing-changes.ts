@@ -1,5 +1,5 @@
 // Turns a proposed listing change into "field: before → after" lines for
-// the second admin to check. Pure, so it's easy to test.
+// the approving admin to check. Pure, so it's easy to test.
 
 type Json = Record<string, unknown>;
 

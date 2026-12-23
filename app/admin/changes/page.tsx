@@ -31,6 +31,7 @@ const DONE: Record<string, string> = {
   approved: "Approved. The change is live now. If it was their own edit, they’ve been emailed.",
   rejected: "Rejected. The listing stays as it was. If it was their own edit, they’ve been emailed.",
   withdrawn: "Withdrawn. The listing stays as it was.",
+  cleared: "Cleared. Nothing had changed, so no one was emailed.",
 };
 
 const panel = "flex flex-col gap-4 rounded-[18px] border border-card-line bg-white p-5 md:p-6";
@@ -61,8 +62,8 @@ export default async function ChangesPage({ searchParams }: Props) {
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[30px] font-extrabold tracking-[-0.6px]">Edits to approve</h1>
         <span className="text-[15px] text-body">
-          Every change to a live listing waits here until an admin approves it: members’ edits to their own listings, and
-          admins’ edits. First come, first served; you can’t approve your own.
+          Changes to live listings wait here until an admin approves them: members’ edits to their own listings, and
+          admins’ edits to someone else’s. First come, first served; you can’t approve your own.
         </span>
       </div>
       {params.done && <FormMessage tone="success">{DONE[params.done] ?? "Done."}</FormMessage>}
@@ -105,7 +106,18 @@ export default async function ChangesPage({ searchParams }: Props) {
               ))
             )}
             <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
-              {mine ? (
+              {groups.length === 0 ? (
+                <>
+                  <span className="flex-1 text-sm text-[#5e6676]">Nothing to approve: it matches the live listing.</span>
+                  <form action={rejectChange} className="m-0">
+                    <input type="hidden" name="id" value={c.id} />
+                    <input type="hidden" name="empty" value="1" />
+                    <ConfirmSubmit busyLabel="Clearing…" className={smallButton}>
+                      Clear it
+                    </ConfirmSubmit>
+                  </form>
+                </>
+              ) : mine ? (
                 <>
                   <span className="flex-1 text-sm text-[#5e6676]">Waiting for another admin to approve it.</span>
                   <form action={rejectChange} className="m-0">
@@ -149,8 +161,7 @@ export default async function ChangesPage({ searchParams }: Props) {
             Edit history
           </h2>
           <span className="text-sm text-[#5e6676]">
-            Every edit to a live listing: who made it, and who approved or rejected it. Edits that went live without
-            approval show one name.
+            Every edit to a live listing: who made it, and who approved or rejected it.
           </span>
         </div>
         {past.length === 0 ? (
@@ -163,15 +174,19 @@ export default async function ChangesPage({ searchParams }: Props) {
                   <Link href={`/admin/members/${h.member_id}`} className="font-bold">
                     {h.member_name}
                   </Link>
-                  <span className="text-[#5e6676]"> · edited by </span>
-                  <strong>{h.edited_by}</strong>
+                  {h.self_edit ? (
+                    <span className="text-[#5e6676]"> (self-edited)</span>
+                  ) : (
+                    <>
+                      <span className="text-[#5e6676]"> · edited by </span>
+                      <strong>{h.edited_by}</strong>
+                    </>
+                  )}
                   <span className="text-[#5e6676]"> · {stamp(h.edited_at)}</span>
                 </span>
                 <span>
-                  {h.outcome === "direct" ? (
-                    <span className="font-semibold text-[#1f6b3a]">Live at once (no second approval needed)</span>
-                  ) : h.outcome === "pending" ? (
-                    <span className="font-semibold text-[#7a4700]">Waiting for a second admin</span>
+                  {h.outcome === "direct" ? null : h.outcome === "pending" ? (
+                    <span className="font-semibold text-[#7a4700]">Waiting for approval</span>
                   ) : h.outcome === "withdrawn" ? (
                     <span className="font-semibold text-[#5e6676]">Withdrawn by {h.decided_by}</span>
                   ) : (
