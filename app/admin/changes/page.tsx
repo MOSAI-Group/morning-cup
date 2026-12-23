@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
+import { alreadyDoneMessage } from "@/lib/already-done";
 import { FormMessage, inputClass, smallButton } from "@/components/flow/ui";
 import { requireAdmin } from "@/lib/auth";
 import { storageUrl } from "@/lib/directory-shared";
@@ -12,7 +13,7 @@ import { approveChange, rejectChange } from "./actions";
 export const metadata: Metadata = { title: "Edits to approve" };
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ done?: string; error?: string; page?: string }> };
+type Props = { searchParams: Promise<{ done?: string; error?: string; page?: string; by?: string; what?: string; at?: string }> };
 
 const HISTORY_PAGE = 30;
 const stamp = (iso: string) =>
@@ -64,7 +65,7 @@ export default async function ChangesPage({ searchParams }: Props) {
         </span>
       </div>
       {params.done && <FormMessage tone="success">{DONE[params.done] ?? "Done."}</FormMessage>}
-      {params.error === "handled" && <FormMessage tone="note">Another admin already handled that one.</FormMessage>}
+      {params.error === "handled" && <FormMessage tone="note">{alreadyDoneMessage(params, false)}</FormMessage>}
       {params.error === "failed" && <FormMessage>That didn’t work. Please try again.</FormMessage>}
 
       {(pending ?? []).length === 0 && (
@@ -115,12 +116,12 @@ export default async function ChangesPage({ searchParams }: Props) {
                 <>
                   <form action={approveChange} className="m-0">
                     <input type="hidden" name="id" value={c.id} />
-                    <button
-                      type="submit"
+                    <ConfirmSubmit
+                      busyLabel="Approving…"
                       className="inline-flex min-h-11 cursor-pointer items-center rounded-[11px] border-0 bg-[#2f6b43] px-5 font-sans text-sm font-bold text-white"
                     >
                       Approve
-                    </button>
+                    </ConfirmSubmit>
                   </form>
                   <form action={rejectChange} className="m-0 flex flex-[1_1_320px] flex-wrap items-end gap-2">
                     <input type="hidden" name="id" value={c.id} />
@@ -128,9 +129,9 @@ export default async function ChangesPage({ searchParams }: Props) {
                       Note for {name(c.proposer).split(" ")[0]} (optional)
                       <input name="note" maxLength={500} className={`${inputClass} h-11`} />
                     </label>
-                    <button type="submit" className={smallButton}>
+                    <ConfirmSubmit busyLabel="Rejecting…" className={smallButton}>
                       Reject
-                    </button>
+                    </ConfirmSubmit>
                   </form>
                 </>
               )}

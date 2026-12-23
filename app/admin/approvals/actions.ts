@@ -6,12 +6,28 @@ import { requireAdmin, siteOrigin } from "@/lib/auth";
 import { emailContext, sendEmail } from "@/lib/email/send";
 import { declinedEmail, liveEmail, sentBackEmail } from "@/lib/email/templates";
 import { createClient } from "@/lib/supabase/server";
+import { doneParams, lastMemberStep } from "@/lib/already-done";
 
-// Approve or send back a waiting listing. The database functions check the
-// caller is an admin and that the listing is still waiting, so two admins
-// acting at once can't both approve it.
+// Approve, send back or decline a waiting listing. The database functions check
+// the caller is an admin and that the listing is still waiting, so two admins
+// acting at once can't both decide it.
+//
+// If the listing was already decided, say who did it. When it was this admin
+// making the same decision (a second tap, or the browser resending the form)
+// that's a success, not an error: the first one went through and emailed.
 
 const back = (params: Record<string, string>) => `/admin/approvals?${new URLSearchParams(params)}`;
+
+async function alreadyDone(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  m: { id: string; first_name: string; last_name: string },
+  meId: string,
+  action: "approved" | "sent_back" | "declined",
+): Promise<never> {
+  const step = await lastMemberStep(supabase, m.id, meId);
+  if (step?.mine && step.action === action) redirect(back({ done: action, who: `${m.first_name} ${m.last_name}`, again: "1" }));
+  redirect(back({ id: m.id, error: "handled", ...doneParams(step ? { ...step, by: step.mine ? "You" : step.by } : null) }));
+}
 
 async function load(id: string) {
   const supabase = await createClient();
@@ -21,13 +37,14 @@ async function load(id: string) {
 }
 
 export async function approveListing(form: FormData) {
-  await requireAdmin("/admin/approvals");
+  const me = (await requireAdmin("/admin/approvals")).member!;
   const id = String(form.get("member_id") ?? "");
   const { supabase, m } = await load(id);
   if (!m) redirect(back({ error: "gone" }));
 
   const { error } = await supabase.rpc("approve_listing", { p_member_id: id });
-  if (error) redirect(back({ id, error: error.code === "P0002" ? "handled" : "failed" }));
+  if (error?.code === "P0002") await alreadyDone(supabase, m, me.id, "approved");
+  if (error) redirect(back({ id, error: "failed" }));
 
   try {
     revalidateTag("homepage-stats", "max");
@@ -44,7 +61,7 @@ export async function approveListing(form: FormData) {
 }
 
 export async function sendBackListing(form: FormData) {
-  await requireAdmin("/admin/approvals");
+  const me = (await requireAdmin("/admin/approvals")).member!;
   const id = String(form.get("member_id") ?? "");
   const note = String(form.get("note") ?? "").trim();
   if (!note) redirect(back({ id, error: "note" }));
@@ -53,7 +70,8 @@ export async function sendBackListing(form: FormData) {
   if (!m) redirect(back({ error: "gone" }));
 
   const { error } = await supabase.rpc("send_back_listing", { p_member_id: id, p_note: note });
-  if (error) redirect(back({ id, error: error.code === "P0002" ? "handled" : "failed" }));
+  if (error?.code === "P0002") await alreadyDone(supabase, m, me.id, "sent_back");
+  if (error) redirect(back({ id, error: "failed" }));
 
   const origin = await siteOrigin();
   await sendEmail(
@@ -70,7 +88,7 @@ export async function sendBackListing(form: FormData) {
 }
 
 export async function declineListing(form: FormData) {
-  await requireAdmin("/admin/approvals");
+  const me = (await requireAdmin("/admin/approvals")).member!;
   const id = String(form.get("member_id") ?? "");
   const note = String(form.get("note") ?? "").trim();
   if (note.length > 2000) redirect(back({ id, error: "long" }));
@@ -78,7 +96,8 @@ export async function declineListing(form: FormData) {
   if (!m) redirect(back({ error: "gone" }));
 
   const { error } = await supabase.rpc("decline_listing", { p_member_id: id, p_note: note || undefined });
-  if (error) redirect(back({ id, error: error.code === "P0002" ? "handled" : "failed" }));
+  if (error?.code === "P0002") await alreadyDone(supabase, m, me.id, "declined");
+  if (error) redirect(back({ id, error: "failed" }));
 
   const origin = await siteOrigin();
   await sendEmail(

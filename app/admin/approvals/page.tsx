@@ -11,13 +11,13 @@ import { createClient } from "@/lib/supabase/server";
 import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
 import { HistoryList } from "@/components/admin/HistoryList";
 import { memberHistory } from "@/lib/member-history";
+import { alreadyDoneMessage } from "@/lib/already-done";
 import { approveListing, declineListing, sendBackListing } from "./actions";
 
 export const metadata: Metadata = { title: "Approvals" };
 export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
-  handled: "Another admin already handled this listing, so nothing changed.",
   gone: "That listing no longer exists.",
   note: "Add a note saying what to change before sending it back.",
   long: "Keep the note under 2,000 characters.",
@@ -32,7 +32,9 @@ function ago(iso: string | null): string {
   return `Submitted ${days} days ago`;
 }
 
-type Props = { searchParams: Promise<{ id?: string; done?: string; who?: string; error?: string }> };
+type Props = {
+  searchParams: Promise<{ id?: string; done?: string; who?: string; error?: string; again?: string; by?: string; what?: string; at?: string }>;
+};
 
 export default async function ApprovalsPage({ searchParams }: Props) {
   const params = await searchParams;
@@ -72,10 +74,12 @@ export default async function ApprovalsPage({ searchParams }: Props) {
             ? `${params.who} is live. A “You’re live” email is on its way.`
             : params.done === "declined"
               ? `Declined ${params.who}. They’ve been emailed.`
-              : `Sent back to ${params.who} with your note.`}
+              : `Sent back to ${params.who} with your note. They’ve been emailed.`}
+          {params.again && " (Your click went through once; the repeat was ignored, so they got one email.)"}
         </FormMessage>
       )}
-      {params.error && <FormMessage>{ERRORS[params.error] ?? ERRORS.failed}</FormMessage>}
+      {params.error === "handled" && <FormMessage tone="note">{alreadyDoneMessage(params)}</FormMessage>}
+      {params.error && params.error !== "handled" && <FormMessage>{ERRORS[params.error] ?? ERRORS.failed}</FormMessage>}
 
       {!current ? (
         <div className="rounded-[18px] border border-card-line bg-white p-8 text-center">
@@ -182,17 +186,22 @@ export default async function ApprovalsPage({ searchParams }: Props) {
                 />
               </label>
               <div className="flex flex-wrap items-center gap-2.5 border-t border-line pt-3.5">
-                <button formAction={approveListing} className={`${primaryButton} min-h-11 rounded-[11px] px-[18px] text-sm`}>
+                <ConfirmSubmit
+                  formAction={approveListing}
+                  busyLabel="Publishing…"
+                  className={`${primaryButton} min-h-11 rounded-[11px] px-[18px] text-sm`}
+                >
                   Approve &amp; publish
-                </button>
+                </ConfirmSubmit>
                 <Link href={`/admin/approvals/${current.row.id}/edit`} className={smallButton}>
                   Edit before approving
                 </Link>
-                <button formAction={sendBackListing} className={smallButton}>
+                <ConfirmSubmit formAction={sendBackListing} busyLabel="Sending…" className={smallButton}>
                   Send back with note
-                </button>
+                </ConfirmSubmit>
                 <ConfirmSubmit
                   formAction={declineListing}
+                  busyLabel="Declining…"
                   question={`Decline ${fullName(current.member)}? Their listing won’t go live and they’ll be emailed. This is recorded with your name.`}
                   className={`${smallButton} ml-auto text-[#8a2a1f]`}
                 >
