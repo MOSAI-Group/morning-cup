@@ -1,21 +1,18 @@
-import { alreadyDoneMessage } from "@/lib/already-done";
 import { Discussion } from "@/components/admin/Discussion";
 import { applicationNotes } from "@/lib/application-notes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
 import { HistoryList } from "@/components/admin/HistoryList";
-import { FormMessage, smallButton, textareaClass } from "@/components/flow/ui";
+import { FormMessage } from "@/components/flow/ui";
 import { requireAdmin } from "@/lib/auth";
 import { memberHistory } from "@/lib/member-history";
 import { createClient } from "@/lib/supabase/server";
-import { reinstateMember, removeMember } from "../actions";
 
 export const metadata: Metadata = { title: "Member history" };
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; by?: string; what?: string; at?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string }> };
 
 const STATUS: Record<string, string> = {
   active: "Live",
@@ -28,15 +25,8 @@ const STATUS: Record<string, string> = {
   archived: "Deleted their profile",
 };
 
-const ERRORS: Record<string, string> = {
-  reason: "Write the reason first. It’s kept in their history.",
-  long: "Keep the reason under 2,000 characters.",
-  not_allowed: "You can’t remove this person. Admins can’t remove themselves or other admins.",
-  failed: "That didn’t work. Please try again.",
-};
-
 // One member's chain of custody: every application step and removal, with
-// who did it. Also where an admin removes a member, or reinstates one.
+// who did it. Removing or reinstating is on its own page (./remove).
 export default async function MemberHistoryPage({ params, searchParams }: Props) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const viewer = await requireAdmin(`/admin/members/${id}`);
@@ -79,6 +69,12 @@ export default async function MemberHistoryPage({ params, searchParams }: Props)
           {!["removed", "declined", "archived"].includes(m.status) && m.id !== me.id && (
             <Link href={inApprovals ? `/admin/approvals/${m.id}/edit` : `/admin/members/${m.id}/edit`}>Edit listing</Link>
           )}
+          {canRemove && (
+            <Link href={`/admin/members/${m.id}/remove`} className="text-[#8a2a1f]">
+              Remove
+            </Link>
+          )}
+          {m.status === "removed" && <Link href={`/admin/members/${m.id}/remove`}>Reinstate</Link>}
         </span>
       </div>
 
@@ -86,8 +82,6 @@ export default async function MemberHistoryPage({ params, searchParams }: Props)
         <FormMessage tone="success">{name} was removed. Their listing is out of the directory and the reason is recorded below.</FormMessage>
       )}
       {sp.done === "reinstated" && <FormMessage tone="success">{name} was reinstated. The reason is recorded below.</FormMessage>}
-      {sp.error === "handled" && <FormMessage tone="note">{alreadyDoneMessage(sp, false)}</FormMessage>}
-      {sp.error && sp.error !== "handled" && <FormMessage>{ERRORS[sp.error] ?? ERRORS.failed}</FormMessage>}
 
       <section aria-labelledby="history-h" className={panel}>
         <h2 id="history-h" className="m-0 text-[20px] font-extrabold">
@@ -118,57 +112,6 @@ export default async function MemberHistoryPage({ params, searchParams }: Props)
         </section>
       )}
 
-      {canRemove && (
-        <section aria-labelledby="remove-h" className={panel}>
-          <h2 id="remove-h" className="m-0 text-[20px] font-extrabold">
-            Remove from Morning Cup
-          </h2>
-          <p className="m-0 text-sm leading-normal text-body">
-            Their listing leaves the directory, they can no longer sign in to the member area or message anyone, and they
-            can’t join again with this email address. Their referral history stays. They aren’t emailed. You can reinstate
-            them later.
-          </p>
-          <form action={removeMember} className="flex flex-col gap-3">
-            <input type="hidden" name="member_id" value={m.id} />
-            <label className="flex flex-col gap-2 text-sm font-semibold text-[#3a3a3a]">
-              Reason (required, kept in their history; only admins see it)
-              <textarea name="reason" rows={3} maxLength={2000} required className={textareaClass} />
-            </label>
-            <div>
-              <ConfirmSubmit
-                question={`Remove ${name} from Morning Cup? This is recorded with your name.`}
-                busyLabel="Removing…"
-                className={`${smallButton} text-[#8a2a1f]`}
-              >
-                Remove {m.first_name}
-              </ConfirmSubmit>
-            </div>
-          </form>
-        </section>
-      )}
-
-      {m.status === "removed" && (
-        <section aria-labelledby="reinstate-h" className={panel}>
-          <h2 id="reinstate-h" className="m-0 text-[20px] font-extrabold">
-            Reinstate
-          </h2>
-          <p className="m-0 text-sm leading-normal text-body">
-            Undoes the removal. If their listing had been approved it goes live again; if not, it goes back to Approvals.
-          </p>
-          <form action={reinstateMember} className="flex flex-col gap-3">
-            <input type="hidden" name="member_id" value={m.id} />
-            <label className="flex flex-col gap-2 text-sm font-semibold text-[#3a3a3a]">
-              Reason (required, kept in their history)
-              <textarea name="reason" rows={3} maxLength={2000} required className={textareaClass} />
-            </label>
-            <div>
-              <ConfirmSubmit question={`Reinstate ${name}?`} busyLabel="Reinstating…" className={smallButton}>
-                Reinstate {m.first_name}
-              </ConfirmSubmit>
-            </div>
-          </form>
-        </section>
-      )}
     </>
   );
 }

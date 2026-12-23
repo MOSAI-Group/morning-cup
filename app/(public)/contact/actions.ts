@@ -3,7 +3,7 @@
 import { siteOrigin } from "@/lib/auth";
 import { supabaseConfigured } from "@/lib/env";
 import { SENDER } from "@/lib/email/layout";
-import { emailContext, sendEmail } from "@/lib/email/send";
+import { adminRecipients, emailContext, sendEmail } from "@/lib/email/send";
 import { contactNoticeEmail } from "@/lib/email/templates";
 import { createPublicClient } from "@/lib/supabase/public";
 import { CONTACT_TOPICS, type ContactState } from "./topics";
@@ -11,7 +11,8 @@ import { CONTACT_TOPICS, type ContactState } from "./topics";
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 // Saves a Contact form message (contact_messages table) and emails it to
-// hello@, with Reply-To set to the visitor so organizers can answer directly.
+// hello@ and every admin, with Reply-To set to the visitor so they can answer
+// directly.
 export async function sendContactMessage(_prev: ContactState, form: FormData): Promise<ContactState> {
   const value = (k: string) => String(form.get(k) ?? "").trim();
   const fields = { name: value("name"), email: value("email"), topic: value("topic"), message: value("message") };
@@ -44,12 +45,18 @@ export async function sendContactMessage(_prev: ContactState, form: FormData): P
     };
   }
   const label = CONTACT_TOPICS.find((t) => t.value === topic)?.label ?? topic;
+  // To the Morning Cup inbox and to every admin.
   try {
-    await sendEmail(
-      SENDER,
-      contactNoticeEmail(await emailContext(await siteOrigin()), { ...fields, topic: label }),
-      { replyTo: { email: fields.email, name: fields.name } },
-    );
+    const [ctx, admins] = await Promise.all([emailContext(await siteOrigin()), adminRecipients()]);
+    const email = contactNoticeEmail(ctx, { ...fields, topic: label });
+    const seen = new Set<string>();
+    const to = [SENDER, ...admins].filter((r) => {
+      const k = r.email.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    await Promise.all(to.map((r) => sendEmail(r, email, { replyTo: { email: fields.email, name: fields.name } })));
   } catch (e) {
     console.error("[contact] Couldn't email the notice:", e);
   }

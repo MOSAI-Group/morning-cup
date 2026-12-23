@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RowMenu, type RowMenuItem } from "@/components/admin/RowMenu";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -82,19 +83,19 @@ export default async function AdminMembersPage({ searchParams }: Props) {
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0 md:hidden">
         {rows.map((m) => (
           <li key={m.id} className="flex flex-col gap-2 rounded-2xl border border-card-line bg-white p-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <span className="text-[16px] font-bold">
-                {m.first_name} {m.last_name}
-                {m.role !== "member" && <span className="ml-2 text-xs font-semibold text-[#5e6676]">Admin</span>}
-              </span>
-              <span className="text-sm">
-                <StatusText m={m} waiting={waiting.has(m.id)} />
-              </span>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[16px] font-bold">
+                  {m.first_name} {m.last_name}
+                  {m.role !== "member" && <span className="ml-2 text-xs font-semibold text-[#5e6676]">Admin</span>}
+                </span>
+                <span className="text-sm">
+                  <StatusText m={m} waiting={waiting.has(m.id)} />
+                </span>
+              </div>
+              <RowMenu label={`Options for ${m.first_name} ${m.last_name}`} items={menuItems(m, viewer.member!)} />
             </div>
             <span className="text-sm text-[#4a4a4a]">{businessNames(m)}</span>
-            <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[#edf0f5] pt-2.5 text-sm">
-              <Actions m={m} own={m.id === viewer.member!.id} />
-            </div>
           </li>
         ))}
         {rows.length === 0 && (
@@ -110,8 +111,8 @@ export default async function AdminMembersPage({ searchParams }: Props) {
               <th scope="col" className="px-3.5 py-3">Member</th>
               <th scope="col" className="px-3.5 py-3">Business</th>
               <th scope="col" className="px-3.5 py-3">Status</th>
-              <th scope="col" className="px-3.5 py-3">
-                <span className="sr-only">Actions</span>
+              <th scope="col" className="w-16 px-3.5 py-3">
+                <span className="sr-only">Options</span>
               </th>
             </tr>
           </thead>
@@ -126,10 +127,8 @@ export default async function AdminMembersPage({ searchParams }: Props) {
                 <td className="px-3.5 py-3">
                   <StatusText m={m} waiting={waiting.has(m.id)} />
                 </td>
-                <td className="px-3.5 py-3 text-right whitespace-nowrap">
-                  <span className="inline-flex gap-4">
-                    <Actions m={m} own={m.id === viewer.member!.id} />
-                  </span>
+                <td className="px-3.5 py-2 text-right">
+                  <RowMenu label={`Options for ${m.first_name} ${m.last_name}`} items={menuItems(m, viewer.member!)} />
                 </td>
               </tr>
             ))}
@@ -166,33 +165,38 @@ function businessNames(m: Row) {
 function StatusText({ m, waiting }: { m: Row; waiting: boolean }) {
   return (
     <>
-      {STATUS[m.status] ?? m.status}
+      {m.status === "active" ? (
+        <span className="rounded-full bg-[#1f6b3a] px-2.5 py-1 text-[11px] font-extrabold tracking-[0.6px] text-white uppercase">
+          Live
+        </span>
+      ) : (
+        <span className="text-[#5e6676]">{STATUS[m.status] ?? m.status}</span>
+      )}
       {waiting && <span className="ml-2 rounded-full bg-[#fff1d6] px-2 py-0.5 text-xs font-bold text-[#7a4700]">Edit waiting</span>}
     </>
   );
 }
 
-function Actions({ m, own }: { m: Row; own: boolean }) {
+type Me = { id: string; role: string };
+type MenuRow = Row & { role: string };
+
+// View (live listings), History, Edit, Remove (or Reinstate), as the person
+// may. The database still checks each action.
+function menuItems(m: MenuRow, me: Me): RowMenuItem[] {
+  const own = m.id === me.id;
   const inApprovals = ["pending", "sent_back", "draft"].includes(m.status);
-  return (
-    <>
-      {m.status === "active" && (
-        <Link href={`/members/${m.slug}`} target="_blank" className="font-semibold">
-          View
-        </Link>
-      )}
-      <Link href={`/admin/members/${m.id}`} className="font-semibold">
-        History
-      </Link>
-      {m.status === "removed" || m.status === "declined" ? null : own ? (
-        <Link href="/portal/listing" className="font-bold">
-          Edit (your portal)
-        </Link>
-      ) : (
-        <Link href={inApprovals ? `/admin/approvals/${m.id}/edit` : `/admin/members/${m.id}/edit`} className="font-bold">
-          Edit
-        </Link>
-      )}
-    </>
-  );
+  const items: RowMenuItem[] = [];
+  if (m.status === "active") items.push({ label: "View listing", href: `/members/${m.slug}`, newTab: true });
+  items.push({ label: "History", href: `/admin/members/${m.id}` });
+  if (!own && m.status === "active") items.push({ label: "Send a message", href: `/admin/messages/new?to=${m.id}` });
+  if (!["removed", "declined"].includes(m.status))
+    items.push(
+      own
+        ? { label: "Edit (your portal)", href: "/portal/listing" }
+        : { label: "Edit", href: inApprovals ? `/admin/approvals/${m.id}/edit` : `/admin/members/${m.id}/edit` },
+    );
+  const canRemove = !own && m.status !== "removed" && m.role !== "super_admin" && (m.role !== "admin" || me.role === "super_admin");
+  if (canRemove) items.push({ label: "Remove", href: `/admin/members/${m.id}/remove`, danger: true });
+  if (m.status === "removed") items.push({ label: "Reinstate", href: `/admin/members/${m.id}/remove` });
+  return items;
 }

@@ -195,10 +195,11 @@ export function contactNoticeEmail(
         `<strong>${escapeHtml(c.name)}</strong> · ${block.link(c.email, `mailto:${c.email}`)}<div style="margin-top:4px;color:#5E6676">${escapeHtml(c.topic)}</div>`,
       ) +
       block.paragraph(multiline(c.message)) +
-      block.paragraph("Reply to this email to answer them directly.", {
-        small: true,
-      }),
-    reason: "Sent from the Contact page on the Morning Cup website.",
+      block.paragraph(
+        `Reply to this email to answer them directly. Every admin got this email, so mark it handled in the ${block.link("admin dashboard", `${ctx.siteUrl}/admin/contact`)} once you have, so no one answers twice.`,
+        { small: true },
+      ),
+    reason: "Sent to Morning Cup admins from the Contact page on the website.",
     preferences: false,
   });
 }
@@ -508,6 +509,50 @@ export function applicationNoteEmail(
       block.button("Read and reply", n.url) +
       block.paragraph("The application stays waiting until an admin approves, sends it back or declines it.", { small: true }),
     reason: "You get this because you’re a Morning Cup admin.",
+    preferences: false,
+  });
+}
+
+// To a member when the admins write to them as Morning Cup (a notification
+// or a conversation they can reply to). Always sent: it's from the group.
+export function adminMessageEmail(
+  ctx: EmailContext,
+  m: { firstName: string; subject: string; message: string; threadUrl: string; canReply: boolean },
+): Email {
+  return build("admin_message", ctx, {
+    subject: `Morning Cup: ${m.subject}`,
+    preview: m.message.slice(0, 90),
+    body:
+      block.heading(escapeHtml(m.subject)) +
+      block.paragraph(`Hi ${escapeHtml(m.firstName)}, here’s a message from Morning Cup.`) +
+      block.panel(multiline(m.message.length > 1500 ? `${m.message.slice(0, 1500)}…` : m.message)) +
+      block.button(m.canReply ? "Read and reply" : "Read it in the portal", m.threadUrl) +
+      block.paragraph(
+        m.canReply
+          ? "Your reply goes to the Morning Cup admins. Signing in only takes your email address."
+          : "This is a notice from Morning Cup; replies aren’t open on it. Use the Contact page if you have a question.",
+        { small: true },
+      ),
+    reason: "Sent by the Morning Cup admins to members.",
+    preferences: false,
+  });
+}
+
+// To the admins when a member replies to a Morning Cup conversation.
+export function adminThreadReplyEmail(
+  ctx: EmailContext,
+  m: { memberName: string; subject: string; message: string; threadUrl: string },
+): Email {
+  return build("admin_message_reply", ctx, {
+    subject: `${m.memberName} replied: ${m.subject}`,
+    preview: m.message.slice(0, 90),
+    body:
+      block.heading(`${escapeHtml(m.memberName)} replied`) +
+      block.paragraph(`To the Morning Cup message “${escapeHtml(m.subject)}”.`) +
+      block.panel(multiline(m.message.length > 1500 ? `${m.message.slice(0, 1500)}…` : m.message)) +
+      block.button("Read and reply", m.threadUrl) +
+      block.paragraph("Every admin got this email. Replies are sent as Morning Cup.", { small: true }),
+    reason: "Sent to Morning Cup admins.",
     preferences: false,
   });
 }

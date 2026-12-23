@@ -31,6 +31,76 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"admin_posts": {
+                  Row: {
+                    "author_id": string | null,"body": string,"created_at": string,"from_admin": boolean,"id": number,"thread_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"body": string,"created_at"?: string,"from_admin": boolean,"id"?: never,"thread_id": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"body"?: string,"created_at"?: string,"from_admin"?: boolean,"id"?: never,"thread_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_posts_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "admin_posts_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "admin_posts_thread_id_fkey"
+      columns: ["thread_id"]
+isOneToOne: false
+      referencedRelation: "admin_threads"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"admin_threads": {
+                  Row: {
+                    "admin_read_at": string | null,"created_at": string,"created_by": string | null,"id": string,"kind": string,"last_at": string,"member_id": string,"member_read_at": string | null,"subject": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_read_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"last_at"?: string,"member_id": string,"member_read_at"?: string | null,"subject": string
+                  }
+                  Update: {
+                    "admin_read_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"last_at"?: string,"member_id"?: string,"member_read_at"?: string | null,"subject"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_threads_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "admin_threads_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "admin_threads_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "admin_threads_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"application_notes": {
                   Row: {
                     "author_id": string | null,"body": string,"created_at": string,"id": number,"member_id": string,"tagged": (string)[]
@@ -798,6 +868,16 @@ isOneToOne: false
 "admin_referral_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_send_message":
+{ Args: { "p_body": string,"p_kind": string,"p_member_ids": (string)[],"p_subject": string }; Returns: {
+              "email": string,"first_name": string,"member_id": string,"thread_id": string
+            }[]
+                           },
+"admin_thread_unread":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "for_admins": number,"mine": number
+            }[]
+                           },
 "approve_listing":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
@@ -848,6 +928,9 @@ isOneToOne: false
 "propose_listing_change":
 { Args: { "p_changes": Json,"p_kind": string,"p_member_id": string }; Returns: string
                            },
+"read_admin_thread":
+{ Args: { "p_thread_id": string }; Returns: undefined
+                           },
 "record_activity":
 { Args: { "p_device"?: string,"p_signed_in"?: boolean }; Returns: undefined
                            },
@@ -883,6 +966,11 @@ isOneToOne: false
 "remove_sample_members":
 { Args: Record<PropertyKey, never>; Returns: {
               "kept_super_admin": boolean,"removed": number
+            }[]
+                           },
+"reply_admin_thread":
+{ Args: { "p_body": string,"p_thread_id": string }; Returns: {
+              "from_admin": boolean,"member_email": string,"member_first_name": string,"member_name": string,"subject": string
             }[]
                            },
 "restore_listing":

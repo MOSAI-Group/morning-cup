@@ -53,6 +53,10 @@ async function cropToFile(img: HTMLImageElement, c: Crop, name: string): Promise
   return new File([blob], `${name.replace(/\.[^.]+$/, "") || "headshot"}.jpg`, { type: "image/jpeg" });
 }
 
+// Once agreed on this page, the logo rules aren't asked again for a second
+// business's logo.
+let logoRulesAgreed = false;
+
 export function ImageField({ name, kind, currentUrl, error, onPreview }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(currentUrl);
@@ -63,6 +67,9 @@ export function ImageField({ name, kind, currentUrl, error, onPreview }: Props) 
   const [cropping, setCropping] = useState<{ url: string; name: string; crop: Crop | null } | null>(null);
   const [chosen, setChosen] = useState<{ url: string; name: string; crop: Crop } | null>(null);
   const committed = useRef<FileList | null>(null);
+  // Logos: the rules are shown, and agreed to, before the file picker opens.
+  const [rules, setRules] = useState(false);
+  const [agreed, setAgreed] = useState(logoRulesAgreed);
 
   function setFiles(el: HTMLInputElement | null, files: File[]) {
     if (!el) return;
@@ -132,6 +139,7 @@ export function ImageField({ name, kind, currentUrl, error, onPreview }: Props) 
   const isLogo = kind === "logo";
   const label = isLogo ? "Logo" : "Headshot";
   return (
+    <div className="flex flex-col gap-3">
     <div className="flex items-center gap-[18px]">
       <div
         className={`flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden text-xs text-[#6b7790] ${
@@ -156,7 +164,13 @@ export function ImageField({ name, kind, currentUrl, error, onPreview }: Props) 
           aria-hidden="true"
         />
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={smallButton} onClick={() => input.current?.click()} disabled={busy}>
+          <button
+            type="button"
+            className={smallButton}
+            onClick={() => (isLogo && !logoRulesAgreed ? setRules(true) : input.current?.click())}
+            disabled={busy}
+            aria-expanded={isLogo ? rules : undefined}
+          >
             {busy ? "Preparing…" : preview ? `Change ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`}
           </button>
           {chosen && !busy && (
@@ -167,7 +181,7 @@ export function ImageField({ name, kind, currentUrl, error, onPreview }: Props) 
         </div>
         <span className="text-[13px] font-normal text-[#5e6676]">
           {isLogo
-            ? "PNG or SVG with a transparent background."
+            ? "A proper logo file: PNG or SVG, ideally with a transparent background. No screenshots or photos."
             : "A clear photo of your face, at least 600 px wide. You’ll position it next."}
         </span>
         {(problem || error) && <span className="text-[13px] font-semibold text-[#b42318]">{problem ?? error}</span>}
@@ -180,6 +194,53 @@ export function ImageField({ name, kind, currentUrl, error, onPreview }: Props) 
           }}
         />
       )}
+    </div>
+        {isLogo && rules && (
+          <div role="group" aria-labelledby={`${name}-rules-h`} className="flex max-w-[520px] flex-col gap-2.5 rounded-[14px] border border-[#f3d9a4] bg-[#fff8e8] p-4 text-sm leading-normal text-[#4a3a1a]">
+            <strong id={`${name}-rules-h`} className="text-[15px] text-ink">
+              Before you upload: your logo needs to be a proper logo file
+            </strong>
+            <ul className="m-0 flex flex-col gap-1 pl-5">
+              <li>
+                <strong>PNG or SVG</strong> are best, ideally with a transparent background.
+              </li>
+              <li>
+                <strong>JPG</strong> only if the logo fills the image right to the edges.
+              </li>
+              <li>
+                <strong>Not accepted:</strong> a screenshot of a flyer or website, or a phone photo of a business card or
+                sign. Listings with these are sent back.
+              </li>
+            </ul>
+            <span>Don’t have a logo file? Ask whoever designed your logo, or leave it blank for now and add it later.</span>
+            <label className="flex items-start gap-2.5 font-semibold text-ink">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-navy"
+              />
+              My file is a proper logo file, not a screenshot or a photo.
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={smallButton}
+                disabled={!agreed}
+                onClick={() => {
+                  logoRulesAgreed = true;
+                  setRules(false);
+                  input.current?.click();
+                }}
+              >
+                Choose logo file
+              </button>
+              <button type="button" className={smallButton} onClick={() => setRules(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
     </div>
   );
 }

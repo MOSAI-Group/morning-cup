@@ -30,8 +30,11 @@ export default async function PortalLayout({
   const viewer = await requireMember("/portal");
   const m = viewer.member;
   const supabase = await createClient();
-  const { data: counts } = await supabase.rpc("unread_counts").single();
-  const unread = Number(counts?.messages ?? 0) + Number(counts?.inquiries ?? 0);
+  const [{ data: counts }, { data: mc }] = await Promise.all([
+    supabase.rpc("unread_counts").single(),
+    supabase.rpc("admin_thread_unread").single(),
+  ]);
+  const unread = Number(counts?.messages ?? 0) + Number(counts?.inquiries ?? 0) + Number(mc?.mine ?? 0);
 
   return (
     <div className="min-h-screen bg-light pb-24 md:pb-0">

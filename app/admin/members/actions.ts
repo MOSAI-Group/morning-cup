@@ -10,7 +10,10 @@ import { doneParams, lastMemberStep } from "@/lib/already-done";
 // super admin can remove an admin; nobody can remove the super admin or
 // themselves) and records it with the reason in the member's history.
 
-const back = (id: string, params: Record<string, string>) => `/admin/members/${id}?${new URLSearchParams(params)}`;
+// Done: back to their history, where the step now shows. Otherwise: back to
+// the Remove page with the problem.
+const back = (id: string, params: Record<string, string>) =>
+  `/admin/members/${id}${params.done ? "" : "/remove"}?${new URLSearchParams(params)}`;
 const ID = /^[0-9a-f-]{36}$/i;
 
 // Already done: by this admin (a repeat tap) counts as success; otherwise say who.

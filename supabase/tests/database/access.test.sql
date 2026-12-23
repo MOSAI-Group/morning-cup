@@ -761,6 +761,54 @@ select throws_ok($$ select public.add_application_note(tests.member_id('cc-disc'
 select is((select count(*)::int from public.application_notes where member_id = tests.member_id('cc-disc')), 3,
   'Discussion: the notes stay on record after the decision');
 
+------------------------------------------------------------------------------
+-- Messages from Morning Cup (admins to members)
+------------------------------------------------------------------------------
+
+select tests.act_as('cc.member@example.com');
+select throws_ok($$ select * from public.admin_send_message(array[tests.member_id('cc-member')], 'Hi', 'Hello', 'notice') $$,
+  '42501', null, 'Morning Cup messages: members can''t send them');
+select tests.act_as('cc.admin@example.com');
+select is((select count(*)::int from public.admin_send_message(array[tests.member_id('cc-member'), gen_random_uuid()], 'Dues', 'A notice.', 'notice')),
+  1, 'Morning Cup messages: an admin sends a notification, only to real current members');
+select is((select count(*)::int from public.admin_send_message(array[tests.member_id('quinn-draft')], 'Draft', 'x', 'notice')),
+  0, 'Morning Cup messages: nothing goes to a listing that isn''t live or paused');
+select is((select count(*)::int from public.admin_send_message(array[tests.member_id('cc-member')], 'Check-in', 'How are things?', 'conversation')),
+  1, 'Morning Cup messages: an admin starts a conversation');
+select throws_ok($$ select * from public.admin_send_message(array[tests.member_id('cc-member')], 'x', 'y', 'chat') $$,
+  '22023', null, 'Morning Cup messages: only notification or conversation');
+
+select tests.act_as('cc.member@example.com');
+select is((select mine::int from public.admin_thread_unread()), 2, 'Morning Cup messages: the member has 2 unread');
+select is((select count(*)::int from public.admin_threads), 2, 'Morning Cup messages: the member sees their own threads');
+select throws_ok($$ select * from public.reply_admin_thread((select id from public.admin_threads where subject = 'Dues'), 'ok') $$,
+  '42501', null, 'Morning Cup messages: no replies to a notification');
+select lives_ok($$ select * from public.reply_admin_thread((select id from public.admin_threads where subject = 'Check-in'), 'All good!') $$,
+  'Morning Cup messages: the member replies to a conversation');
+select lives_ok($$ select public.read_admin_thread((select id from public.admin_threads where subject = 'Dues')) $$,
+  'Morning Cup messages: opening one marks it read');
+select is((select mine::int from public.admin_thread_unread()), 0, 'Morning Cup messages: replying and opening leave none unread');
+select is((select for_admins::int from public.admin_thread_unread()), 0, 'Morning Cup messages: members see no admin count');
+select throws_ok($$ insert into public.admin_posts (thread_id, from_admin, body) values ((select id from public.admin_threads limit 1), true, 'x') $$,
+  '42501', null, 'Morning Cup messages: nobody writes posts directly');
+
+select tests.act_as('member@example.com');
+select is((select count(*)::int from public.admin_threads), 0, 'Morning Cup messages: other members see none of them');
+select is((select count(*)::int from public.admin_posts), 0, 'Morning Cup messages: or their posts');
+select throws_ok($$ select * from public.reply_admin_thread((select id from public.admin_threads limit 1), 'hi') $$,
+  'P0002', null, 'Morning Cup messages: and can''t reply to them');
+
+select tests.act_as('cc.admin2@example.com');
+select is((select for_admins::int from public.admin_thread_unread()), 1, 'Morning Cup messages: every admin sees the new reply');
+select is((select count(*)::int from public.admin_posts p join public.admin_threads t on t.id = p.thread_id where t.subject = 'Check-in'), 2,
+  'Morning Cup messages: another admin reads the conversation');
+select lives_ok($$ select * from public.reply_admin_thread((select id from public.admin_threads where subject = 'Check-in'), 'Glad to hear it.') $$,
+  'Morning Cup messages: another admin replies');
+select is((select for_admins::int from public.admin_thread_unread()), 0, 'Morning Cup messages: replying marks it read for admins');
+
+select tests.act_as_visitor();
+select throws_ok($$ select count(*) from public.admin_threads $$, '42501', null, 'Morning Cup messages: visitors can''t read them');
+
 select tests.reset();
 select * from finish();
 rollback;
