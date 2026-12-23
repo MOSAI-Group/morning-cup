@@ -110,12 +110,12 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
             ) : (
               <>
                 <strong>{unusual.length} referral amounts look unusual.</strong> They stay out of the homepage total until
-                an admin confirms or corrects them.
+                you confirm or correct them.
               </>
             )}
           </p>
           <Link
-            href="/admin/referrals?show=flagged"
+            href="/admin/activity?tab=referrals&show=flagged"
             className="inline-flex min-h-11 items-center rounded-[11px] bg-[#9a5a00] px-4 text-sm font-bold text-white no-underline hover:bg-[#7a4700] hover:text-white"
           >
             {unusual.length === 1 ? "Check it" : "Check them"}
