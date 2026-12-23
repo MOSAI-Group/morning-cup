@@ -40,12 +40,15 @@ type Target = {
   businesses: BusinessRow[];
   // Set when an admin edits someone else's listing from Approvals.
   adminEditId: string | null;
-  // The member's own listing that's already approved, edited from the portal.
-  // Changes go live at once, and the database logs each one for Undo.
+  // The listing is already approved (active or paused).
   live: boolean;
-  // An admin editing someone else's live listing: the change is saved for a
-  // second admin to approve instead (listing_changes).
+  // Edits to a live listing are saved for an admin to approve
+  // (listing_changes) instead of going live: a member's own, an admin's own,
+  // and an admin's to someone else's. Only the super admin's go live at once.
   propose: boolean;
+  // The member's own edits still waiting, by kind, so saving again keeps a
+  // photo or logo they uploaded in the waiting edit.
+  pending: { profile?: Record<string, unknown>; businesses?: Record<string, unknown> };
 };
 
 const LIVE = ["active", "paused"];
@@ -85,19 +88,32 @@ async function target(form: FormData): Promise<Target | ListingFormState> {
       adminEditId: id,
       live,
       propose,
+      pending: {},
     };
   }
 
   if (viewer.member?.status === "archived")
     return { message: "This listing has been closed." };
   const live = !!viewer.member && !IN_JOIN_FLOW.includes(viewer.member.status);
+  const propose = live && viewer.member?.role !== "super_admin";
+  const pending: Target["pending"] = {};
+  if (propose && viewer.member) {
+    const { data } = await supabase
+      .from("listing_changes")
+      .select("kind, changes")
+      .eq("member_id", viewer.member.id)
+      .eq("proposed_by", viewer.member.id)
+      .eq("status", "pending");
+    for (const c of data ?? []) pending[c.kind as "profile" | "businesses"] = c.changes as Record<string, unknown>;
+  }
   return {
     supabase,
     member: viewer.member,
     businesses: viewer.businesses,
     adminEditId: null,
     live,
-    propose: false,
+    propose,
+    pending,
   };
 }
 
@@ -136,7 +152,8 @@ const sameColor = (a: string | null, b: string | null) =>
   (a ?? DEFAULT_COLOR).toLowerCase() === (b ?? DEFAULT_COLOR).toLowerCase();
 
 const afterSave = (t: Target, form: FormData, next: string) => {
-  if (t.propose) return `/admin/members/${t.adminEditId}/edit?proposed=1`;
+  if (t.propose && t.adminEditId) return `/admin/members/${t.adminEditId}/edit?proposed=1`;
+  if (t.propose) return `/portal/listing?tab=${next === "/join/business" ? "about" : "business"}&sent=1`;
   if (t.adminEditId && t.live) return `/admin/members/${t.adminEditId}/edit?saved=1`;
   if (t.adminEditId) return `/admin/approvals/${t.adminEditId}/edit?saved=1`;
   if (t.live)
@@ -144,8 +161,8 @@ const afterSave = (t: Target, form: FormData, next: string) => {
   return text(form, "intent") === "later" ? "/join?saved=1" : next;
 };
 
-// Saves an admin's edit to someone else's live listing for a second admin,
-// and emails the other admins. Returns a form error, or nothing when saved.
+// Saves an edit to a live listing for an admin to approve, and emails the
+// admins (but not the one who made it). Returns a form error, or nothing.
 async function proposeChange(
   t: Target,
   kind: "profile" | "businesses",
@@ -167,6 +184,7 @@ async function proposeChange(
       adminName: me ? `${me.first_name} ${me.last_name}` : "An admin",
       memberName: `${member.first_name} ${member.last_name}`,
       reviewUrl: `${origin}/admin/changes`,
+      own: me?.id === member.id,
     });
     for (const a of admins.filter((a) => a.email !== me?.email)) await sendEmail(a, email);
   } catch (e) {
@@ -219,6 +237,7 @@ export async function saveProfile(
 
   if (t.propose && t.member) {
     const changes: Record<string, unknown> = { ...values };
+    if (t.pending.profile?.headshot_path) changes.headshot_path = t.pending.profile.headshot_path;
     if (headshot) {
       try {
         changes.headshot_path = await upload(t.supabase, "headshots", t.member.id, "headshot", headshot);
@@ -385,9 +404,11 @@ export async function saveBusinesses(
 
   if (t.propose) {
     const list: Record<string, unknown>[] = [];
+    const waiting = ((t.pending.businesses?.businesses as Record<string, unknown>[] | undefined) ?? []);
     for (const [i, p] of parsed.entries()) {
       const old = t.businesses.find((b) => b.id === p.id);
-      let logo_path = old?.logo_path ?? null;
+      const was = p.id ? waiting.find((w) => w.id === p.id) : waiting[i] && !waiting[i].id ? waiting[i] : undefined;
+      let logo_path = (was?.logo_path as string | null | undefined) ?? old?.logo_path ?? null;
       if (p.logo) {
         try {
           logo_path = await upload(t.supabase, "logos", member.id, `logo-${(p.id ?? "new").slice(0, 8)}`, p.logo);

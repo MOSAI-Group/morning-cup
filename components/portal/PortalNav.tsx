@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { unreadCount } from "@/app/portal/messages/unread";
+import { unreadCount, type Unread } from "@/app/portal/messages/unread";
 import {
   ArrowUpRight,
+  Bell,
   Chat,
   Home,
   Pencil,
@@ -34,6 +35,12 @@ const ITEMS = [
     Icon: Chat,
   },
   {
+    href: "/portal/notifications",
+    label: "Notifications",
+    short: null,
+    Icon: Bell,
+  },
+  {
     href: "/portal/referrals/new",
     label: "Send a referral",
     short: null,
@@ -53,10 +60,12 @@ function isCurrent(path: string, href: string) {
 }
 
 // Menu on the left from tablet width up (Member Portal canvas).
-// The unread bubble on Messages: new member messages plus visitor messages.
-// Starts from the count the page was rendered with, then refreshes after
-// every move within the portal (the menu itself doesn't re-render).
-function useUnread(initial: number) {
+// The unread bubbles: Messages (new member and visitor messages) and
+// Notifications (from Morning Cup). Starts from the counts the page was
+// rendered with, then refreshes after every move within the portal (the menu
+// itself doesn't re-render).
+const NONE: Unread = { messages: 0, notifications: 0 };
+function useUnread(initial: Unread) {
   const path = usePathname();
   const search = useSearchParams().toString();
   const [count, setCount] = useState(initial);
@@ -83,7 +92,7 @@ function Bubble({ count, className = "" }: { count: number; className?: string }
   );
 }
 
-export function PortalSideNav({ children, unread: initial = 0 }: { children?: React.ReactNode; unread?: number }) {
+export function PortalSideNav({ children, unread: initial = NONE }: { children?: React.ReactNode; unread?: Unread }) {
   const path = usePathname();
   const unread = useUnread(initial);
   return (
@@ -106,7 +115,8 @@ export function PortalSideNav({ children, unread: initial = 0 }: { children?: Re
           >
             <Icon size={18} />
             {label}
-            {href === "/portal/messages" && <Bubble count={unread} className="ml-auto" />}
+            {href === "/portal/messages" && <Bubble count={unread.messages} className="ml-auto" />}
+            {href === "/portal/notifications" && <Bubble count={unread.notifications} className="ml-auto" />}
           </Link>
         );
       })}
@@ -116,7 +126,7 @@ export function PortalSideNav({ children, unread: initial = 0 }: { children?: Re
 }
 
 // Tab bar along the bottom on phones (Dashboard phone canvas).
-export function PortalTabBar({ unread: initial = 0 }: { unread?: number }) {
+export function PortalTabBar({ unread: initial = NONE }: { unread?: Unread }) {
   const path = usePathname();
   const unread = useUnread(initial);
   return (
@@ -137,12 +147,32 @@ export function PortalTabBar({ unread: initial = 0 }: { unread?: number }) {
           >
             <span className="relative">
               <Icon size={20} />
-              {href === "/portal/messages" && <Bubble count={unread} className="absolute -top-2 -right-3" />}
+              {href === "/portal/messages" && <Bubble count={unread.messages} className="absolute -top-2 -right-3" />}
             </span>
             {short}
           </Link>
         );
       })}
     </nav>
+  );
+}
+
+// On phones, where the tab bar is full, Notifications is a bell in the top bar.
+export function NotificationBell({ unread: initial = NONE }: { unread?: Unread }) {
+  const path = usePathname();
+  const unread = useUnread(initial);
+  const current = isCurrent(path, "/portal/notifications");
+  return (
+    <Link
+      href="/portal/notifications"
+      aria-label={`Notifications${unread.notifications ? `, ${unread.notifications} unread` : ""}`}
+      aria-current={current ? "page" : undefined}
+      className={`relative grid size-9 place-items-center rounded-full no-underline md:hidden ${
+        current ? "bg-[#e7edf8] text-navy" : "text-[#3a3a3a] hover:bg-light hover:text-navy"
+      }`}
+    >
+      <Bell size={20} />
+      <Bubble count={unread.notifications} className="absolute -top-0.5 -right-0.5" />
+    </Link>
   );
 }

@@ -184,7 +184,6 @@ export function MessagesVisual() {
         <div className="flex gap-1 text-xs font-bold">
           <span className="rounded-full bg-navy px-3 py-1.5 text-white">Inbox</span>
           <span className="px-3 py-1.5 text-[#4a5568]">Archived</span>
-          <span className="px-3 py-1.5 text-[#4a5568]">From Morning Cup</span>
         </div>
         <div className="flex items-center gap-2.5 border-b border-line pb-3">
           <Avatar member={PRIYA} size={36} shape="circle" className="text-xs" />

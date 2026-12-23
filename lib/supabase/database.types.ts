@@ -65,14 +65,14 @@ isOneToOne: false
                   ]
                 },"admin_threads": {
                   Row: {
-                    "admin_read_at": string | null,"created_at": string,"created_by": string | null,"id": string,"kind": string,"last_at": string,"member_id": string,"member_read_at": string | null,"subject": string
+                    "admin_read_at": string | null,"allow_replies": boolean,"created_at": string,"created_by": string | null,"id": string,"last_at": string,"member_id": string,"member_read_at": string | null,"subject": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_read_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"last_at"?: string,"member_id": string,"member_read_at"?: string | null,"subject": string
+                    "admin_read_at"?: string | null,"allow_replies"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"last_at"?: string,"member_id": string,"member_read_at"?: string | null,"subject": string
                   }
                   Update: {
-                    "admin_read_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"last_at"?: string,"member_id"?: string,"member_read_at"?: string | null,"subject"?: string
+                    "admin_read_at"?: string | null,"allow_replies"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"last_at"?: string,"member_id"?: string,"member_read_at"?: string | null,"subject"?: string
                   }
                   Relationships: [
                     {
@@ -868,8 +868,8 @@ isOneToOne: false
 "admin_referral_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"admin_send_message":
-{ Args: { "p_body": string,"p_kind": string,"p_member_ids": (string)[],"p_subject": string }; Returns: {
+"admin_send_notification":
+{ Args: { "p_allow_replies": boolean,"p_body": string,"p_member_ids": (string)[] }; Returns: {
               "email": string,"first_name": string,"member_id": string,"thread_id": string
             }[]
                            },
@@ -970,7 +970,7 @@ isOneToOne: false
                            },
 "reply_admin_thread":
 { Args: { "p_body": string,"p_thread_id": string }; Returns: {
-              "from_admin": boolean,"member_email": string,"member_first_name": string,"member_name": string,"subject": string
+              "allow_replies": boolean,"from_admin": boolean,"member_email": string,"member_first_name": string,"member_name": string,"subject": string
             }[]
                            },
 "restore_listing":
@@ -993,6 +993,9 @@ isOneToOne: false
 { Args: { "p_body": string,"p_to": string }; Returns: {
               "conversation_id": string,"notify": boolean,"recipient_email": string,"recipient_first_name": string
             }[]
+                           },
+"set_admin_thread_replies":
+{ Args: { "p_allow": boolean,"p_thread_id": string }; Returns: undefined
                            },
 "set_member_role":
 { Args: { "p_member_id": string,"p_role": Database["public"]['Enums']["member_role"] }; Returns: undefined

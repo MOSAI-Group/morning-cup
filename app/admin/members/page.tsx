@@ -188,7 +188,7 @@ function menuItems(m: MenuRow, me: Me): RowMenuItem[] {
   const items: RowMenuItem[] = [];
   if (m.status === "active") items.push({ label: "View listing", href: `/members/${m.slug}`, newTab: true });
   items.push({ label: "History", href: `/admin/members/${m.id}` });
-  if (!own && m.status === "active") items.push({ label: "Send a message", href: `/admin/messages/new?to=${m.id}` });
+  if (!own && m.status === "active") items.push({ label: "Send a notification", href: `/admin/notifications/new?to=${m.id}` });
   if (!["removed", "declined"].includes(m.status))
     items.push(
       own

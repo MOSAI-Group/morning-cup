@@ -55,7 +55,7 @@ const ROWS: Row[] = [
 
 const ASKS = [
   "Come to meetings when you can. The directory works because people know each other.",
-  "Keep your listing current. You can change it any time from your portal.",
+  "Keep your listing current. Change it any time from your portal; an admin approves each change before it shows.",
   "Use a clear photo of yourself and a proper logo file (PNG or SVG). No screenshots of flyers or photos of business cards.",
   "Follow the Member Guidelines: keep it factual, respectful and about your business.",
   "Use contact details you get here only to follow up, never for mailing lists.",
@@ -87,7 +87,7 @@ export default async function HowItWorksPage() {
     },
     {
       q: "Why does a listing need approving?",
-      a: "Every listing is checked by a Morning Cup admin before it goes live, so the directory stays real people and real businesses. If something needs changing, they send it back with a note.",
+      a: "Every listing, and every later change to it, is checked by a Morning Cup admin before it goes live, so the directory stays real people and real businesses. If something needs changing, they send it back with a note.",
     },
     {
       q: "Can I list more than one business?",

@@ -470,8 +470,21 @@ export function newMessageEmail(
 // To the other admins when an admin edits someone else's live listing.
 export function changeWaitingEmail(
   ctx: EmailContext,
-  c: { adminName: string; memberName: string; reviewUrl: string },
+  c: { adminName: string; memberName: string; reviewUrl: string; own?: boolean },
 ): Email {
+  if (c.own)
+    return build("change_waiting", ctx, {
+      subject: `${c.memberName} edited their listing`,
+      preview: `${c.memberName} changed their listing. It goes live once an admin approves it.`,
+      body:
+        block.heading("A listing edit to approve") +
+        block.paragraph(
+          `<strong>${escapeHtml(c.memberName)}</strong> edited their own listing. The change goes live once an admin approves it.`,
+        ) +
+        block.button("Review the edit", c.reviewUrl) +
+        block.paragraph("The first admin to check it decides; the others will see it’s been handled.", { small: true }),
+      reason: "You get this because you’re a Morning Cup admin.",
+    });
   return build("change_waiting", ctx, {
     subject: `An edit to ${c.memberName}’s listing needs a second admin`,
     preview: `${c.adminName} edited ${c.memberName}’s listing. The first admin to check it approves or rejects it.`,
@@ -513,24 +526,24 @@ export function applicationNoteEmail(
   });
 }
 
-// To a member when the admins write to them as Morning Cup (a notification
-// or a conversation they can reply to). Always sent: it's from the group.
+// To a member when the admins send them a notification as Morning Cup (with
+// replies on or off). Always sent: it's from the group.
 export function adminMessageEmail(
   ctx: EmailContext,
-  m: { firstName: string; subject: string; message: string; threadUrl: string; canReply: boolean },
+  m: { firstName: string; message: string; threadUrl: string; canReply: boolean },
 ): Email {
   return build("admin_message", ctx, {
-    subject: `Morning Cup: ${m.subject}`,
+    subject: "A notification from Morning Cup",
     preview: m.message.slice(0, 90),
     body:
-      block.heading(escapeHtml(m.subject)) +
-      block.paragraph(`Hi ${escapeHtml(m.firstName)}, here’s a message from Morning Cup.`) +
+      block.heading("A notification from Morning Cup") +
+      block.paragraph(`Hi ${escapeHtml(m.firstName)}, here’s a notification from Morning Cup.`) +
       block.panel(multiline(m.message.length > 1500 ? `${m.message.slice(0, 1500)}…` : m.message)) +
       block.button(m.canReply ? "Read and reply" : "Read it in the portal", m.threadUrl) +
       block.paragraph(
         m.canReply
           ? "Your reply goes to the Morning Cup admins. Signing in only takes your email address."
-          : "This is a notice from Morning Cup; replies aren’t open on it. Use the Contact page if you have a question.",
+          : "Replies aren’t open on this notification. Use the Contact page if you have a question.",
         { small: true },
       ),
     reason: "Sent by the Morning Cup admins to members.",
@@ -538,7 +551,7 @@ export function adminMessageEmail(
   });
 }
 
-// To the admins when a member replies to a Morning Cup conversation.
+// To the admins when a member replies to a Morning Cup notification.
 export function adminThreadReplyEmail(
   ctx: EmailContext,
   m: { memberName: string; subject: string; message: string; threadUrl: string },
@@ -548,11 +561,37 @@ export function adminThreadReplyEmail(
     preview: m.message.slice(0, 90),
     body:
       block.heading(`${escapeHtml(m.memberName)} replied`) +
-      block.paragraph(`To the Morning Cup message “${escapeHtml(m.subject)}”.`) +
+      block.paragraph(`To the Morning Cup notification “${escapeHtml(m.subject)}”.`) +
       block.panel(multiline(m.message.length > 1500 ? `${m.message.slice(0, 1500)}…` : m.message)) +
       block.button("Read and reply", m.threadUrl) +
       block.paragraph("Every admin got this email. Replies are sent as Morning Cup.", { small: true }),
     reason: "Sent to Morning Cup admins.",
     preferences: false,
+  });
+}
+
+// To a member when an admin approves or rejects an edit they made to their
+// own listing.
+export function ownEditDecisionEmail(
+  ctx: EmailContext,
+  m: { firstName: string; approved: boolean; note: string | null; listingUrl: string; profileUrl: string },
+): Email {
+  return build(m.approved ? "own_edit_approved" : "own_edit_rejected", ctx, {
+    subject: m.approved ? "Your listing changes are live" : "Your listing changes weren’t approved",
+    preview: m.approved
+      ? "An admin approved your changes. They’re in the directory now."
+      : "An admin looked at your changes and didn’t approve them.",
+    body: m.approved
+      ? block.heading("Your changes are live") +
+        block.paragraph(`Hi ${escapeHtml(m.firstName)}, an admin approved the changes to your listing. They’re in the directory now.`) +
+        block.button("See your profile", m.profileUrl)
+      : block.heading("Your changes weren’t approved") +
+        block.paragraph(
+          `Hi ${escapeHtml(m.firstName)}, an admin looked at the changes to your listing and didn’t approve them, so your listing stays as it was.`,
+        ) +
+        (m.note ? block.panel(multiline(m.note)) : "") +
+        block.button("Edit your listing", m.listingUrl) +
+        block.paragraph("Questions? Reply to this email.", { small: true }),
+    reason: "You get this because you edited your Morning Cup listing.",
   });
 }

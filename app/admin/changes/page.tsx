@@ -28,8 +28,8 @@ const stamp = (iso: string) =>
   });
 
 const DONE: Record<string, string> = {
-  approved: "Approved. The change is live now.",
-  rejected: "Rejected. The listing stays as it was.",
+  approved: "Approved. The change is live now. If it was their own edit, they’ve been emailed.",
+  rejected: "Rejected. The listing stays as it was. If it was their own edit, they’ve been emailed.",
   withdrawn: "Withdrawn. The listing stays as it was.",
 };
 
@@ -42,7 +42,7 @@ export default async function ChangesPage({ searchParams }: Props) {
   const viewer = await requireAdmin("/admin/changes");
   const me = viewer.member!.id;
   const supabase = await createClient();
-  const select = `id, kind, changes, before, status, note, created_at, decided_at, proposed_by,
+  const select = `id, kind, changes, before, status, note, created_at, decided_at, proposed_by, member_id,
     member:members!listing_changes_member_id_fkey(first_name, last_name, slug),
     proposer:members!listing_changes_proposed_by_fkey(first_name, last_name),
     decider:members!listing_changes_decided_by_fkey(first_name, last_name)`;
@@ -61,8 +61,8 @@ export default async function ChangesPage({ searchParams }: Props) {
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[30px] font-extrabold tracking-[-0.6px]">Edits to approve</h1>
         <span className="text-[15px] text-body">
-          When an admin edits someone else’s live listing, a second admin checks it before it goes live. First come, first
-          served; you can’t approve your own.
+          Every change to a live listing waits here until an admin approves it: members’ edits to their own listings, and
+          admins’ edits. First come, first served; you can’t approve your own.
         </span>
       </div>
       {params.done && <FormMessage tone="success">{DONE[params.done] ?? "Done."}</FormMessage>}
@@ -76,6 +76,7 @@ export default async function ChangesPage({ searchParams }: Props) {
       {(pending ?? []).map((c) => {
         const groups = describeChange(c.kind, c.before as never, c.changes as never, names);
         const mine = c.proposed_by === me;
+        const own = c.proposed_by === c.member_id;
         return (
           <section key={c.id} aria-label={`Edit to ${name(c.member)}’s listing`} className={panel}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -88,7 +89,7 @@ export default async function ChangesPage({ searchParams }: Props) {
                 )}
               </h2>
               <span className="text-sm text-[#5e6676]">
-                Edited by {mine ? "you" : name(c.proposer)} · {relativeDay(c.created_at)}
+                {mine ? "Edited by you" : own ? "Their own edit" : `Edited by ${name(c.proposer)}`} · {relativeDay(c.created_at)}
               </span>
             </div>
             {groups.length === 0 ? (
@@ -128,7 +129,7 @@ export default async function ChangesPage({ searchParams }: Props) {
                   <form action={rejectChange} className="m-0 flex flex-[1_1_320px] flex-wrap items-end gap-2">
                     <input type="hidden" name="id" value={c.id} />
                     <label className="flex flex-[1_1_220px] flex-col gap-1 text-sm font-semibold">
-                      Note for {name(c.proposer).split(" ")[0]} (optional)
+                      Note for {name(c.proposer).split(" ")[0]} (optional{own ? ", emailed to them" : ""})
                       <input name="note" maxLength={500} className={`${inputClass} h-11`} />
                     </label>
                     <ConfirmSubmit busyLabel="Rejecting…" className={smallButton}>
@@ -148,12 +149,12 @@ export default async function ChangesPage({ searchParams }: Props) {
             Edit history
           </h2>
           <span className="text-sm text-[#5e6676]">
-            Every admin edit to someone else’s listing: who made it, and who approved or rejected it. Edits that go live
-            without a second admin show one name.
+            Every edit to a live listing: who made it, and who approved or rejected it. Edits that went live without
+            approval show one name.
           </span>
         </div>
         {past.length === 0 ? (
-          <p className="m-0 text-sm text-[#5e6676]">No admin edits yet.</p>
+          <p className="m-0 text-sm text-[#5e6676]">No edits yet.</p>
         ) : (
           <ul className="m-0 flex list-none flex-col p-0 text-sm">
             {past.map((h, i) => (
