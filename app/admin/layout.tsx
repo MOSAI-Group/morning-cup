@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AdminNav } from "@/components/admin/AdminNav";
+import { AdminMenuButton, AdminNav } from "@/components/admin/AdminNav";
 import { SignOut } from "@/components/flow/ui";
 import { Logo } from "@/components/site/Logo";
 import { DirectoryButton } from "@/components/site/DirectoryButton";
@@ -15,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin · Morning Cup" }, robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-// Admin Portal canvas: navy header, menu on the left (a scrolling row on phones).
+// Admin Portal canvas: navy header, menu on the left (behind a menu button on phones).
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const viewer = await requireAdmin("/admin");
   const me = viewer.member!;
@@ -30,6 +30,26 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       .neq("proposed_by", me.id),
   ]);
   const due = settings?.review_due_date ? shortDate(settings.review_due_date) : null;
+  const menu = [
+    { href: "/admin", label: "Overview" },
+    { href: "/admin/approvals", label: "Approvals", badge: count || null },
+    { href: "/admin/members", label: "Members" },
+    { href: "/admin/changes", label: "Edits to approve", badge: toApprove || null },
+    { href: "/admin/review", label: "Quarterly review", badge: due },
+    { href: "/admin/referrals", label: "Referrals" },
+    { href: "/admin/analytics", label: "Site analytics" },
+    { href: "/admin/content", label: "Site content" },
+    { href: "/admin/former-members", label: "Former members" },
+    ...(me.role === "super_admin"
+      ? [
+          { href: "/admin/activity", label: "All activity", badge: "Only you" },
+          { href: "/admin/sign-ins", label: "Sign-in log", badge: "Only you" },
+          { href: "/admin/emails", label: "Emails sent", badge: "Only you" },
+          { href: "/admin/super", label: "Super admin", badge: "Only you" },
+        ]
+      : []),
+  ];
+  const signOut = <SignOut className="text-[15px] text-[#5e6676] no-underline hover:text-navy hover:underline" />;
 
   return (
     <div className="min-h-screen bg-light">
@@ -56,34 +76,20 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </span>
           </div>
         </div>
-        {me.status !== "archived" && (
-          <div className="flex items-center border-t border-white/10 px-5 py-2 sm:hidden">
-            <ModeSwitch current="admin" tone="dark" />
-          </div>
-        )}
+        {/* Phones: the mode switch on the left, the admin menu on the right. */}
+        <div className="relative flex items-center gap-3 border-t border-white/10 px-4 py-2 md:hidden">
+          {me.status !== "archived" && (
+            <span className="sm:hidden">
+              <ModeSwitch current="admin" tone="dark" />
+            </span>
+          )}
+          <AdminMenuButton items={menu} footer={signOut} />
+        </div>
       </header>
       <div className="mx-auto flex max-w-[1360px] flex-col gap-6 px-5 pt-6 pb-14 md:flex-row md:items-start md:gap-7 md:px-6 md:pt-7">
         <AdminNav
-          items={[
-            { href: "/admin", label: "Overview" },
-            { href: "/admin/approvals", label: "Approvals", badge: count || null },
-            { href: "/admin/members", label: "Members" },
-            { href: "/admin/changes", label: "Edits to approve", badge: toApprove || null },
-            { href: "/admin/review", label: "Quarterly review", badge: due },
-            { href: "/admin/referrals", label: "Referrals" },
-            { href: "/admin/analytics", label: "Site analytics" },
-            { href: "/admin/content", label: "Site content" },
-            { href: "/admin/former-members", label: "Former members" },
-            ...(me.role === "super_admin"
-              ? [
-                  { href: "/admin/activity", label: "All activity", badge: "Only you" },
-                  { href: "/admin/sign-ins", label: "Sign-in log", badge: "Only you" },
-                  { href: "/admin/emails", label: "Emails sent", badge: "Only you" },
-                  { href: "/admin/super", label: "Super admin", badge: "Only you" },
-                ]
-              : []),
-          ]}
-          footer={<SignOut className="text-[15px] text-[#5e6676] no-underline hover:text-navy hover:underline" />}
+          items={menu}
+          footer={signOut}
         />
         <main id="main" className="flex min-w-0 flex-col gap-[22px] md:flex-[999_1_720px]">
           {children}

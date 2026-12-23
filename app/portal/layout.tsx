@@ -68,7 +68,7 @@ export default async function PortalLayout({
           </div>
         </div>
         {isAdmin(viewer) && (
-          <div className="flex justify-center border-t border-line px-4 py-2 sm:hidden">
+          <div className="flex items-center border-t border-line px-4 py-2 sm:hidden">
             <ModeSwitch current="profile" tone="light" />
           </div>
         )}
