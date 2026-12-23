@@ -58,7 +58,7 @@ export async function approveListing(form: FormData) {
     liveEmail(await emailContext(origin), { firstName: m.first_name, profileUrl: `${origin}/members/${m.slug}` }),
   );
   revalidatePath("/admin", "layout"); // the waiting count in the nav
-  redirect(back({ done: "approved", who: `${m.first_name} ${m.last_name}` }));
+  redirect(back({ done: "approved", who: `${m.first_name} ${m.last_name}`, m: m.id }));
 }
 
 export async function sendBackListing(form: FormData) {

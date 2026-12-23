@@ -1,3 +1,4 @@
+import { MakeShareImageFor } from "@/components/admin/ShareImageMaker";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminListingEditor } from "@/components/admin/AdminListingEditor";
@@ -24,6 +25,7 @@ export default async function AdminEditMember({ params, searchParams }: Props) {
       notice={
         <>
           {saved && <FormMessage tone="success">Saved. The change is live.</FormMessage>}
+          {saved && <MakeShareImageFor memberId={id} />}
           {proposed && (
             <FormMessage tone="success">
               Saved for approval. The other admins have been emailed; it goes live once one of them approves it.

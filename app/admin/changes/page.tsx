@@ -1,3 +1,4 @@
+import { MakeShareImageFor } from "@/components/admin/ShareImageMaker";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
@@ -13,7 +14,7 @@ import { approveChange, rejectChange } from "./actions";
 export const metadata: Metadata = { title: "Edits to approve" };
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ done?: string; error?: string; page?: string; by?: string; what?: string; at?: string }> };
+type Props = { searchParams: Promise<{ done?: string; m?: string; error?: string; page?: string; by?: string; what?: string; at?: string }> };
 
 const HISTORY_PAGE = 30;
 const stamp = (iso: string) =>
@@ -65,6 +66,7 @@ export default async function ChangesPage({ searchParams }: Props) {
         </span>
       </div>
       {params.done && <FormMessage tone="success">{DONE[params.done] ?? "Done."}</FormMessage>}
+      {params.done === "approved" && params.m && <MakeShareImageFor memberId={params.m} />}
       {params.error === "handled" && <FormMessage tone="note">{alreadyDoneMessage(params, false)}</FormMessage>}
       {params.error === "failed" && <FormMessage>That didn’t work. Please try again.</FormMessage>}
 

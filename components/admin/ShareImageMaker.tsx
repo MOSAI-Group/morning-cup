@@ -2,13 +2,13 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { smallButton } from "@/components/flow/ui";
-import { saveShareImage } from "@/app/admin/share-images/actions";
+import { saveShareImage, shareJobsFor } from "@/app/admin/share-images/actions";
 import { makeShareImage } from "@/lib/share-image";
 import type { ShareJob } from "@/lib/share-images";
 
-// Members' share images are drawn in an admin's browser, one at a time, while
-// they use the admin area. One queue for the page, so the background maker
-// and the dashboard's button never draw the same image twice.
+// Members' share images are drawn in the browser, one at a time, right after
+// a listing changes: on the page a member or admin lands on after saving,
+// approving or undoing. One queue for the page, so nothing is drawn twice.
 
 type State = { queued: number; done: number; failed: number; running: boolean };
 let state: State = { queued: 0, done: 0, failed: 0, running: false };
@@ -72,21 +72,28 @@ function useQueue() {
   );
 }
 
-// In the admin layout: quietly makes any missing or out-of-date images a few
-// seconds after an admin page opens.
-export function ShareImageBackground({ jobs }: { jobs: ShareJob[] }) {
+// On the page after a listing changes: makes that member's image, if their
+// details changed what it shows. Draws nothing otherwise.
+export function MakeShareImageFor({ memberId }: { memberId: string }) {
   useEffect(() => {
-    if (!jobs.length) return;
-    const t = setTimeout(() => enqueue(jobs), 3000);
-    return () => clearTimeout(t);
-  }, [jobs]);
+    let live = true;
+    shareJobsFor([memberId])
+      .then((jobs) => live && enqueue(jobs))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [memberId]);
   return null;
 }
 
 // On the super admin dashboard: where things stand, and a button to start now.
-export function ShareImageStatus({ jobs, total }: { jobs: ShareJob[]; total: number }) {
+export function ShareImageStatus({ jobs, total, autoStart = false }: { jobs: ShareJob[]; total: number; autoStart?: boolean }) {
   const q = useQueue();
   const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    if (autoStart && jobs.length) enqueue(jobs);
+  }, [autoStart, jobs]);
   const left = Math.max(jobs.length - q.done - q.failed, 0);
 
   if (!jobs.length) return <p className="m-0 text-[15px] text-body">All {total} members’ share images are up to date.</p>;

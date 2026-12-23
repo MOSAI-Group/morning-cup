@@ -10,8 +10,6 @@ import { fullName, storageUrl } from "@/lib/directory-shared";
 import { requireAdmin } from "@/lib/auth";
 import { shortDate } from "@/lib/review";
 import { ActivityPing } from "@/components/site/ActivityPing";
-import { ShareImageBackground } from "@/components/admin/ShareImageMaker";
-import { shareJobs } from "@/lib/share-images";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin · Morning Cup" }, robots: { index: false } };
@@ -32,7 +30,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       .neq("proposed_by", me.id),
   ]);
   const due = settings?.review_due_date ? shortDate(settings.review_due_date) : null;
-  const jobs = await shareJobs().catch(() => []);
   const menu = [
     { href: "/admin", label: "Overview" },
     { href: "/admin/approvals", label: "Approvals", badge: count || null },
@@ -57,7 +54,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen bg-light">
       <ActivityPing />
-      <ShareImageBackground jobs={jobs} />
       <header className="bg-footer">
         <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3 px-4 py-3 md:gap-4 md:px-6">
           <Link href="/admin" aria-label="Admin home" className="flex items-center gap-2.5 no-underline">

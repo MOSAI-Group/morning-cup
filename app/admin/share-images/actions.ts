@@ -1,17 +1,31 @@
 "use server";
 
-import { requireAdmin } from "@/lib/auth";
+import { getViewer, isAdmin } from "@/lib/auth";
 import { getDirectory } from "@/lib/directory";
 import { sharePathFor, shareKey } from "@/lib/share-image";
-import { shareDetails } from "@/lib/share-images";
+import { shareDetails, shareJobs, type ShareJob } from "@/lib/share-images";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// Saves one member's share image, drawn in an admin's browser. It's kept only
-// if it was drawn from the member's current details (key), so a stale
-// drawing can't replace a newer one.
+// Share images are made in the browser of whoever just changed a listing: the
+// member saving their own, or the admin who edited or approved it.
+async function mayMake(memberId: string): Promise<boolean> {
+  const viewer = await getViewer();
+  return isAdmin(viewer) || viewer?.member?.id === memberId;
+}
+
+// The images these members need, if any (none when theirs is current).
+export async function shareJobsFor(memberIds: string[]): Promise<ShareJob[]> {
+  const allowed: string[] = [];
+  for (const id of memberIds.slice(0, 20)) if (await mayMake(id)) allowed.push(id);
+  if (!allowed.length) return [];
+  return (await shareJobs()).filter((j) => allowed.includes(j.memberId));
+}
+
+// Saves one member's share image. It's kept only if it was drawn from the
+// member's current details (key), so a stale drawing can't replace a newer one.
 export async function saveShareImage(form: FormData): Promise<{ ok: boolean }> {
-  await requireAdmin("/admin");
   const memberId = String(form.get("member_id") ?? "");
+  if (!(await mayMake(memberId))) return { ok: false };
   const key = String(form.get("key") ?? "");
   const file = form.get("file");
   if (!(file instanceof File) || file.type !== "image/jpeg" || file.size === 0 || file.size > 2_000_000) return { ok: false };

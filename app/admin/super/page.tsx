@@ -218,12 +218,12 @@ export default async function SuperAdminPage({ searchParams }: Props) {
           </h2>
           <span className="text-[15px] text-body">
             When a profile link is shared on Facebook, LinkedIn or in a text, it shows the member’s own image: their
-            name, title, businesses and photo. Images are made automatically in the background whenever an admin has
-            the admin area open, and remade when a member’s details change. Until then, the main Morning Cup image is
-            shown.
+            name, title, businesses and photo. A new image is made automatically when a listing is approved, and
+            whenever a member or admin saves a change to it. If one is ever missing, the main Morning Cup image shows
+            until it’s made here.
           </span>
         </div>
-        <ShareImageStatus jobs={shareJobs_} total={directory.length} />
+        <ShareImageStatus jobs={shareJobs_} total={directory.length} autoStart={params.saved === "undo"} />
       </section>
 
       <section aria-labelledby="admins-h" className={panel}>

@@ -1,3 +1,4 @@
+import { MakeShareImageFor } from "@/components/admin/ShareImageMaker";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/directory/Avatar";
@@ -38,7 +39,7 @@ function ago(iso: string | null): string {
 }
 
 type Props = {
-  searchParams: Promise<{ id?: string; done?: string; who?: string; error?: string; again?: string; by?: string; what?: string; at?: string; noted?: string; note?: string }>;
+  searchParams: Promise<{ id?: string; done?: string; who?: string; error?: string; again?: string; m?: string; by?: string; what?: string; at?: string; noted?: string; note?: string }>;
 };
 
 export default async function ApprovalsPage({ searchParams }: Props) {
@@ -89,6 +90,7 @@ export default async function ApprovalsPage({ searchParams }: Props) {
           {params.again && " (Your click went through once; the repeat was ignored, so they got one email.)"}
         </FormMessage>
       )}
+      {params.done === "approved" && params.m && <MakeShareImageFor memberId={params.m} />}
       {params.error === "handled" && (
         <FormMessage tone="note">
           {params.note
