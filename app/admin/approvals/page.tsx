@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/directory/Avatar";
 import { FormMessage, primaryButton, smallButton, textareaClass } from "@/components/flow/ui";
-import { ProfileView } from "@/components/profile/ProfileView";
+import { SubmittedListing } from "@/components/admin/SubmittedListing";
 import { getIndustries } from "@/lib/directory";
-import { fullName, paragraphs, specialty } from "@/lib/directory-shared";
+import { fullName } from "@/lib/directory-shared";
 import { describeFlags } from "@/lib/listing-input";
 import { toPublicMember } from "@/lib/listing-view";
 import { createClient } from "@/lib/supabase/server";
@@ -108,8 +108,8 @@ export default async function ApprovalsPage({ searchParams }: Props) {
           <p className="m-0 mt-1 text-body">New listings show up here, and every admin gets an email when one arrives.</p>
         </div>
       ) : (
-        <div className="flex flex-wrap items-start gap-5">
-          <section aria-label="Waiting listings" className="flex min-w-0 flex-[1_1_280px] flex-col gap-1 rounded-[18px] border border-card-line bg-white p-2.5">
+        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(300px,1fr)_minmax(0,2fr)] md:grid-rows-[auto_1fr]">
+          <section aria-label="Waiting listings" className="order-1 flex min-w-0 flex-col gap-1 rounded-[18px] border border-card-line bg-white p-2.5 md:col-start-1 md:row-start-1">
             {listings.map(({ row, member }) => {
               const on = row.id === current.row.id;
               return (
@@ -143,61 +143,58 @@ export default async function ApprovalsPage({ searchParams }: Props) {
             })}
           </section>
 
-          <section aria-label="Listing preview" className="flex min-w-0 flex-[2_1_480px] flex-col gap-[18px] rounded-[18px] border border-card-line bg-white p-5 md:p-7">
-            <div className="flex items-center gap-4">
-              <Avatar member={current.member} size={72} className="text-2xl" />
-              <span className="flex min-w-0 flex-col gap-[3px]">
-                <span className="font-display text-[26px] font-extrabold">{fullName(current.member)}</span>
-                <span className="font-semibold text-link">{current.member.businesses.map((b) => b.name).join(" · ")}</span>
-                <span className="text-[13px] text-[#5e6676]">
-                  {[current.member.title, current.row.email, current.row.phone].filter(Boolean).join(" · ")}
-                </span>
-              </span>
-            </div>
-
+          <aside
+            aria-label={`Admin tools for ${fullName(current.member)}`}
+            className="order-3 flex min-w-0 flex-col gap-4 md:sticky md:top-6 md:col-start-1 md:row-start-2 md:self-start"
+          >
             {current.row.wording_flags.length > 0 && (
               <div role="note" className="rounded-xl border border-[#f3dfae] bg-[#fff6e0] px-3.5 py-3 text-sm leading-normal text-[#4a3b12]">
                 Possible Guidelines §4 issue: the listing uses {describeFlags(current.row.wording_flags)}. Consider editing
                 before approving.
               </div>
             )}
-
-            {current.member.businesses.map((b) => (
-              <div key={b.id} className="flex flex-col gap-3 border-t border-line pt-4 first-of-type:border-0 first-of-type:pt-0">
-                {current.member.businesses.length > 1 && <h2 className="m-0 text-lg font-bold">{b.name}</h2>}
-                <span className="text-[13px] text-[#5e6676]">
-                  {[b.industry ?? "No industry", specialty(b) && `shown as “${specialty(b)}”`].filter(Boolean).join(" · ")}
+            <form className="flex flex-col gap-3.5 rounded-xl border-2 border-navy bg-[#f8faff] p-4">
+              <h2 className="m-0 text-base font-extrabold">Decide</h2>
+              <input type="hidden" name="member_id" value={current.row.id} />
+              <label className="flex flex-col gap-2 text-sm font-semibold text-[#3a3a3a]">
+                <span className="flex flex-col gap-0.5">
+                  Note to the member
+                  <span className="text-[13px] font-normal text-[#5e6676]">
+                    Needed to send it back; optional to decline. Included in the email to them, and kept in the history.
+                  </span>
                 </span>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[13px] font-bold tracking-[0.6px] text-[#5e6676] uppercase">About</span>
-                  {paragraphs(b.about).map((p, i) => (
-                    <p key={i} className="m-0 text-base leading-relaxed">
-                      {p}
-                    </p>
-                  ))}
-                  {!b.about && <span className="text-[#5e6676]">Not filled in</span>}
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[13px] font-bold tracking-[0.6px] text-[#5e6676] uppercase">Looking to be referred to</span>
-                  <span className="text-base leading-relaxed">{b.ideal_referral || "Not filled in"}</span>
-                </div>
+                <textarea
+                  name="note"
+                  rows={3}
+                  maxLength={2000}
+                  placeholder="e.g. Could you tone down the headline? Our Guidelines ask listings to stay factual."
+                  className={textareaClass}
+                />
+              </label>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <ConfirmSubmit
+                  formAction={approveListing}
+                  busyLabel="Publishing…"
+                  className={`${primaryButton} min-h-11 rounded-[11px] px-[18px] text-sm`}
+                >
+                  Approve &amp; publish
+                </ConfirmSubmit>
+                <Link href={`/admin/approvals/${current.row.id}/edit`} className={smallButton}>
+                  Edit before approving
+                </Link>
+                <ConfirmSubmit formAction={sendBackListing} busyLabel="Sending…" className={smallButton}>
+                  Send back with note
+                </ConfirmSubmit>
+                <ConfirmSubmit
+                  formAction={declineListing}
+                  busyLabel="Declining…"
+                  question={`Decline ${fullName(current.member)}? Their listing won’t go live and they’ll be emailed. This is recorded with your name.`}
+                  className={`${smallButton} text-[#8a2a1f]`}
+                >
+                  Decline
+                </ConfirmSubmit>
               </div>
-            ))}
-
-            <details className="rounded-xl border border-card-line">
-              <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-navy">See it as a profile page</summary>
-              <div inert className="border-t border-card-line">
-                <ProfileView member={current.member} contact={{ email: current.row.email, phone: current.row.phone }} />
-              </div>
-            </details>
-
-            <section aria-labelledby="history-h" className="flex flex-col gap-3 rounded-xl border border-card-line p-4">
-              <h2 id="history-h" className="m-0 text-base font-extrabold">
-                History
-              </h2>
-              <HistoryList events={history} />
-            </section>
-
+            </form>
             <section
               id="discussion"
               aria-labelledby="discussion-h"
@@ -225,48 +222,29 @@ export default async function ApprovalsPage({ searchParams }: Props) {
                 action={postApplicationNote}
               />
             </section>
+            <section aria-labelledby="history-h" className="flex flex-col gap-3 rounded-xl border border-card-line p-4">
+              <h2 id="history-h" className="m-0 text-base font-extrabold">
+                History
+              </h2>
+              <HistoryList events={history} />
+            </section>
+          </aside>
 
-            <form className="flex flex-col gap-[18px]">
-              <input type="hidden" name="member_id" value={current.row.id} />
-              <label className="flex flex-col gap-2 text-sm font-semibold text-[#3a3a3a]">
-                <span className="flex flex-col gap-0.5">
-                  Note to the member
-                  <span className="text-[13px] font-normal text-[#5e6676]">
-                    Needed to send it back; optional to decline. Included in the email to them, and kept in the history.
-                  </span>
-                </span>
-                <textarea
-                  name="note"
-                  rows={3}
-                  maxLength={2000}
-                  placeholder="e.g. Could you tone down the headline? Our Guidelines ask listings to stay factual."
-                  className={textareaClass}
-                />
-              </label>
-              <div className="flex flex-wrap items-center gap-2.5 border-t border-line pt-3.5">
-                <ConfirmSubmit
-                  formAction={approveListing}
-                  busyLabel="Publishing…"
-                  className={`${primaryButton} min-h-11 rounded-[11px] px-[18px] text-sm`}
-                >
-                  Approve &amp; publish
-                </ConfirmSubmit>
-                <Link href={`/admin/approvals/${current.row.id}/edit`} className={smallButton}>
-                  Edit before approving
-                </Link>
-                <ConfirmSubmit formAction={sendBackListing} busyLabel="Sending…" className={smallButton}>
-                  Send back with note
-                </ConfirmSubmit>
-                <ConfirmSubmit
-                  formAction={declineListing}
-                  busyLabel="Declining…"
-                  question={`Decline ${fullName(current.member)}? Their listing won’t go live and they’ll be emailed. This is recorded with your name.`}
-                  className={`${smallButton} ml-auto text-[#8a2a1f]`}
-                >
-                  Decline
-                </ConfirmSubmit>
-              </div>
-            </form>
+          <section
+            aria-label="What they submitted"
+            className="order-2 flex min-w-0 flex-col gap-[18px] rounded-[18px] border border-card-line bg-white p-5 md:col-start-2 md:row-span-2 md:row-start-1 md:p-7"
+          >
+            <div className="flex flex-wrap items-center gap-4">
+              <Avatar member={current.member} size={56} className="text-xl" />
+              <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                <span className="font-display text-[24px] font-extrabold">{fullName(current.member)}</span>
+                <span className="text-[13px] text-[#5e6676]">{ago(current.row.submitted_at)} · Waiting for approval</span>
+              </span>
+              <Link href={`/admin/approvals/${current.row.id}/preview`} className={`${smallButton} shrink-0`}>
+                Preview as a profile page →
+              </Link>
+            </div>
+            <SubmittedListing member={current.member} email={current.row.email} phone={current.row.phone} />
           </section>
         </div>
       )}

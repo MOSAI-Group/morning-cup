@@ -14,6 +14,8 @@ export const EMAIL_KINDS: Record<string, string> = {
   monday_reminder: "Monday reminder",
   inquiry: "Profile contact form",
   message_new: "New member message",
+  admin_message: "Message from Morning Cup",
+  admin_message_reply: "Member replied to Morning Cup (to admins)",
 };
 
 export const kindLabel = (t: string) => EMAIL_KINDS[t] ?? t.replace(/_/g, " ");

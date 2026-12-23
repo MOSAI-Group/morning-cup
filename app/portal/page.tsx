@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TipJarCard } from "@/components/site/TipJar";
 import { Avatar } from "@/components/directory/Avatar";
 import { FormMessage, smallButton } from "@/components/flow/ui";
 import { ShareProfile } from "@/components/portal/ShareProfile";
@@ -262,6 +263,7 @@ export default async function Dashboard() {
           </ul>
         )}
       </section>
+      <TipJarCard />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TipJarBand } from "@/components/site/TipJar";
 import { Avatar } from "@/components/directory/Avatar";
 import { ArrowRight, Clock, Pin } from "@/components/site/icons";
 import { getDirectory } from "@/lib/directory";
@@ -312,6 +313,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <TipJarBand />
     </>
   );
 }

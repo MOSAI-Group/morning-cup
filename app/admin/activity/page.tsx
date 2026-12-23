@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { inputClass, smallButton } from "@/components/flow/ui";
 import { StatusPill } from "@/components/portal/ui";
-import { CONTACT_TOPICS } from "@/app/(public)/contact/topics";
 import { ReferralWorkbench, type Params } from "@/components/admin/ReferralWorkbench";
 import { requireSuperAdmin } from "@/lib/auth";
 import { formatCents } from "@/lib/referrals";
@@ -17,7 +16,6 @@ export const dynamic = "force-dynamic";
 const TABS = [
   { key: "messages", label: "Member messages" },
   { key: "profile", label: "Profile contact forms" },
-  { key: "website", label: "Website contact form" },
   { key: "referrals", label: "Referrals" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
@@ -99,7 +97,6 @@ export default async function ActivityPage({ searchParams }: Props) {
 
       {tab === "messages" && <Messages q={q} offset={offset} page={page} open={params.c} href={href} />}
       {tab === "profile" && <ProfileForms q={q} offset={offset} page={page} href={href} />}
-      {tab === "website" && <WebsiteForms q={q} offset={offset} page={page} href={href} />}
       {tab === "referrals" && <ReferralWorkbench params={params} />}
     </>
   );
@@ -242,44 +239,3 @@ async function ProfileForms({ q, offset, page, href }: { q: string; offset: numb
   );
 }
 
-async function WebsiteForms({ q, offset, page, href }: { q: string; offset: number; page: number; href: Href }) {
-  const supabase = await createClient();
-  let query = supabase
-    .from("contact_messages")
-    .select("id, name, email, topic, message, created_at", { count: "exact" })
-    .order("created_at", { ascending: false })
-    .range(offset, offset + PAGE - 1);
-  if (q) {
-    const like = `%${q.replace(/\s+/g, "%")}%`;
-    query = query.or(`name.ilike.${like},email.ilike.${like},message.ilike.${like}`);
-  }
-  const { data, count, error } = await query;
-  if (error) return <Empty q="">Couldn’t load messages: {error.message}</Empty>;
-  const rows = data ?? [];
-  const topic = (v: string) => CONTACT_TOPICS.find((t) => t.value === v)?.label ?? v;
-  return (
-    <>
-      {rows.length === 0 ? (
-        <Empty q={q}>No one has used the website’s Contact page yet.</Empty>
-      ) : (
-        <ul className={list}>
-          {rows.map((m) => (
-            <li key={m.id} className={row}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-[15px]">
-                  <strong>{m.name}</strong> · <span className="text-body">{topic(m.topic)}</span>
-                </span>
-                <span className="text-[13px] text-[#5e6676]">{when(m.created_at)}</span>
-              </div>
-              <a href={`mailto:${m.email}`} className="self-start text-[13px]">
-                {m.email}
-              </a>
-              <p className="m-0 mt-1 text-[15px] whitespace-pre-line text-ink">{m.message}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Pager page={page} total={count ?? 0} href={href} />
-    </>
-  );
-}

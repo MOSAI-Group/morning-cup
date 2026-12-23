@@ -20,7 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const viewer = await requireAdmin("/admin");
   const me = viewer.member!;
   const supabase = await createClient();
-  const [{ count }, { data: settings }, { count: toApprove }] = await Promise.all([
+  const [{ count }, { data: settings }, { count: toApprove }, { count: toAnswer }, { data: threads }] = await Promise.all([
     supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("site_settings").select("review_due_date").single(),
     supabase
@@ -28,6 +28,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       .select("id", { count: "exact", head: true })
       .eq("status", "pending")
       .neq("proposed_by", me.id),
+    supabase.from("contact_messages").select("id", { count: "exact", head: true }).is("handled_at", null),
+    supabase.rpc("admin_thread_unread").single(),
   ]);
   const due = settings?.review_due_date ? shortDate(settings.review_due_date) : null;
   const menu = [
@@ -37,6 +39,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/changes", label: "Edits to approve", badge: toApprove || null },
     { href: "/admin/review", label: "Quarterly review", badge: due },
     { href: "/admin/referrals", label: "Referrals" },
+    { href: "/admin/messages", label: "Messages", badge: Number(threads?.for_admins ?? 0) || null },
+    { href: "/admin/contact", label: "Contact form", badge: toAnswer || null },
     { href: "/admin/analytics", label: "Site analytics" },
     { href: "/admin/content", label: "Site content" },
     { href: "/admin/former-members", label: "Former members" },

@@ -4,6 +4,7 @@ import { FormMessage } from "@/components/flow/ui";
 import { MailboxList } from "@/components/portal/MailboxList";
 import { PageTitle } from "@/components/portal/ui";
 import { Search } from "@/components/site/icons";
+import { MorningCupTab } from "@/components/portal/MorningCupTab";
 import { getMailbox, mailboxHref, parseMailboxQuery, type MailboxQuery } from "@/lib/mailbox";
 import { requireMember } from "@/lib/portal";
 import { createClient } from "@/lib/supabase/server";
@@ -25,7 +26,11 @@ export default async function MessagesPage({ searchParams }: Props) {
   const q = parseMailboxQuery(params);
   const viewer = await requireMember("/portal/messages");
   const supabase = await createClient();
-  const { items, total, page, pages } = await getMailbox(supabase, viewer.member.id, q);
+  const [{ items, total, page, pages }, { data: mc }] = await Promise.all([
+    getMailbox(supabase, viewer.member.id, q),
+    supabase.rpc("admin_thread_unread").single(),
+  ]);
+  const fromUs = Number(mc?.mine ?? 0);
   const canSend = ["active", "paused"].includes(viewer.member.status);
   const here = mailboxHref(q, { page });
   const n = Number(params.n) || 0;
@@ -82,6 +87,7 @@ export default async function MessagesPage({ searchParams }: Props) {
             <nav aria-label="Mailbox" className="flex gap-1">
               {tab("inbox", "Inbox")}
               {tab("archived", "Archived")}
+              <MorningCupTab unread={fromUs} current={false} />
             </nav>
             <form method="get" action="/portal/messages" role="search" className="relative flex min-w-0 flex-[0_1_340px]">
               {q.box !== "inbox" && <input type="hidden" name="box" value={q.box} />}
