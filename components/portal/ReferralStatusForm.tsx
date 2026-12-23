@@ -115,8 +115,8 @@ export function ReferralStatusForm({
           )}
           <p className="m-0 text-sm text-[#2f5a3c]">
             A rough figure is fine, and you can change it later. Only the group
-            total appears on the homepage; the sender and admins see this
-            amount.
+            total appears on the homepage; the sender sees this amount, and
+            Morning Cup may check it if it looks unusual.
           </p>
         </div>
       )}

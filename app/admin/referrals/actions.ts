@@ -2,14 +2,14 @@
 
 import { revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireSuperAdmin } from "@/lib/auth";
 import { parseAmount } from "@/lib/referrals";
 import { createClient } from "@/lib/supabase/server";
 
 // Confirm a flagged amount as it is, or set the right amount. Either way it
 // then counts toward the homepage total.
 export async function confirmAmount(form: FormData) {
-  await requireAdmin("/admin/referrals");
+  await requireSuperAdmin("/admin/referrals");
   const id = String(form.get("id") ?? "");
   const raw = String(form.get("amount") ?? "").trim();
   let cents: number | null = null;

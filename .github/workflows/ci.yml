@@ -35,6 +35,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The runner picks ports 32768-60999 at random for its own outgoing
+      # connections, so Supabase's usual 543xx ports are sometimes taken
+      # ("address already in use"). Here only, move them to 243xx.
+      - name: Use ports the runner won't take
+        run: |
+          sed -i -E 's/("(shadow_)?port": )543/\1243/' supabase/config.jsonc
+          grep -n '"\(shadow_\)\?port"' supabase/config.jsonc
       - name: Start Supabase (migrations + seed)
         run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
       - name: Run pgTAP tests

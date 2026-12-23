@@ -795,6 +795,9 @@ isOneToOne: false
               "decided_at": string,"decided_by": string,"edited_at": string,"edited_by": string,"fields": number,"member_id": string,"member_name": string,"member_slug": string,"note": string,"outcome": string,"total": number
             }[]
                            },
+"admin_referral_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "approve_listing":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
@@ -812,6 +815,11 @@ isOneToOne: false
                            },
 "delete_own_profile":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"former_member_referral_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "member_id": string,"referrals": number
+            }[]
                            },
 "homepage_stats":
 { Args: Record<PropertyKey, never>; Returns: {
