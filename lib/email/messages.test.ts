@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminMessageEmail, adminThreadReplyEmail, changeWaitingEmail, inquiryEmail, newMessageEmail } from "./templates";
+import { adminMessageEmail, adminThreadReplyEmail, changeWaitingEmail, inquiryEmail, newMessageEmail, ownEditDecisionEmail } from "./templates";
 
 const ctx = { siteUrl: "https://example.org", meetingLine: "Tuesdays 7:30am" };
 
@@ -37,15 +37,23 @@ describe("applicationNoteEmail", () => {
     expect(applicationNoteEmail(ctx, { ...base, tagged: false, reply: false }).html).not.toContain("<b>Met");
   });
   it("builds the Morning Cup message emails, with reply wording to match", () => {
-    const base = { firstName: "Morgan", subject: "Dues <soon>", message: "Line one\nLine <two>", threadUrl: "https://example.org/portal/messages/morning-cup/1" };
+    const base = { firstName: "Morgan", message: "Line one\nLine <two>", threadUrl: "https://example.org/portal/notifications/1" };
     const note = adminMessageEmail(ctx as never, { ...base, canReply: false });
     const convo = adminMessageEmail(ctx as never, { ...base, canReply: true });
-    expect(note.subject).toBe("Morning Cup: Dues <soon>");
+    expect(note.subject).toBe("A notification from Morning Cup");
     expect(note.html).not.toContain("<two>");
-    expect(note.html).toContain("replies aren’t open");
+    expect(note.html).toContain("Replies aren’t open");
     expect(convo.html).toContain("Read and reply");
-    const reply = adminThreadReplyEmail(ctx as never, { memberName: "Morgan Member", subject: "Dues", message: "Thanks", threadUrl: "https://example.org/admin/messages/1" });
+    const reply = adminThreadReplyEmail(ctx as never, { memberName: "Morgan Member", subject: "Dues", message: "Thanks", threadUrl: "https://example.org/admin/notifications/1" });
     expect(reply.subject).toBe("Morgan Member replied: Dues");
-    expect(reply.html).toContain("/admin/messages/1");
+    expect(reply.html).toContain("/admin/notifications/1");
+  });
+  it("tells a member whether their listing edit was approved, with the admin's note", () => {
+    const base = { firstName: "Morgan", listingUrl: "https://example.org/portal/listing", profileUrl: "https://example.org/members/m" };
+    const yes = ownEditDecisionEmail(ctx as never, { ...base, approved: true, note: null });
+    const no = ownEditDecisionEmail(ctx as never, { ...base, approved: false, note: "Please use a <real> photo" });
+    expect(yes.subject).toBe("Your listing changes are live");
+    expect(no.subject).toBe("Your listing changes weren’t approved");
+    expect(no.html).toContain("Please use a &lt;real&gt; photo");
   });
 });

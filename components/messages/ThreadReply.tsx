@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { replyToThread, type ReplyState } from "@/app/admin/messages/actions";
+import { replyToThread, type ReplyState } from "@/app/admin/notifications/actions";
 import { textareaClass } from "@/components/flow/ui";
 
 // The reply box under a Morning Cup thread (admins, or the member on a

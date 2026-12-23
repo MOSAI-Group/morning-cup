@@ -131,10 +131,30 @@ select is((select email::text from public.members where slug = 'jordan-lee'), 'j
 select is_empty($$ select 1 from public.members where slug in ('sam-pending', 'quinn-draft', 'taylor-paused') $$,
   'Member: does not see pending, draft or paused listings');
 
-select lives_ok($$ update public.members set title = 'Head Baker' where slug = 'morgan-member' $$,
-  'Member: edits own listing');
+select is_empty($$ update public.members set title = 'Head Baker' where slug = 'morgan-member' returning id $$,
+  'Member: cannot edit their live listing directly');
+select lives_ok($$ select public.propose_listing_change(tests.member_id('morgan-member'), 'profile', '{"title": "Baker"}'::jsonb) $$,
+  'Member: proposes an edit to their own live listing');
+select lives_ok($$ select public.propose_listing_change(tests.member_id('morgan-member'), 'profile', '{"title": "Head Baker"}'::jsonb) $$,
+  'Member: proposes again');
+select is((select count(*)::int from public.listing_changes where status = 'pending'), 1,
+  'Member: a newer edit replaces their waiting one');
+select is((select changes ->> 'title' from public.listing_changes where status = 'pending'), 'Head Baker',
+  'Member: sees their own waiting edit');
+select throws_ok($$ select public.propose_listing_change(tests.member_id('jordan-lee'), 'profile', '{"title": "x"}'::jsonb) $$,
+  '42501', null, 'Member: cannot propose edits to someone else''s listing');
+select throws_ok($$ select public.approve_listing_change((select id from public.listing_changes where status = 'pending')) $$,
+  '42501', null, 'Member: cannot approve their own edit');
+select is((select title from public.members where slug = 'morgan-member'), 'Owner',
+  'Member: the listing is unchanged until approved');
+select tests.act_as('jordan.lee@example.com');
+select is((select count(*)::int from public.listing_changes), 0, 'Member: cannot see others'' waiting edits');
+select tests.act_as('avery.admin@example.com');
+select lives_ok($$ select public.approve_listing_change((select id from public.listing_changes where status = 'pending')) $$,
+  'Admin: approves a member''s own edit');
+select tests.act_as('member@example.com');
 select is((select title from public.members where slug = 'morgan-member'), 'Head Baker',
-  'Member: own edit goes live at once');
+  'Member: the approved edit is live');
 select throws_ok($$ update public.members set role = 'admin' where slug = 'morgan-member' $$, '42501', null,
   'Member: cannot change own role');
 select throws_ok($$ update public.members set status = 'active' where slug = 'morgan-member' $$, '42501', null,
@@ -144,17 +164,25 @@ select throws_ok($$ update public.members set slug = 'morgan' where slug = 'morg
 select is_empty($$ update public.members set title = 'x' where slug = 'jordan-lee' returning id $$,
   'Member: cannot edit someone else''s listing');
 
+select throws_ok($$ insert into public.businesses (member_id, name) values (tests.member_id('morgan-member'), 'Morgan Gifts') $$,
+  '42501', null, 'Member: cannot add a business to their live listing directly');
+select is_empty($$ update public.businesses set name = 'x' where member_id = tests.member_id('morgan-member') returning id $$,
+  'Member: cannot rename a business on their live listing directly');
+select is_empty($$ delete from public.businesses where member_id = tests.member_id('morgan-member') returning id $$,
+  'Member: cannot remove a business from their live listing directly');
+select tests.act_as('drew@example.com');
 select lives_ok($$ insert into public.businesses (member_id, name) values (tests.member_id('morgan-member'), 'Morgan Gifts') $$,
-  'Member: adds a third business');
+  'Super admin: adds a third business');
 select is((select slug from public.businesses where name = 'Morgan Gifts'), 'morgan-gifts',
-  'Member: business slug is made from its name');
+  'Business slug is made from its name');
 select lives_ok($$ insert into public.businesses (member_id, name) values
-  (tests.member_id('morgan-member'), 'Morgan Flowers') $$, 'Member: adds a fourth business');
+  (tests.member_id('morgan-member'), 'Morgan Flowers') $$, 'Super admin: adds a fourth business');
 select lives_ok($$ insert into public.businesses (member_id, name) values
-  (tests.member_id('morgan-member'), 'Morgan Rentals') $$, 'Member: adds a fifth business');
+  (tests.member_id('morgan-member'), 'Morgan Rentals') $$, 'Super admin: adds a fifth business');
 select throws_ok($$ insert into public.businesses (member_id, name) values (tests.member_id('morgan-member'), 'One Too Many') $$,
   '23514', null,
-  'Member: cannot list more than 5 businesses');
+  'No listing can have more than 5 businesses');
+select tests.act_as('member@example.com');
 select throws_ok($$ insert into public.businesses (member_id, name) values (tests.member_id('jordan-lee'), 'Sneaky') $$,
   '42501', null,
   'Member: cannot add a business to someone else''s listing');
@@ -530,7 +558,9 @@ select throws_ok($$ select public.approve_listing_change((select id from public.
   '42501', null, 'Admin: cannot approve their own change');
 
 select tests.act_as('member@example.com');
-select is((select count(*)::int from public.listing_changes), 0, 'Member: cannot see proposed changes');
+select is((select count(*)::int from public.listing_changes c join public.members m on m.id = c.member_id
+            where c.proposed_by <> m.id or m.slug <> 'morgan-member'), 0,
+  'Member: sees only edits they proposed to their own listing, not admins'' edits');
 select throws_ok($$ select public.approve_listing_change(gen_random_uuid()) $$,
   '42501', null, 'Member: cannot approve changes');
 
@@ -762,52 +792,65 @@ select is((select count(*)::int from public.application_notes where member_id = 
   'Discussion: the notes stay on record after the decision');
 
 ------------------------------------------------------------------------------
--- Messages from Morning Cup (admins to members)
+-- Notifications from Morning Cup (admins to members)
 ------------------------------------------------------------------------------
 
 select tests.act_as('cc.member@example.com');
-select throws_ok($$ select * from public.admin_send_message(array[tests.member_id('cc-member')], 'Hi', 'Hello', 'notice') $$,
-  '42501', null, 'Morning Cup messages: members can''t send them');
+select throws_ok($$ select * from public.admin_send_notification(array[tests.member_id('cc-member')], 'Hello', false) $$,
+  '42501', null, 'Notifications: members can''t send them');
 select tests.act_as('cc.admin@example.com');
-select is((select count(*)::int from public.admin_send_message(array[tests.member_id('cc-member'), gen_random_uuid()], 'Dues', 'A notice.', 'notice')),
-  1, 'Morning Cup messages: an admin sends a notification, only to real current members');
-select is((select count(*)::int from public.admin_send_message(array[tests.member_id('quinn-draft')], 'Draft', 'x', 'notice')),
-  0, 'Morning Cup messages: nothing goes to a listing that isn''t live or paused');
-select is((select count(*)::int from public.admin_send_message(array[tests.member_id('cc-member')], 'Check-in', 'How are things?', 'conversation')),
-  1, 'Morning Cup messages: an admin starts a conversation');
-select throws_ok($$ select * from public.admin_send_message(array[tests.member_id('cc-member')], 'x', 'y', 'chat') $$,
-  '22023', null, 'Morning Cup messages: only notification or conversation');
+select is((select count(*)::int from public.admin_send_notification(array[tests.member_id('cc-member'), gen_random_uuid()], 'Dues are due Friday.', false)),
+  1, 'Notifications: an admin sends one, only to real current members');
+select is((select count(*)::int from public.admin_send_notification(array[tests.member_id('quinn-draft')], 'x', false)),
+  0, 'Notifications: nothing goes to a listing that isn''t live or paused');
+select is((select count(*)::int from public.admin_send_notification(array[tests.member_id('cc-member')], E'Check-in\nHow are things?', true)),
+  1, 'Notifications: an admin sends one with replies on');
 
 select tests.act_as('cc.member@example.com');
-select is((select mine::int from public.admin_thread_unread()), 2, 'Morning Cup messages: the member has 2 unread');
-select is((select count(*)::int from public.admin_threads), 2, 'Morning Cup messages: the member sees their own threads');
-select throws_ok($$ select * from public.reply_admin_thread((select id from public.admin_threads where subject = 'Dues'), 'ok') $$,
-  '42501', null, 'Morning Cup messages: no replies to a notification');
+select is((select mine::int from public.admin_thread_unread()), 2, 'Notifications: the member has 2 unread');
+select is((select count(*)::int from public.admin_threads), 2, 'Notifications: the member sees their own');
+select is((select subject from public.admin_threads where subject like 'Check%'), 'Check-in',
+  'Notifications: the list shows the first line of the message');
+select throws_ok($$ select * from public.reply_admin_thread((select id from public.admin_threads where subject = 'Dues are due Friday.'), 'ok') $$,
+  '42501', null, 'Notifications: no reply while replies are off');
+select throws_ok($$ select public.set_admin_thread_replies((select id from public.admin_threads where subject = 'Dues are due Friday.'), true) $$,
+  '42501', null, 'Notifications: members can''t turn replies on');
 select lives_ok($$ select * from public.reply_admin_thread((select id from public.admin_threads where subject = 'Check-in'), 'All good!') $$,
-  'Morning Cup messages: the member replies to a conversation');
-select lives_ok($$ select public.read_admin_thread((select id from public.admin_threads where subject = 'Dues')) $$,
-  'Morning Cup messages: opening one marks it read');
-select is((select mine::int from public.admin_thread_unread()), 0, 'Morning Cup messages: replying and opening leave none unread');
-select is((select for_admins::int from public.admin_thread_unread()), 0, 'Morning Cup messages: members see no admin count');
+  'Notifications: the member replies when replies are on');
+select lives_ok($$ select public.read_admin_thread((select id from public.admin_threads where subject = 'Dues are due Friday.')) $$,
+  'Notifications: opening one marks it read');
+select is((select mine::int from public.admin_thread_unread()), 0, 'Notifications: replying and opening leave none unread');
+select is((select for_admins::int from public.admin_thread_unread()), 0, 'Notifications: members see no admin count');
 select throws_ok($$ insert into public.admin_posts (thread_id, from_admin, body) values ((select id from public.admin_threads limit 1), true, 'x') $$,
-  '42501', null, 'Morning Cup messages: nobody writes posts directly');
+  '42501', null, 'Notifications: nobody writes posts directly');
+
+select tests.act_as('cc.admin@example.com');
+select lives_ok($$ select public.set_admin_thread_replies((select id from public.admin_threads where subject = 'Dues are due Friday.'), true) $$,
+  'Notifications: an admin turns replies on for one already sent');
+select tests.act_as('cc.member@example.com');
+select lives_ok($$ select * from public.reply_admin_thread((select id from public.admin_threads where subject = 'Dues are due Friday.'), 'Paid!') $$,
+  'Notifications: then the member can reply');
+select tests.act_as('cc.admin@example.com');
+select lives_ok($$ select public.set_admin_thread_replies((select id from public.admin_threads where subject = 'Check-in'), false) $$,
+  'Notifications: an admin turns replies off');
+select tests.act_as('cc.member@example.com');
+select throws_ok($$ select * from public.reply_admin_thread((select id from public.admin_threads where subject = 'Check-in'), 'More') $$,
+  '42501', null, 'Notifications: then the member can''t reply');
 
 select tests.act_as('member@example.com');
-select is((select count(*)::int from public.admin_threads), 0, 'Morning Cup messages: other members see none of them');
-select is((select count(*)::int from public.admin_posts), 0, 'Morning Cup messages: or their posts');
+select is((select count(*)::int from public.admin_threads), 0, 'Notifications: other members see none of them');
+select is((select count(*)::int from public.admin_posts), 0, 'Notifications: or their posts');
 select throws_ok($$ select * from public.reply_admin_thread((select id from public.admin_threads limit 1), 'hi') $$,
-  'P0002', null, 'Morning Cup messages: and can''t reply to them');
+  'P0002', null, 'Notifications: and can''t reply to them');
 
 select tests.act_as('cc.admin2@example.com');
-select is((select for_admins::int from public.admin_thread_unread()), 1, 'Morning Cup messages: every admin sees the new reply');
-select is((select count(*)::int from public.admin_posts p join public.admin_threads t on t.id = p.thread_id where t.subject = 'Check-in'), 2,
-  'Morning Cup messages: another admin reads the conversation');
+select is((select for_admins::int from public.admin_thread_unread()), 2, 'Notifications: every admin sees the new replies');
 select lives_ok($$ select * from public.reply_admin_thread((select id from public.admin_threads where subject = 'Check-in'), 'Glad to hear it.') $$,
-  'Morning Cup messages: another admin replies');
-select is((select for_admins::int from public.admin_thread_unread()), 0, 'Morning Cup messages: replying marks it read for admins');
+  'Notifications: another admin replies, even with member replies off');
+select is((select for_admins::int from public.admin_thread_unread()), 1, 'Notifications: replying marks that one read for admins');
 
 select tests.act_as_visitor();
-select throws_ok($$ select count(*) from public.admin_threads $$, '42501', null, 'Morning Cup messages: visitors can''t read them');
+select throws_ok($$ select count(*) from public.admin_threads $$, '42501', null, 'Notifications: visitors can''t read them');
 
 select tests.reset();
 select * from finish();

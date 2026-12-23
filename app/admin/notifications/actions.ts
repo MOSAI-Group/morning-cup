@@ -9,21 +9,19 @@ import { createClient } from "@/lib/supabase/server";
 
 export type ComposeState = {
   error?: string;
-  values?: { to: string; kind: string; subject: string; body: string };
+  values?: { to: string; replies: boolean; body: string };
 };
 
-// An admin writes to one member, or to every live member, as Morning Cup.
-export async function sendAdminMessage(_prev: ComposeState, form: FormData): Promise<ComposeState> {
-  await requireAdmin("/admin/messages/new");
+// An admin sends a notification to one member, or every live member, as
+// Morning Cup, with replies on or off.
+export async function sendNotification(_prev: ComposeState, form: FormData): Promise<ComposeState> {
+  await requireAdmin("/admin/notifications/new");
   const values = {
     to: String(form.get("to") ?? ""),
-    kind: String(form.get("kind") ?? ""),
-    subject: String(form.get("subject") ?? "").trim(),
+    replies: form.get("replies") === "on",
     body: String(form.get("body") ?? "").trim(),
   };
   if (!values.to) return { error: "Choose who it’s to.", values };
-  if (!["notice", "conversation"].includes(values.kind)) return { error: "Choose Notification or Conversation.", values };
-  if (!values.subject || values.subject.length > 150) return { error: "Write a subject (up to 150 characters).", values };
   if (!values.body || values.body.length > 5000) return { error: "Write a message (up to 5,000 characters).", values };
 
   const supabase = await createClient();
@@ -32,11 +30,10 @@ export async function sendAdminMessage(_prev: ComposeState, form: FormData): Pro
     const { data } = await supabase.from("members").select("id").eq("status", "active").is("deleted_at", null);
     ids = (data ?? []).map((m) => m.id);
   } else ids = [values.to];
-  const { data: sent, error } = await supabase.rpc("admin_send_message", {
+  const { data: sent, error } = await supabase.rpc("admin_send_notification", {
     p_member_ids: ids,
-    p_subject: values.subject,
     p_body: values.body,
-    p_kind: values.kind,
+    p_allow_replies: values.replies,
   });
   if (error) return { error: `It didn’t send: ${error.message}`, values };
   if (!sent?.length) return { error: "No one to send it to. They may not be a current member.", values };
@@ -49,23 +46,33 @@ export async function sendAdminMessage(_prev: ComposeState, form: FormData): Pro
         { email: s.email },
         adminMessageEmail(ctx, {
           firstName: s.first_name,
-          subject: values.subject,
           message: values.body,
-          threadUrl: `${origin}/portal/messages/morning-cup/${s.thread_id}`,
-          canReply: values.kind === "conversation",
+          threadUrl: `${origin}/portal/notifications/${s.thread_id}`,
+          canReply: values.replies,
         }),
       );
   } catch (e) {
-    console.error("[admin messages] Couldn't email:", e);
+    console.error("[notifications] Couldn't email:", e);
   }
-  revalidatePath("/admin/messages");
-  redirect(sent.length === 1 ? `/admin/messages/${sent[0]!.thread_id}?sent=1` : `/admin/messages?sent=${sent.length}`);
+  revalidatePath("/admin/notifications");
+  redirect(sent.length === 1 ? `/admin/notifications/${sent[0]!.thread_id}?sent=1` : `/admin/notifications?sent=${sent.length}`);
+}
+
+// Turn member replies on or off, before or after it was sent.
+export async function setReplies(form: FormData) {
+  await requireAdmin("/admin/notifications");
+  const id = String(form.get("thread") ?? "");
+  const allow = form.get("allow") === "1";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_admin_thread_replies", { p_thread_id: id, p_allow: allow });
+  revalidatePath(`/admin/notifications/${id}`);
+  redirect(`/admin/notifications/${id}?${error ? "error=1" : `replies=${allow ? "on" : "off"}`}`);
 }
 
 export type ReplyState = { error?: string; body?: string };
 
-// A reply in a Morning Cup thread, by an admin or by the member. The
-// database decides which and whether replies are open.
+// A reply on a notification, by an admin or by the member. The database
+// decides which, and whether the member's replies are on.
 export async function replyToThread(_prev: ReplyState, form: FormData): Promise<ReplyState> {
   const id = String(form.get("thread") ?? "");
   const body = String(form.get("body") ?? "").trim();
@@ -76,22 +83,20 @@ export async function replyToThread(_prev: ReplyState, form: FormData): Promise<
   if (error || !data)
     return {
       body,
-      error: error?.code === "42501" ? "Replies aren’t open on this message." : "Your reply didn’t send. Please try again.",
+      error: error?.code === "42501" ? "Replies aren’t open on this notification." : "Your reply didn’t send. Please try again.",
     };
 
   try {
     const origin = await siteOrigin();
     const ctx = await emailContext(origin);
     if (data.from_admin) {
-      const { data: t } = await supabase.from("admin_threads").select("kind").eq("id", id).maybeSingle();
       await sendEmail(
         { email: data.member_email },
         adminMessageEmail(ctx, {
           firstName: data.member_first_name,
-          subject: data.subject,
           message: body,
-          threadUrl: `${origin}/portal/messages/morning-cup/${id}`,
-          canReply: t?.kind === "conversation",
+          threadUrl: `${origin}/portal/notifications/${id}`,
+          canReply: data.allow_replies,
         }),
       );
     } else {
@@ -99,14 +104,14 @@ export async function replyToThread(_prev: ReplyState, form: FormData): Promise<
         memberName: data.member_name,
         subject: data.subject,
         message: body,
-        threadUrl: `${origin}/admin/messages/${id}`,
+        threadUrl: `${origin}/admin/notifications/${id}`,
       });
       for (const a of await adminRecipients()) await sendEmail(a, email);
     }
   } catch (e) {
-    console.error("[admin messages] Couldn't email:", e);
+    console.error("[notifications] Couldn't email:", e);
   }
-  const path = data.from_admin ? `/admin/messages/${id}` : `/portal/messages/morning-cup/${id}`;
+  const path = data.from_admin ? `/admin/notifications/${id}` : `/portal/notifications/${id}`;
   revalidatePath(path);
   redirect(`${path}#latest`);
 }

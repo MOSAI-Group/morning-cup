@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PortalSideNav, PortalTabBar } from "@/components/portal/PortalNav";
+import { NotificationBell, PortalSideNav, PortalTabBar } from "@/components/portal/PortalNav";
 import { SignOut } from "@/components/flow/ui";
 import { Logo } from "@/components/site/Logo";
 import { DirectoryButton } from "@/components/site/DirectoryButton";
@@ -34,7 +34,10 @@ export default async function PortalLayout({
     supabase.rpc("unread_counts").single(),
     supabase.rpc("admin_thread_unread").single(),
   ]);
-  const unread = Number(counts?.messages ?? 0) + Number(counts?.inquiries ?? 0) + Number(mc?.mine ?? 0);
+  const unread = {
+    messages: Number(counts?.messages ?? 0) + Number(counts?.inquiries ?? 0),
+    notifications: Number(mc?.mine ?? 0),
+  };
 
   return (
     <div className="min-h-screen bg-light pb-24 md:pb-0">
@@ -57,12 +60,13 @@ export default async function PortalLayout({
               Members
             </span>
           </Link>
-          <div className="flex items-center gap-2.5 text-sm md:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 text-sm sm:gap-2.5 md:gap-3">
             {isAdmin(viewer) && (
               <span className="hidden sm:block">
                 <ModeSwitch current="profile" tone="light" />
               </span>
             )}
+            <NotificationBell unread={unread} />
             <DirectoryButton tone="light" />
             <Link href="/portal/account" aria-label={`Your account, ${fullName(m)}`} className="flex items-center gap-2.5 no-underline">
               <UserAvatar name={fullName(m)} photo={storageUrl("headshots", m.headshot_path)} />

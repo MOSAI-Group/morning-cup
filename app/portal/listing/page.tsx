@@ -14,25 +14,53 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "My listing" };
 
-type Props = { searchParams: Promise<{ tab?: string; saved?: string }> };
+type Props = { searchParams: Promise<{ tab?: string; saved?: string; sent?: string }> };
+
+type Json = Record<string, unknown>;
+// A field from the waiting edit if it has one (even if cleared), else the live value.
+const pick = (from: Json, key: string, live: string | null) => String((key in from ? from[key] : live) ?? "");
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 
 const TABS = [
   { id: "about", label: "About you" },
   { id: "business", label: "Business & contact" },
 ] as const;
 
-// Edits to a live listing go live at once. The database logs each change so
-// the super admin can review or undo it; nobody is notified.
+// Edits to a live listing wait for an admin to approve them (the super
+// admin's own go live at once). While one waits, the form shows the waiting
+// version, so saving again builds on it rather than starting over.
 export default async function MyListingPage({ searchParams }: Props) {
   const viewer = await requireMember("/portal/listing");
   const m = viewer.member;
   const q = await searchParams;
   const tab = q.tab === "business" ? "business" : "about";
   const supabase = await createClient();
-  const [industries, { data: settings }] = await Promise.all([
+  const needsApproval = m.role !== "super_admin";
+  const [industries, { data: settings }, { data: mine }] = await Promise.all([
     getIndustries(),
     supabase.from("site_settings").select("max_businesses").single(),
+    needsApproval
+      ? supabase
+          .from("listing_changes")
+          .select("id, kind, changes, status, note, created_at, decided_at")
+          .eq("member_id", m.id)
+          .eq("proposed_by", m.id)
+          .order("created_at", { ascending: false })
+          .limit(10)
+      : Promise.resolve({ data: [] }),
   ]);
+  const kind = tab === "about" ? "profile" : "businesses";
+  const waiting = (mine ?? []).find((c) => c.kind === kind && c.status === "pending");
+  const waitingOther = (mine ?? []).find((c) => c.kind !== kind && c.status === "pending");
+  const lastDecided = (mine ?? []).find((c) => c.kind === kind && c.status !== "pending" && c.status !== "withdrawn");
+  const rejected = !waiting && lastDecided?.status === "rejected" ? lastDecided : null;
+  // The form starts from the waiting edit when there is one.
+  const w = (waiting?.changes ?? {}) as Json;
+  const wm = (w.member ?? {}) as Json;
+  const formBusinesses = waiting && kind === "businesses"
+    ? ((w.businesses as Json[]) ?? []).map((b) => ({ ...b, id: (b.id as string | null) ?? "" }) as never)
+    : viewer.businesses;
 
   if (m.status === "archived") {
     return (
@@ -51,8 +79,10 @@ export default async function MyListingPage({ searchParams }: Props) {
         title="My listing"
         intro={
           m.status === "active"
-            ? "Changes go live in the directory as soon as you save."
-            : "Your listing is paused. Changes are saved for when it’s back."
+            ? needsApproval
+              ? "An admin approves changes before they show in the directory."
+              : "Changes go live in the directory as soon as you save."
+            : "Your listing is paused. Changes you make are approved by an admin and kept for when it’s back."
         }
         action={
           m.status === "active" ? (
@@ -93,40 +123,66 @@ export default async function MyListingPage({ searchParams }: Props) {
           Saved. Your profile is updated.
         </FormMessage>
       )}
+      {q.sent && (
+        <FormMessage tone="success">
+          Sent for approval. The admins have been told, and we’ll email you once it’s approved.
+        </FormMessage>
+      )}
+      {waiting && !q.sent && (
+        <FormMessage tone="note">
+          Your changes from {day(waiting.created_at)} are waiting for an admin to approve them. Until then, the directory
+          shows your listing as it was. Saving again replaces the waiting changes.
+        </FormMessage>
+      )}
+      {waitingOther && (
+        <p className="m-0 text-sm text-body">
+          Changes on the{" "}
+          <Link href={`/portal/listing?tab=${tab === "about" ? "business" : "about"}`}>
+            {tab === "about" ? "Business & contact" : "About you"}
+          </Link>{" "}
+          tab are also waiting for approval.
+        </p>
+      )}
+      {rejected && (
+        <FormMessage>
+          Your changes from {day(rejected.created_at)} weren’t approved, so your listing stays as it was.
+          {rejected.note ? ` The admin’s note: “${rejected.note}”` : ""}
+        </FormMessage>
+      )}
       {q.saved && <MakeShareImageFor memberId={m.id} />}
       {tab === "about" ? (
         <ProfileForm
-          key={m.updated_at}
+          key={`${m.updated_at}|${waiting?.id ?? ""}`}
           heading="About you"
           headingLevel="h2"
           submitLabel="Save changes"
           initial={{
-            first_name: m.first_name,
-            last_name: m.last_name,
-            pronunciation: m.pronunciation ?? "",
-            pronouns: m.pronouns ?? "",
-            title: m.title ?? "",
-            city: m.city ?? "",
-            service_area: m.service_area ?? "",
+            first_name: pick(w, "first_name", m.first_name),
+            last_name: pick(w, "last_name", m.last_name),
+            pronunciation: pick(w, "pronunciation", m.pronunciation),
+            pronouns: pick(w, "pronouns", m.pronouns),
+            title: pick(w, "title", m.title),
+            city: pick(w, "city", m.city),
+            service_area: pick(w, "service_area", m.service_area),
           }}
-          headshotUrl={storageUrl("headshots", m.headshot_path)}
+          headshotUrl={storageUrl("headshots", "headshot_path" in w ? (w.headshot_path as string | null) : m.headshot_path)}
         />
       ) : (
         <BusinessForm
           // Start fresh from the saved listing after each save.
-          key={[m.updated_at, ...viewer.businesses.map((b) => `${b.id}@${b.updated_at}`)].join("|")}
+          key={[m.updated_at, waiting?.id ?? "", ...viewer.businesses.map((b) => `${b.id}@${b.updated_at}`)].join("|")}
           backHref=""
           headingLevel="h2"
           allowNone
           layoutSlotId="layout-picker"
           submitLabel="Save changes"
-          businesses={businessFormValues(viewer.businesses)}
+          businesses={businessFormValues(formBusinesses)}
           industries={industries}
           max={settings?.max_businesses ?? 5}
-          layout={m.layout}
+          layout={(wm.layout as typeof m.layout | undefined) ?? m.layout}
           email={m.email}
-          phone={m.phone ?? ""}
-          onepagerr={m.onepagerr_url ?? ""}
+          phone={pick(wm, "phone", m.phone)}
+          onepagerr={pick(wm, "onepagerr_url", m.onepagerr_url)}
         />
       )}
     </>

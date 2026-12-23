@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, siteOrigin } from "@/lib/auth";
+import { emailContext, sendEmail } from "@/lib/email/send";
+import { ownEditDecisionEmail } from "@/lib/email/templates";
 import { changeDecision, doneParams } from "@/lib/already-done";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,6 +17,33 @@ async function alreadyDone(supabase: Awaited<ReturnType<typeof createClient>>, i
   redirect(`/admin/changes?${new URLSearchParams({ error: "handled", ...doneParams(d ? { ...d, by: d.mine ? "You" : d.by } : null) })}`);
 }
 
+// When a member's own edit is decided, tell them. (An admin's edit to
+// someone else's listing isn't the member's doing, so they aren't emailed.)
+async function tellMember(supabase: Awaited<ReturnType<typeof createClient>>, id: string, approved: boolean) {
+  try {
+    const { data: c } = await supabase
+      .from("listing_changes")
+      .select("member_id, proposed_by, note, member:members!listing_changes_member_id_fkey(first_name, email, slug)")
+      .eq("id", id)
+      .maybeSingle();
+    const m = c?.member as { first_name: string; email: string; slug: string } | null;
+    if (!c || !m || c.proposed_by !== c.member_id) return;
+    const origin = await siteOrigin();
+    await sendEmail(
+      { email: m.email },
+      ownEditDecisionEmail(await emailContext(origin), {
+        firstName: m.first_name,
+        approved,
+        note: c.note,
+        listingUrl: `${origin}/portal/listing`,
+        profileUrl: `${origin}/members/${m.slug}`,
+      }),
+    );
+  } catch (e) {
+    console.error("[changes] Couldn't email the member:", e);
+  }
+}
+
 export async function approveChange(form: FormData) {
   const me = (await requireAdmin("/admin/changes")).member!;
   const supabase = await createClient();
@@ -24,6 +53,7 @@ export async function approveChange(form: FormData) {
   revalidatePath("/admin", "layout");
   revalidatePath("/members", "layout");
   if (error?.code === "P0002") await alreadyDone(supabase, id, me.id, ["approved"]);
+  if (!error) await tellMember(supabase, id, true);
   redirect(`/admin/changes?${error ? "error=failed" : `done=approved${change ? `&m=${change.member_id}` : ""}`}`);
 }
 
@@ -37,5 +67,6 @@ export async function rejectChange(form: FormData) {
   });
   revalidatePath("/admin", "layout");
   if (error?.code === "P0002") await alreadyDone(supabase, id, me.id, ["rejected", "withdrawn"]);
+  if (!error && (data as { status?: string } | null)?.status === "rejected") await tellMember(supabase, id, false);
   redirect(`/admin/changes?${error ? "error=failed" : `done=${(data as { status?: string } | null)?.status ?? "rejected"}`}`);
 }

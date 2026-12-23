@@ -45,10 +45,10 @@ export function ThreadPosts({ posts, viewer, memberName }: { posts: ThreadPost[]
   );
 }
 
-export function KindPill({ kind }: { kind: string }) {
-  return kind === "conversation" ? (
-    <span className="rounded-full bg-[#eef2fb] px-2.5 py-0.5 text-xs font-bold text-navy">Conversation</span>
+export function RepliesPill({ allow }: { allow: boolean }) {
+  return allow ? (
+    <span className="rounded-full bg-[#eef2fb] px-2.5 py-0.5 text-xs font-bold text-navy">Replies on</span>
   ) : (
-    <span className="rounded-full bg-[#f1f1f1] px-2.5 py-0.5 text-xs font-bold text-[#4a4a4a]">Notification</span>
+    <span className="rounded-full bg-[#f1f1f1] px-2.5 py-0.5 text-xs font-bold text-[#4a4a4a]">No replies</span>
   );
 }

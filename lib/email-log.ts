@@ -5,7 +5,7 @@ export const EMAIL_KINDS: Record<string, string> = {
   sent_back: "Listing sent back",
   declined: "Listing declined",
   admin_new_listing: "New listing waiting (to admins)",
-  change_waiting: "Edit waiting (to admins)",
+  change_waiting: "Edit to approve (to admins)",
   application_note: "Application discussion (to admins)",
   contact_notice: "Contact page message",
   referral_new: "New referral",
@@ -15,6 +15,8 @@ export const EMAIL_KINDS: Record<string, string> = {
   inquiry: "Profile contact form",
   message_new: "New member message",
   admin_message: "Message from Morning Cup",
+  own_edit_approved: "Listing edit approved (to member)",
+  own_edit_rejected: "Listing edit not approved (to member)",
   admin_message_reply: "Member replied to Morning Cup (to admins)",
 };
 

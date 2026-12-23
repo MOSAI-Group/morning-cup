@@ -39,11 +39,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/changes", label: "Edits to approve", badge: toApprove || null },
     { href: "/admin/review", label: "Quarterly review", badge: due },
     { href: "/admin/referrals", label: "Referrals" },
-    { href: "/admin/messages", label: "Messages", badge: Number(threads?.for_admins ?? 0) || null },
+    { href: "/admin/notifications", label: "Notifications", badge: Number(threads?.for_admins ?? 0) || null },
     { href: "/admin/contact", label: "Contact form", badge: toAnswer || null },
     { href: "/admin/analytics", label: "Site analytics" },
     { href: "/admin/content", label: "Site content" },
-    { href: "/admin/former-members", label: "Former members" },
     ...(me.role === "super_admin"
       ? [
           { href: "/admin/activity", label: "All activity", badge: "Only you" },
