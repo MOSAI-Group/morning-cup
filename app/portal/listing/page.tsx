@@ -158,7 +158,8 @@ export default async function MyListingPage({ searchParams }: Props) {
           key={`${m.updated_at}|${waiting?.id ?? ""}`}
           heading="About you"
           headingLevel="h2"
-          submitLabel="Save changes"
+          submitLabel={needsApproval ? "Send for approval" : "Save changes"}
+          askFirst={needsApproval}
           initial={{
             first_name: pick(w, "first_name", m.first_name),
             last_name: pick(w, "last_name", m.last_name),
@@ -178,7 +179,8 @@ export default async function MyListingPage({ searchParams }: Props) {
           headingLevel="h2"
           allowNone
           layoutSlotId="layout-picker"
-          submitLabel="Save changes"
+          submitLabel={needsApproval ? "Send for approval" : "Save changes"}
+          askFirst={needsApproval}
           businesses={businessFormValues(formBusinesses)}
           industries={industries}
           max={settings?.max_businesses ?? 5}

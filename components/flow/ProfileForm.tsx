@@ -11,6 +11,7 @@ import {
   primaryButton,
   SectionLabel,
 } from "./ui";
+import { SendCheckDialog } from "./SendCheckDialog";
 import { useFormAction } from "./useFormAction";
 
 export type ProfileValues = {
@@ -31,6 +32,8 @@ type Props = {
   submitLabel?: string;
   heading?: string;
   headingLevel?: "h1" | "h2"; // h2 where the page has its own title
+  // A member's changes to a live listing: check they're done before sending.
+  askFirst?: boolean;
 };
 
 export function ProfileForm({
@@ -41,10 +44,12 @@ export function ProfileForm({
   submitLabel = "Continue to your business",
   heading = "About you",
   headingLevel: Heading = "h1",
+  askFirst = false,
 }: Props) {
-  const { state, pending, onSubmit } = useFormAction<ListingFormState>(
+  const { state, pending, onSubmit, asking, confirmSend, cancelSend } = useFormAction<ListingFormState>(
     saveProfile,
     {},
+    { askFirst },
   );
   const [v, setV] = useState(initial);
   const [photo, setPhoto] = useState(headshotUrl);
@@ -197,6 +202,7 @@ export function ProfileForm({
               </button>
             </div>
           </form>
+          {askFirst && <SendCheckDialog open={asking} onSend={confirmSend} onCancel={cancelSend} />}
         </div>
       </div>
 

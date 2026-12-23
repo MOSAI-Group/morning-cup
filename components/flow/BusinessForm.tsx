@@ -18,6 +18,7 @@ import {
   secondaryButton,
   textareaClass,
 } from "./ui";
+import { SendCheckDialog } from "./SendCheckDialog";
 import { useFormAction } from "./useFormAction";
 
 export type BusinessValues = {
@@ -54,6 +55,8 @@ type Props = {
   // Where to show the layout picker (an element id in the page's tab row).
   // Without one, it sits at the top of the form.
   layoutSlotId?: string;
+  // A member's changes to a live listing: check they're done before sending.
+  askFirst?: boolean;
 };
 
 const DEFAULT_COLORS = ["#2d4b78", "#1e7bf0", "#2f8a4e", "#b45309", "#7c3aed"];
@@ -114,8 +117,13 @@ export function BusinessForm({
   headingLevel: Heading = "h1",
   allowNone = false,
   layoutSlotId,
+  askFirst = false,
 }: Props) {
-  const { state, pending, onSubmit } = useFormAction<ListingFormState>(saveBusinesses, {});
+  const { state, pending, onSubmit, asking, confirmSend, cancelSend } = useFormAction<ListingFormState>(
+    saveBusinesses,
+    {},
+    { askFirst },
+  );
   const [items, setItems] = useState<Item[]>(() =>
     (businesses.length ? businesses : [blank(0)]).slice(0, Math.max(max, businesses.length)).map(withKey),
   );
@@ -521,6 +529,7 @@ export function BusinessForm({
           </button>
         </div>
       </form>
+      {askFirst && <SendCheckDialog open={asking} onSend={confirmSend} onCancel={cancelSend} />}
     </div>
   );
 }
