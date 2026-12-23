@@ -3,7 +3,7 @@ import Link from "next/link";
 import { inputClass, smallButton } from "@/components/flow/ui";
 import { StatusPill } from "@/components/portal/ui";
 import { CONTACT_TOPICS } from "@/app/(public)/contact/topics";
-import { loadAllReferrals } from "@/lib/admin-referrals";
+import { ReferralWorkbench, type Params } from "@/components/admin/ReferralWorkbench";
 import { requireSuperAdmin } from "@/lib/auth";
 import { formatCents } from "@/lib/referrals";
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +24,7 @@ type Tab = (typeof TABS)[number]["key"];
 
 const PAGE = 25;
 
-type Props = { searchParams: Promise<{ tab?: string; q?: string; page?: string; c?: string }> };
+type Props = { searchParams: Promise<{ tab?: string; q?: string; page?: string; c?: string } & Params> };
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-US", {
@@ -100,7 +100,7 @@ export default async function ActivityPage({ searchParams }: Props) {
       {tab === "messages" && <Messages q={q} offset={offset} page={page} open={params.c} href={href} />}
       {tab === "profile" && <ProfileForms q={q} offset={offset} page={page} href={href} />}
       {tab === "website" && <WebsiteForms q={q} offset={offset} page={page} href={href} />}
-      {tab === "referrals" && <Referrals />}
+      {tab === "referrals" && <ReferralWorkbench params={params} />}
     </>
   );
 }
@@ -280,49 +280,6 @@ async function WebsiteForms({ q, offset, page, href }: { q: string; offset: numb
         </ul>
       )}
       <Pager page={page} total={count ?? 0} href={href} />
-    </>
-  );
-}
-
-async function Referrals() {
-  const all = await loadAllReferrals();
-  return (
-    <>
-      <p className="m-0 text-[15px] text-body">
-        Referrals are never deleted. Every admin can also see them on the{" "}
-        <Link href="/admin/referrals" className="font-bold">
-          Referrals
-        </Link>{" "}
-        page, which has amounts to check and a CSV export.
-      </p>
-      {all.length === 0 ? (
-        <Empty q="">No referrals yet.</Empty>
-      ) : (
-        <ul className={list}>
-          {all.map((r) => (
-            <li key={r.id} className={row}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-[15px]">
-                  <strong>{r.from}</strong> → <strong>{r.to}</strong>
-                  {r.businessName ? <span className="text-body"> ({r.businessName})</span> : null}
-                </span>
-                <span className="flex items-center gap-2 text-[13px] text-[#5e6676]">
-                  {when(r.created_at)} <StatusPill status={r.status} />
-                </span>
-              </div>
-              <span className="text-sm">
-                For <strong>{[r.contact_name, r.contact_company].filter(Boolean).join(", ")}</strong>
-                {r.amount_cents !== null ? ` · ${formatCents(r.amount_cents)}` : ""}
-                {r.warm_intro ? " · Warm intro" : ""}
-              </span>
-              <p className="m-0 line-clamp-3 text-sm text-body">{r.need}</p>
-              <Link href={`/admin/referrals?id=${r.id}#details`} className="self-start text-sm font-bold">
-                Open in Referrals
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
     </>
   );
 }
