@@ -50,9 +50,18 @@ export default async function AdminReferralsPage({ searchParams }: Props) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="m-0 text-[30px] font-extrabold tracking-[-0.6px]">Referrals</h1>
+          <h1 className="m-0 flex items-center gap-3 text-[30px] font-extrabold tracking-[-0.6px]">
+            Referrals
+            <span className="rounded-full bg-[#eef2fb] px-2.5 py-1 text-[12px] font-bold tracking-normal text-navy">
+              Only you
+            </span>
+          </h1>
           <span className="text-[15px] text-body">
             Every referral between members. Amounts are self-reported when a referral is marked Won.
+          </span>
+          <span className="text-[15px] text-body">
+            You see who each referral was for and what it said because you’re the super admin. Other admins see only
+            the totals and how many referrals each member sent.
           </span>
         </div>
         <a
