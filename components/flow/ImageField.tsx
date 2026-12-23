@@ -198,21 +198,9 @@ export function ImageField({ name, kind, currentUrl, error, onPreview }: Props) 
         {isLogo && rules && (
           <div role="group" aria-labelledby={`${name}-rules-h`} className="flex max-w-[520px] flex-col gap-2.5 rounded-[14px] border border-[#f3d9a4] bg-[#fff8e8] p-4 text-sm leading-normal text-[#4a3a1a]">
             <strong id={`${name}-rules-h`} className="text-[15px] text-ink">
-              Before you upload: your logo needs to be a proper logo file
+              Use a proper logo file
             </strong>
-            <ul className="m-0 flex flex-col gap-1 pl-5">
-              <li>
-                <strong>PNG or SVG</strong> are best, ideally with a transparent background.
-              </li>
-              <li>
-                <strong>JPG</strong> only if the logo fills the image right to the edges.
-              </li>
-              <li>
-                <strong>Not accepted:</strong> a screenshot of a flyer or website, or a phone photo of a business card or
-                sign. Listings with these are sent back.
-              </li>
-            </ul>
-            <span>Don’t have a logo file? Ask whoever designed your logo, or leave it blank for now and add it later.</span>
+            <span>PNG or SVG is best. JPG only if the logo fills the image to the edges. Screenshots and phone photos aren’t accepted.</span>
             <label className="flex items-start gap-2.5 font-semibold text-ink">
               <input
                 type="checkbox"

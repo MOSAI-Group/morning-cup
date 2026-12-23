@@ -73,7 +73,7 @@ export function tint(seed: string): { background: string; color: string } {
 
 export function storageUrl(bucket: "headshots" | "logos", path: string | null): string | null {
   if (!path || !SUPABASE_URL) return null;
-  if (/^https?:\/\//.test(path)) return path;
+  if (/^(https?:\/\/|\/)/.test(path)) return path; // a full URL, or a file on this site (examples)
   return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 

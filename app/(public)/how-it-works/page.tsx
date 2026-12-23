@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
-import { Calendar, Chat, Check, Globe, Mail, Send, User } from "@/components/site/icons";
+import { DirectoryVisual, MessagesVisual, ProfileVisual, ReferralsVisual } from "@/components/marketing/HowItWorksVisuals";
+import { Calendar, Check } from "@/components/site/icons";
 import { meetingTimes } from "@/lib/format";
 import { getSiteSettings } from "@/lib/site";
+import { TIP_URL } from "@/components/site/TipJar";
 
 // "How it works": what a person gets from joining, what joining involves and
 // what we ask of members. For people thinking about adding their listing.
@@ -14,36 +16,40 @@ export const metadata: Metadata = {
     "What you get as a Morning Cup member: a free directory listing, your own profile page, referrals and messages between members, and a weekly meeting.",
 };
 
-const FEATURES = [
+type Row = { eyebrow: string; title: string; text: string; points: string[]; Visual: () => React.ReactNode };
+
+const ROWS: Row[] = [
   {
-    Icon: Globe,
-    title: "A listing in the directory",
-    text: "Your name, photo, business and what you do, in a directory anyone can search by name, business or industry.",
+    eyebrow: "The directory",
+    title: "Be easy to find",
+    text: "Your name, photo, business and what you do, in a directory anyone can search. It’s where members look first when someone asks, “Do you know a good…?”",
+    points: ["Searchable by name, business, service or industry", "Your logo and brand color, front and center", "Phone and email stay off the list itself"],
+    Visual: DirectoryVisual,
   },
   {
-    Icon: User,
-    title: "Your own profile page",
-    text: "A page with your story, your logo, your website and social links, and who you’d like to be referred to. List more than one business if you have them.",
+    eyebrow: "Your profile",
+    title: "A page that’s all yours",
+    text: "Tell your story, show your logo, link your website and socials, and say exactly who you’d like to be referred to.",
+    points: [
+      "A contact form, so visitors can reach you without hunting for your email",
+      "More than one business? Show them as tabs, stacked, or combined",
+      "Looks good when shared, with its own preview image",
+    ],
+    Visual: ProfileVisual,
   },
   {
-    Icon: Send,
-    title: "Referrals, tracked",
+    eyebrow: "Referrals",
+    title: "Referrals, tracked from hello to “we got the job”",
     text: "Send a referral to another member in a minute. You both see where it stands, and when it turns into work, what it was worth.",
+    points: ["New, contacted, meeting, won: always know where things are", "See the business you’ve won from the group this year", "Every member’s wins add up to the group total on the homepage"],
+    Visual: ReferralsVisual,
   },
   {
-    Icon: Chat,
-    title: "Messages between members",
-    text: "Write to any member from their profile or your portal. You get an email when someone writes to you.",
-  },
-  {
-    Icon: Mail,
-    title: "A contact form on your page",
-    text: "Visitors can reach you from your profile without hunting for your email. Their messages land in your portal and your inbox.",
-  },
-  {
-    Icon: Calendar,
-    title: "A weekly meeting",
-    text: "Coffee and conversation with the same people week after week, which is how referrals actually happen.",
+    eyebrow: "Messages",
+    title: "All your conversations in one place",
+    text: "Write to any member from their profile or your portal. Messages from visitors and notes from Morning Cup land here too, each in its own place.",
+    points: ["An email when someone writes to you, so nothing gets missed", "Archive and search, like a regular inbox", "A badge shows what’s unread, on your phone or computer"],
+    Visual: MessagesVisual,
   },
 ];
 
@@ -59,7 +65,18 @@ export default async function HowItWorksPage() {
   const settings = await getSiteSettings();
   const when = `${settings.meeting_day}s, ${meetingTimes(settings)}`;
   const FAQ = [
-    { q: "Does it cost anything?", a: "No. Joining Morning Cup and having a listing is free." },
+    {
+      q: "Does it cost anything?",
+      a: (
+        <>
+          No. Joining Morning Cup and having a listing is free. If you’d ever like to say thanks, there’s a{" "}
+          <a href={TIP_URL} target="_blank" rel="noopener">
+            tip jar
+          </a>
+          , but it’s completely optional.
+        </>
+      ),
+    },
     {
       q: "Do I need a password?",
       a: "No. To sign in, enter your email address and we send you a link. Click it and you’re in.",
@@ -97,25 +114,49 @@ export default async function HowItWorksPage() {
       </PageHero>
 
       {/* What you get */}
-      <section>
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-5 py-14 md:gap-10 md:px-6 md:py-20">
+      <section className="overflow-hidden">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-16 px-5 py-14 md:gap-24 md:px-6 md:py-24">
           <div className="flex max-w-[680px] flex-col gap-3">
             <h2 className="m-0 text-[32px] font-extrabold tracking-[-1px] md:text-[44px]">What you get</h2>
             <p className="m-0 text-[17px] leading-relaxed text-body md:text-lg">
-              Every member gets the same things, and none of them cost anything.
+              Every member gets all of this, and none of it costs anything. The pictures below use made-up people and
+              businesses.
             </p>
           </div>
-          <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ Icon, title, text }) => (
-              <li key={title} className="flex flex-col gap-3 rounded-2xl border border-card-line bg-white p-6">
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#eef2fb] text-navy">
-                  <Icon size={22} />
-                </span>
-                <h3 className="m-0 text-xl font-bold">{title}</h3>
-                <p className="m-0 text-base leading-relaxed text-body">{text}</p>
-              </li>
-            ))}
-          </ul>
+          {ROWS.map(({ eyebrow, title, text, points, Visual }, i) => (
+            <div key={title} className="flex flex-col items-center gap-10 md:flex-row md:gap-16">
+              <div className={`flex min-w-0 flex-col gap-4 md:flex-[1_1_0] ${i % 2 ? "md:order-2" : ""}`}>
+                <span className="text-[13px] font-bold tracking-[1.2px] text-blue uppercase">{eyebrow}</span>
+                <h3 className="m-0 text-[28px] leading-[1.1] font-extrabold tracking-[-0.6px] md:text-[36px]">{title}</h3>
+                <p className="m-0 text-[17px] leading-relaxed text-body">{text}</p>
+                <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+                  {points.map((pt) => (
+                    <li key={pt} className="flex items-start gap-2.5 text-base leading-relaxed">
+                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e5f4ea] text-[#1f6b3a]">
+                        <Check size={14} />
+                      </span>
+                      {pt}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="w-full min-w-0 md:flex-[1.25_1_0]">
+                <Visual />
+              </div>
+            </div>
+          ))}
+          <div className="flex flex-col items-start gap-4 rounded-2xl border border-card-line bg-light p-6 md:flex-row md:items-center md:p-8">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-navy">
+              <Calendar size={22} />
+            </span>
+            <div className="flex flex-col gap-1">
+              <h3 className="m-0 text-xl font-bold">And a weekly meeting</h3>
+              <p className="m-0 text-base leading-relaxed text-body">
+                {when} at {settings.venue}. Coffee and conversation with the same people week after week, which is how
+                referrals actually happen.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
