@@ -8,7 +8,10 @@ import { fullName, paragraphs, specialty } from "@/lib/directory-shared";
 import { describeFlags } from "@/lib/listing-input";
 import { toPublicMember } from "@/lib/listing-view";
 import { createClient } from "@/lib/supabase/server";
-import { approveListing, sendBackListing } from "./actions";
+import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
+import { HistoryList } from "@/components/admin/HistoryList";
+import { memberHistory } from "@/lib/member-history";
+import { approveListing, declineListing, sendBackListing } from "./actions";
 
 export const metadata: Metadata = { title: "Approvals" };
 export const dynamic = "force-dynamic";
@@ -48,6 +51,7 @@ export default async function ApprovalsPage({ searchParams }: Props) {
     member: toPublicMember(m, (bizRows ?? []).filter((b) => b.member_id === m.id), industries),
   }));
   const current = listings.find((l) => l.row.id === params.id) ?? listings[0];
+  const history = current ? await memberHistory(supabase, current.row.id) : [];
 
   return (
     <>
@@ -55,14 +59,20 @@ export default async function ApprovalsPage({ searchParams }: Props) {
         <h1 className="m-0 text-[30px] font-extrabold tracking-[-0.6px]">Approvals</h1>
         <span className="text-[15px] text-body">
           New listings wait here until an admin approves them. Any admin can approve; the member is emailed either way.
+          Every decision is recorded with who made it.
         </span>
+        <Link href="/admin/approvals/history" className="text-sm font-semibold">
+          See all past decisions
+        </Link>
       </div>
 
       {params.done && params.who && (
         <FormMessage tone="success">
           {params.done === "approved"
             ? `${params.who} is live. A “You’re live” email is on its way.`
-            : `Sent back to ${params.who} with your note.`}
+            : params.done === "declined"
+              ? `Declined ${params.who}. They’ve been emailed.`
+              : `Sent back to ${params.who} with your note.`}
         </FormMessage>
       )}
       {params.error && <FormMessage>{ERRORS[params.error] ?? ERRORS.failed}</FormMessage>}
@@ -147,12 +157,21 @@ export default async function ApprovalsPage({ searchParams }: Props) {
               </div>
             </details>
 
+            <section aria-labelledby="history-h" className="flex flex-col gap-3 rounded-xl border border-card-line p-4">
+              <h2 id="history-h" className="m-0 text-base font-extrabold">
+                History
+              </h2>
+              <HistoryList events={history} />
+            </section>
+
             <form className="flex flex-col gap-[18px]">
               <input type="hidden" name="member_id" value={current.row.id} />
               <label className="flex flex-col gap-2 text-sm font-semibold text-[#3a3a3a]">
                 <span className="flex flex-col gap-0.5">
                   Note to the member
-                  <span className="text-[13px] font-normal text-[#5e6676]">Included in the email if you send it back.</span>
+                  <span className="text-[13px] font-normal text-[#5e6676]">
+                    Needed to send it back; optional to decline. Included in the email to them, and kept in the history.
+                  </span>
                 </span>
                 <textarea
                   name="note"
@@ -172,6 +191,13 @@ export default async function ApprovalsPage({ searchParams }: Props) {
                 <button formAction={sendBackListing} className={smallButton}>
                   Send back with note
                 </button>
+                <ConfirmSubmit
+                  formAction={declineListing}
+                  question={`Decline ${fullName(current.member)}? Their listing won’t go live and they’ll be emailed. This is recorded with your name.`}
+                  className={`${smallButton} ml-auto text-[#8a2a1f]`}
+                >
+                  Decline
+                </ConfirmSubmit>
               </div>
             </form>
           </section>

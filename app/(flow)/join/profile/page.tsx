@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ProfileForm } from "@/components/flow/ProfileForm";
-import { FlowHeader, Steps } from "@/components/flow/ui";
+import { Steps } from "@/components/flow/ui";
+import { FlowHeader } from "@/components/flow/FlowHeader";
 import { SaveLater, SentBackNote } from "@/components/flow/parts";
 import { destinationFor, requireViewer } from "@/lib/auth";
 import { storageUrl } from "@/lib/directory-shared";

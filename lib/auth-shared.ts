@@ -12,6 +12,7 @@ export function destinationFor(v: Listing): string {
   if (m.status === "draft") return v.businesses.length ? "/join/review" : "/join/business";
   if (m.status === "sent_back") return "/join/review";
   if (m.status === "pending") return "/join/pending";
+  if (m.status === "declined" || m.status === "removed") return "/join/closed";
   if ((m.role === "admin" || m.role === "super_admin") && m.status !== "archived") return "/admin";
   return "/portal";
 }

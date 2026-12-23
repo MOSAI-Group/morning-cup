@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FlowHeader, SignOut, cardClass, primaryButton, secondaryButton } from "@/components/flow/ui";
+import { SignOut, cardClass, primaryButton, secondaryButton } from "@/components/flow/ui";
+import { FlowHeader } from "@/components/flow/FlowHeader";
 import { destinationFor, requireViewer } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/site";
 

@@ -120,6 +120,29 @@ export function sentBackEmail(
   });
 }
 
+export function declinedEmail(
+  ctx: EmailContext,
+  m: { firstName: string; note: string | null },
+): Email {
+  return build("declined", ctx, {
+    subject: "About your Morning Cup listing",
+    preview: "An update on your listing.",
+    body:
+      block.heading(`Thanks for applying, ${m.firstName}`) +
+      block.paragraph("After review, your listing wasn’t approved for the Morning Cup directory.") +
+      (m.note
+        ? block.note(
+            `“${multiline(m.note)}”<span style="display:block;margin-top:6px;font-size:14px;font-weight:700">— Morning Cup admin</span>`,
+          )
+        : "") +
+      block.paragraph(
+        `If you have questions, ${block.link("get in touch", `${ctx.siteUrl}/contact`)}.`,
+        { small: true },
+      ),
+    reason: "You get this because you applied for a Morning Cup listing.",
+  });
+}
+
 export function adminNewListingEmail(
   ctx: EmailContext,
   l: {

@@ -74,6 +74,8 @@ describe("sign-in routing", () => {
     expect(destinationFor({ member: member("active"), businesses: [{}] })).toBe("/portal");
     expect(destinationFor({ member: member("active", "admin"), businesses: [{}] })).toBe("/admin");
     expect(destinationFor({ member: member("archived", "admin"), businesses: [{}] })).toBe("/portal");
+    expect(destinationFor({ member: member("declined"), businesses: [{}] })).toBe("/join/closed");
+    expect(destinationFor({ member: member("removed", "admin"), businesses: [{}] })).toBe("/join/closed");
   });
 
   it("only follows links back to this site", () => {

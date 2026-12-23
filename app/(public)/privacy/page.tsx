@@ -75,8 +75,10 @@ export default function PrivacyPage() {
                 </li>
                 <li>
                   <strong>Settings and records:</strong> your email preferences, the history of changes to your listing,
-                  admin notes about approving it, and the quarterly attendance review, which records whether admins
-                  remember seeing you at a meeting in the last six months.
+                  a record of each decision about your listing (approved, sent back, declined, removed or reinstated)
+                  with which admin made it and the note they wrote, copies of the emails the site sends you, and the
+                  quarterly attendance review, which records whether admins remember seeing you at a meeting in the last
+                  six months.
                 </li>
               </ul>
               <LegalH3>From visitors who contact a member or us</LegalH3>
@@ -185,7 +187,15 @@ export default function PrivacyPage() {
                     "Reported business amounts",
                     "The two members involved and admins. The homepage shows only the combined yearly total.",
                   ],
-                  ["Your listing’s edit history", "Morning Cup, which can undo changes."],
+                  ["Your listing’s edit history", "Morning Cup, which can undo changes, and admins."],
+                  [
+                    "Decisions about your listing and the notes admins wrote",
+                    "Admins, so every decision has a record of who made it.",
+                  ],
+                  [
+                    "Copies of the emails the site sends you",
+                    "Morning Cup, for support, and legal and compliance purposes.",
+                  ],
                   [
                     "Your sign-in record: when you signed in and were active, and your device type",
                     "Morning Cup, for tech support, security, and legal and compliance purposes.",
@@ -295,7 +305,11 @@ export default function PrivacyPage() {
                   "Member messages",
                   "24 months from when they were sent, including messages a member deletes, for legal and compliance purposes",
                 ],
-                ["Email delivery records", "12 months"],
+                ["Emails the site sends, with a copy of what each said", "12 months"],
+                [
+                  "Decisions about your listing",
+                  "As long as Morning Cup keeps your member record, for legal and compliance purposes",
+                ],
                 ["Server logs", "30 days"],
                 ["Sign-in records", "12 months"],
                 ["Public page visit counts", "About 6 months, kept by Cloudflare, with no names attached"],

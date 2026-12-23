@@ -59,16 +59,28 @@ export async function sendEmail(
     }
   }
 
-  await logEmail(to.email, email.template, messageId, status);
+  await logEmails(email, [{ to_email: to.email, to_name: to.name ?? null, brevo_message_id: messageId, status }]);
   return status;
 }
 
-async function logEmail(to: string, template: string, messageId: string | null, status: string) {
-  if (!secrets().SUPABASE_SECRET_KEY) return;
+type LogRow = { to_email: string; to_name: string | null; brevo_message_id: string | null; status: string };
+
+// Records each attempt, with one shared copy of what the email said (the
+// super admin's Emails sent page). Sign-in emails come from Supabase and
+// never pass through here, so no sign-in link is ever stored.
+async function logEmails(email: Email, rows: LogRow[]) {
+  if (!rows.length || !secrets().SUPABASE_SECRET_KEY) return;
+  const db = createAdminClient();
   try {
-    await createAdminClient()
+    const { data: copy, error } = await db
+      .from("email_contents")
+      .insert({ subject: email.subject, html: email.html })
+      .select("id")
+      .single();
+    if (error) console.error("[email] Couldn't save a copy of the email:", error.message);
+    await db
       .from("email_log")
-      .insert({ to_email: to, template, brevo_message_id: messageId, status });
+      .insert(rows.map((r) => ({ ...r, template: email.template, content_id: copy?.id ?? null })));
   } catch (err) {
     console.error("[email] Couldn't write email_log:", err);
   }
@@ -120,7 +132,7 @@ export async function sendBatch(
   const people = recipients.filter((r) => !isUndeliverable(r.email));
   let sent = 0;
   let failed = 0;
-  const log: { to_email: string; template: string; brevo_message_id: string | null; status: string }[] = [];
+  const log: LogRow[] = [];
 
   for (let i = 0; i < people.length; i += 1000) {
     const chunk = people.slice(i, i + 1000);
@@ -160,15 +172,11 @@ export async function sendBatch(
     }
     if (status === "sent") sent += chunk.length;
     if (status === "failed") failed += chunk.length;
-    chunk.forEach((r, j) => log.push({ to_email: r.email, template: email.template, brevo_message_id: ids[j] ?? null, status }));
+    chunk.forEach((r, j) =>
+      log.push({ to_email: r.email, to_name: r.firstName, brevo_message_id: ids[j] ?? null, status }),
+    );
   }
 
-  if (log.length && secrets().SUPABASE_SECRET_KEY) {
-    try {
-      await createAdminClient().from("email_log").insert(log);
-    } catch (err) {
-      console.error("[email] Couldn't write email_log:", err);
-    }
-  }
+  await logEmails(email, log);
   return { sent, failed };
 }

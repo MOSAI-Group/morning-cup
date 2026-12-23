@@ -4,7 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, siteOrigin } from "@/lib/auth";
 import { emailContext, sendEmail } from "@/lib/email/send";
-import { liveEmail, sentBackEmail } from "@/lib/email/templates";
+import { declinedEmail, liveEmail, sentBackEmail } from "@/lib/email/templates";
 import { createClient } from "@/lib/supabase/server";
 
 // Approve or send back a waiting listing. The database functions check the
@@ -67,4 +67,24 @@ export async function sendBackListing(form: FormData) {
   );
   revalidatePath("/admin", "layout");
   redirect(back({ done: "sent_back", who: `${m.first_name} ${m.last_name}` }));
+}
+
+export async function declineListing(form: FormData) {
+  await requireAdmin("/admin/approvals");
+  const id = String(form.get("member_id") ?? "");
+  const note = String(form.get("note") ?? "").trim();
+  if (note.length > 2000) redirect(back({ id, error: "long" }));
+  const { supabase, m } = await load(id);
+  if (!m) redirect(back({ error: "gone" }));
+
+  const { error } = await supabase.rpc("decline_listing", { p_member_id: id, p_note: note || undefined });
+  if (error) redirect(back({ id, error: error.code === "P0002" ? "handled" : "failed" }));
+
+  const origin = await siteOrigin();
+  await sendEmail(
+    { email: m.email, name: `${m.first_name} ${m.last_name}` },
+    declinedEmail(await emailContext(origin), { firstName: m.first_name, note: note || null }),
+  );
+  revalidatePath("/admin", "layout");
+  redirect(back({ done: "declined", who: `${m.first_name} ${m.last_name}` }));
 }

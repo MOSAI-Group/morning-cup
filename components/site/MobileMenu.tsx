@@ -9,15 +9,38 @@ import { JOIN_HREF, LOGIN_HREF, NAV_LINKS } from "./nav";
 
 type Props = { meetingLine: string; venue: string; address: string; dashboard?: string | null };
 
-// Phone menu: opens full screen (Phone layouts canvas, "Menu (open)").
+const WIPE_MS = 340;
+
+// Phone menu: opens full screen (Phone layouts canvas, "Menu (open)"). It
+// wipes down from the top when opened and back up when closed.
 export function MobileMenu({ meetingLine, venue, address, dashboard = null }: Props) {
   const [open, setOpen] = useState(false);
+  // On the page (mounted) and fully shown (wiped) are separate so the wipe
+  // can run both ways.
+  const [mounted, setMounted] = useState(false);
+  const [wiped, setWiped] = useState(false);
   const pathname = usePathname();
   const closeRef = useRef<HTMLButtonElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
 
   // Close when the page changes.
   useEffect(() => setOpen(false), [pathname]);
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      // Two frames so the closed shape is painted before the wipe starts.
+      let b = 0;
+      const a = requestAnimationFrame(() => (b = requestAnimationFrame(() => setWiped(true))));
+      return () => {
+        cancelAnimationFrame(a);
+        cancelAnimationFrame(b);
+      };
+    }
+    setWiped(false);
+    const t = setTimeout(() => setMounted(false), WIPE_MS);
+    return () => clearTimeout(t);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -57,7 +80,7 @@ export function MobileMenu({ meetingLine, venue, address, dashboard = null }: Pr
         </svg>
       </button>
 
-      {open &&
+      {mounted &&
         // Rendered on <body> so the header's blur doesn't confine it.
         createPortal(
         <div
@@ -65,7 +88,8 @@ export function MobileMenu({ meetingLine, venue, address, dashboard = null }: Pr
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
-          className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-navy"
+          className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-navy motion-safe:transition-[clip-path] motion-safe:ease-[cubic-bezier(0.22,0.7,0.2,1)]"
+          style={{ clipPath: wiped ? "inset(0 0 0 0)" : "inset(0 0 100% 0)", transitionDuration: `${WIPE_MS}ms` }}
         >
           <div className="flex h-16 flex-none items-center justify-between px-4">
             <Logo size="sm" tone="white" />

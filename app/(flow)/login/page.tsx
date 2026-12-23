@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmailSignIn } from "@/components/flow/EmailSignIn";
-import { FlowHeader } from "@/components/flow/ui";
+import { FlowHeader } from "@/components/flow/FlowHeader";
 import { destinationFor, getViewer, safeNext } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Member Login", robots: { index: false } };

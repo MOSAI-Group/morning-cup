@@ -33,7 +33,13 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
 
   const err = state.errors ?? {};
   const label = "flex flex-col gap-2 text-sm font-semibold text-[#3a3a3a]";
-  const required = <span className="text-xs font-medium text-[#b3261e]">Required</span>;
+  // A small red dot, as on the profile contact form.
+  const required = (
+    <span className="inline-flex items-center self-center">
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-[#d14343]" />
+      <span className="sr-only">(required)</span>
+    </span>
+  );
   const errorText = (id: string, text?: string) =>
     text ? (
       <span id={id} className="text-sm font-medium text-[#b3261e]">
@@ -50,7 +56,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
       )}
       <div className="flex flex-wrap gap-4">
         <label className={`${label} flex-[1_1_220px]`}>
-          <span className="flex items-baseline gap-2">Name {required}</span>
+          <span className="flex items-center gap-2">Name {required}</span>
           <input
             name="name"
             type="text"
@@ -65,7 +71,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
           {errorText("name-error", err.name)}
         </label>
         <label className={`${label} flex-[1_1_220px]`}>
-          <span className="flex items-baseline gap-2">Email {required}</span>
+          <span className="flex items-center gap-2">Email {required}</span>
           <input
             name="email"
             type="email"
@@ -91,7 +97,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
         </select>
       </label>
       <label className={label}>
-        <span className="flex items-baseline gap-2">Message {required}</span>
+        <span className="flex items-center gap-2">Message {required}</span>
         <textarea
           name="message"
           rows={6}
