@@ -78,8 +78,33 @@ export default async function AdminMembersPage({ searchParams }: Props) {
           Search
         </button>
       </form>
-      <div className="overflow-x-auto rounded-2xl border border-card-line bg-white">
-        <table className="w-full min-w-[640px] border-collapse text-sm">
+      {/* Phones: one card per member, stacked. */}
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0 md:hidden">
+        {rows.map((m) => (
+          <li key={m.id} className="flex flex-col gap-2 rounded-2xl border border-card-line bg-white p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <span className="text-[16px] font-bold">
+                {m.first_name} {m.last_name}
+                {m.role !== "member" && <span className="ml-2 text-xs font-semibold text-[#5e6676]">Admin</span>}
+              </span>
+              <span className="text-sm">
+                <StatusText m={m} waiting={waiting.has(m.id)} />
+              </span>
+            </div>
+            <span className="text-sm text-[#4a4a4a]">{businessNames(m)}</span>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[#edf0f5] pt-2.5 text-sm">
+              <Actions m={m} own={m.id === viewer.member!.id} />
+            </div>
+          </li>
+        ))}
+        {rows.length === 0 && (
+          <li className="rounded-2xl border border-card-line bg-white p-6 text-center text-body">No one matches.</li>
+        )}
+      </ul>
+
+      {/* Wider screens: the table. */}
+      <div className="hidden overflow-x-auto rounded-2xl border border-card-line bg-white md:block">
+        <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-light text-left text-xs font-bold tracking-[0.6px] text-[#5e6676] uppercase">
               <th scope="col" className="px-3.5 py-3">Member</th>
@@ -91,49 +116,23 @@ export default async function AdminMembersPage({ searchParams }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((m) => {
-              const own = m.id === viewer.member!.id;
-              const inApprovals = ["pending", "sent_back", "draft"].includes(m.status);
-              return (
-                <tr key={m.id} className="border-t border-[#edf0f5]">
-                  <th scope="row" className="px-3.5 py-3 text-left text-[15px] font-bold">
-                    {m.first_name} {m.last_name}
-                    {m.role !== "member" && <span className="ml-2 text-xs font-semibold text-[#5e6676]">Admin</span>}
-                  </th>
-                  <td className="px-3.5 py-3 text-[#4a4a4a]">
-                    {[...(m.businesses ?? [])]
-                      .sort((a, b) => a.position - b.position)
-                      .map((b) => b.name)
-                      .join(", ") || "—"}
-                  </td>
-                  <td className="px-3.5 py-3">
-                    {STATUS[m.status] ?? m.status}
-                    {waiting.has(m.id) && (
-                      <span className="ml-2 rounded-full bg-[#fff1d6] px-2 py-0.5 text-xs font-bold text-[#7a4700]">Edit waiting</span>
-                    )}
-                  </td>
-                  <td className="px-3.5 py-3 text-right whitespace-nowrap">
-                    {m.status === "active" && (
-                      <Link href={`/members/${m.slug}`} target="_blank" className="mr-4 font-semibold">
-                        View
-                      </Link>
-                    )}
-                    <Link href={`/admin/members/${m.id}`} className="mr-4 font-semibold">
-                      History
-                    </Link>
-                    {m.status === "removed" || m.status === "declined" ? null : own ? (
-                      <Link href="/portal/listing" className="font-bold">
-                        Edit (your portal)
-                      </Link>
-                    ) : (
-                      <Link href={inApprovals ? `/admin/approvals/${m.id}/edit` : `/admin/members/${m.id}/edit`} className="font-bold">
-                        Edit
-                      </Link>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+            {rows.map((m) => (
+              <tr key={m.id} className="border-t border-[#edf0f5]">
+                <th scope="row" className="px-3.5 py-3 text-left text-[15px] font-bold">
+                  {m.first_name} {m.last_name}
+                  {m.role !== "member" && <span className="ml-2 text-xs font-semibold text-[#5e6676]">Admin</span>}
+                </th>
+                <td className="px-3.5 py-3 text-[#4a4a4a]">{businessNames(m)}</td>
+                <td className="px-3.5 py-3">
+                  <StatusText m={m} waiting={waiting.has(m.id)} />
+                </td>
+                <td className="px-3.5 py-3 text-right whitespace-nowrap">
+                  <span className="inline-flex gap-4">
+                    <Actions m={m} own={m.id === viewer.member!.id} />
+                  </span>
+                </td>
+              </tr>
+            ))}
             {rows.length === 0 && (
               <tr>
                 <td colSpan={4} className="px-3.5 py-6 text-center text-body">
@@ -144,6 +143,56 @@ export default async function AdminMembersPage({ searchParams }: Props) {
           </tbody>
         </table>
       </div>
+    </>
+  );
+}
+
+type Row = {
+  id: string;
+  slug: string;
+  status: string;
+  businesses: { name: string; position: number }[] | null;
+};
+
+function businessNames(m: Row) {
+  return (
+    [...(m.businesses ?? [])]
+      .sort((a, b) => a.position - b.position)
+      .map((b) => b.name)
+      .join(", ") || "—"
+  );
+}
+
+function StatusText({ m, waiting }: { m: Row; waiting: boolean }) {
+  return (
+    <>
+      {STATUS[m.status] ?? m.status}
+      {waiting && <span className="ml-2 rounded-full bg-[#fff1d6] px-2 py-0.5 text-xs font-bold text-[#7a4700]">Edit waiting</span>}
+    </>
+  );
+}
+
+function Actions({ m, own }: { m: Row; own: boolean }) {
+  const inApprovals = ["pending", "sent_back", "draft"].includes(m.status);
+  return (
+    <>
+      {m.status === "active" && (
+        <Link href={`/members/${m.slug}`} target="_blank" className="font-semibold">
+          View
+        </Link>
+      )}
+      <Link href={`/admin/members/${m.id}`} className="font-semibold">
+        History
+      </Link>
+      {m.status === "removed" || m.status === "declined" ? null : own ? (
+        <Link href="/portal/listing" className="font-bold">
+          Edit (your portal)
+        </Link>
+      ) : (
+        <Link href={inApprovals ? `/admin/approvals/${m.id}/edit` : `/admin/members/${m.id}/edit`} className="font-bold">
+          Edit
+        </Link>
+      )}
     </>
   );
 }
