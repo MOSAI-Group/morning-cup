@@ -689,6 +689,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"share_images": {
+                  Row: {
+                    "key": string,"member_id": string,"path": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"member_id": string,"path": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "key"?: string,"member_id"?: string,"path"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "share_images_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: true
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "share_images_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: true
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"site_settings": {
                   Row: {
                     "ad_enabled": boolean,"ad_min_run_weeks": number | null,"ad_price_cents": number | null,"ad_spots": number | null,"address": string,"amount_flag_threshold_cents": number,"id": boolean,"max_businesses": number,"meeting_day": string,"meeting_end": string,"meeting_start": string,"no_meeting_dates": (string)[],"review_due_date": string | null,"timezone": string,"updated_at": string,"updated_by": string | null,"venue": string
@@ -911,11 +937,6 @@ isOneToOne: false
 "super_inquiries":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_q"?: string }; Returns: {
               "created_at": string,"deleted_at": string,"email": string,"id": string,"member_name": string,"member_slug": string,"message": string,"name": string,"phone": string,"read_at": string,"total": number
-            }[]
-                           },
-"super_share_images_missing":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "headshot_path": string,"member_id": string
             }[]
                            },
 "transfer_super_admin":

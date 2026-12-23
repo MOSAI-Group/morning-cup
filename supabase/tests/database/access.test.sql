@@ -613,9 +613,14 @@ select is((select count(*)::int from public.super_inquiries('Vi Visitor') where 
 select is((select count(*)::int from public.inquiries where name = 'Vi Visitor'), 0,
   'Super admin: their own inbox doesn''t fill with other members'' messages');
 select ok((select count(*) from public.super_conversations()) > 0, 'Super admin: sees every conversation');
-select lives_ok($$ select * from public.super_share_images_missing() $$, 'Super admin: lists photos without a share image');
+select throws_ok($$ insert into public.share_images (member_id, path, key) values (tests.member_id('morgan-member'), 'x', 'k') $$,
+  '42501', null, 'Share images: not even the super admin writes them directly (the server does)');
 select tests.act_as('member@example.com');
-select throws_ok($$ select * from public.super_share_images_missing() $$, '42501', null, 'Member: cannot list share images');
+select throws_ok($$ insert into public.share_images (member_id, path, key) values (tests.member_id('morgan-member'), 'x', 'k') $$,
+  '42501', null, 'Share images: a member cannot write one');
+select tests.act_as_visitor();
+select lives_ok($$ select * from public.share_images $$, 'Share images: visitors can look them up (the images are public)');
+select tests.act_as('member@example.com');
 
 -- Sign-in log: members add to their own record; only the super admin reads it
 select tests.act_as('member@example.com');

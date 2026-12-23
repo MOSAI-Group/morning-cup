@@ -1,10 +1,10 @@
 "use server";
 
+import { removeShareImage } from "@/lib/share-images";
 import { revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sharePathFor } from "@/lib/share-image";
 import { createClient } from "@/lib/supabase/server";
 
 export type PrefsState = { saved?: number; message?: string };
@@ -61,8 +61,8 @@ export async function deleteProfile(
   };
   try {
     const admin = createAdminClient();
-    if (done.headshot_path)
-      await admin.storage.from("headshots").remove([done.headshot_path, sharePathFor(done.headshot_path)]);
+    if (done.headshot_path) await admin.storage.from("headshots").remove([done.headshot_path]);
+    await removeShareImage(admin, viewer.member.id);
     if (done.logo_paths.length)
       await admin.storage.from("logos").remove(done.logo_paths);
     await supabase.auth.signOut({ scope: "local" });

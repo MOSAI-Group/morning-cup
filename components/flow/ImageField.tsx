@@ -3,13 +3,11 @@
 import { useRef, useState } from "react";
 import { smallButton } from "./ui";
 import { CropDialog, type Crop } from "./CropDialog";
-import { makeShareImage } from "@/lib/share-image";
 
 // Headshot or logo picker. Shrinks photos to 800 px in the browser before
 // upload (the file input's contents are swapped for the smaller file), so
 // big phone photos upload quickly and storage stays small. A headshot is
-// first cropped to a square the member positions; the same crop makes the
-// social share image.
+// first cropped to a square the member positions.
 
 type Props = {
   name: string;
@@ -57,7 +55,6 @@ async function cropToFile(img: HTMLImageElement, c: Crop, name: string): Promise
 
 export function ImageField({ name, kind, currentUrl, error, onPreview }: Props) {
   const input = useRef<HTMLInputElement>(null);
-  const shareInput = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(currentUrl);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -82,13 +79,6 @@ export function ImageField({ name, kind, currentUrl, error, onPreview }: Props) 
       const file = await cropToFile(img, crop, c.name);
       setFiles(input.current, [file]);
       committed.current = input.current?.files ?? null;
-      let share: File[] = [];
-      try {
-        share = [await makeShareImage(file)];
-      } catch (err) {
-        console.warn("Share image not made:", err);
-      }
-      setFiles(shareInput.current, share);
       setChosen({ url: c.url, name: c.name, crop });
       const url = URL.createObjectURL(file);
       setPreview(url);
@@ -165,9 +155,6 @@ export function ImageField({ name, kind, currentUrl, error, onPreview }: Props) 
           tabIndex={-1}
           aria-hidden="true"
         />
-        {kind === "headshot" && (
-          <input ref={shareInput} type="file" name={`${name}_share`} className="hidden" tabIndex={-1} aria-hidden="true" />
-        )}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={smallButton} onClick={() => input.current?.click()} disabled={busy}>
             {busy ? "Preparing…" : preview ? `Change ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`}
