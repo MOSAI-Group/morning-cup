@@ -33,8 +33,8 @@ export function SendCheckDialog({ open, onSend, onCancel }: { open: boolean; onS
           Your changes go to our volunteer admins to look over before they show in the directory.
         </p>
         <p className="m-0 text-[15px] leading-relaxed text-body">
-          If there’s anything else you’d like to update on this page, now’s a great time, so they can review it all in
-          one go.
+          If there’s anything else you’d like to update, on either tab, now’s a great time, so they can review it all
+          in one go.
         </p>
         <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button type="button" onClick={onCancel} className={`${secondaryButton} justify-center max-sm:w-full`}>

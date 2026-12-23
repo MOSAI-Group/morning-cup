@@ -57,6 +57,9 @@ type Props = {
   layoutSlotId?: string;
   // A member's changes to a live listing: check they're done before sending.
   askFirst?: boolean;
+  // Part of a bigger form (My listing, both tabs at once): no form element or
+  // button of its own, and the bigger form's result.
+  shared?: { state: ListingFormState; pending: boolean };
 };
 
 const DEFAULT_COLORS = ["#2d4b78", "#1e7bf0", "#2f8a4e", "#b45309", "#7c3aed"];
@@ -118,12 +121,12 @@ export function BusinessForm({
   allowNone = false,
   layoutSlotId,
   askFirst = false,
+  shared,
 }: Props) {
-  const { state, pending, onSubmit, asking, confirmSend, cancelSend } = useFormAction<ListingFormState>(
-    saveBusinesses,
-    {},
-    { askFirst },
-  );
+  const own = useFormAction<ListingFormState>(saveBusinesses, {}, { askFirst });
+  const { onSubmit, asking, confirmSend, cancelSend } = own;
+  const { state, pending } = shared ?? own;
+  const Tag = (shared ? "div" : "form") as "form";
   const [items, setItems] = useState<Item[]>(() =>
     (businesses.length ? businesses : [blank(0)]).slice(0, Math.max(max, businesses.length)).map(withKey),
   );
@@ -228,7 +231,12 @@ export function BusinessForm({
 
   return (
     <div className={cardClass}>
-      <form id={formId} onSubmit={onSubmit} className="flex flex-col gap-[26px]" noValidate>
+      <Tag
+        id={shared ? undefined : formId}
+        onSubmit={shared ? undefined : onSubmit}
+        className="flex flex-col gap-[26px]"
+        noValidate={shared ? undefined : true}
+      >
         {memberId && <input type="hidden" name="member_id" value={memberId} />}
         <input type="hidden" name="count" value={count} />
         {multi && <input type="hidden" name="layout" value={chosen} />}
@@ -516,6 +524,7 @@ export function BusinessForm({
           </div>
         </fieldset>
 
+        {!shared && (
         <div className="flex flex-wrap justify-between gap-3 border-t border-line pt-4">
           {backHref ? (
             <Link href={backHref} className={secondaryButton}>
@@ -528,7 +537,8 @@ export function BusinessForm({
             {pending ? "Saving…" : submitLabel} {!pending && <span aria-hidden="true">→</span>}
           </button>
         </div>
-      </form>
+        )}
+      </Tag>
       {askFirst && <SendCheckDialog open={asking} onSend={confirmSend} onCancel={cancelSend} />}
     </div>
   );

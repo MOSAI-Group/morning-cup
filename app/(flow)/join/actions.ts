@@ -171,15 +171,16 @@ const unchanged = (t: Target, next: string) =>
     ? `/admin/members/${t.adminEditId}/edit?unchanged=1`
     : `/portal/listing?tab=${next === "/join/business" ? "about" : "business"}&unchanged=1`;
 
-// Saves an edit to a live listing for an admin to approve, and emails the
-// admins (but not the one who made it). Returns a form error, "unchanged"
-// when the save matches the live listing (nothing is queued, and any edit
-// this person had waiting for it is withdrawn), or nothing when queued.
+// Saves an edit to a live listing for an admin to approve. Returns a form
+// error, "unchanged" when the save matches the live listing (nothing is
+// queued, and any edit this person had waiting for it is withdrawn), or
+// "queued". Emailing the admins is separate (tellAdmins), so a save that
+// queues both kinds of change sends one email.
 async function proposeChange(
   t: Target,
   kind: "profile" | "businesses",
   changes: Record<string, unknown>,
-): Promise<ListingFormState | "unchanged" | null> {
+): Promise<ListingFormState | "unchanged" | "queued"> {
   const member = t.member!;
   const before =
     kind === "profile"
@@ -206,6 +207,12 @@ async function proposeChange(
     p_changes: changes as never,
   });
   if (error) return { message: `Couldn’t save the edit: ${error.message}` };
+  return "queued";
+}
+
+// Emails the admins (but not the one who made it) that an edit is waiting.
+async function tellAdmins(t: Target) {
+  const member = t.member!;
   try {
     const viewer = await getViewer();
     const me = viewer?.member;
@@ -221,17 +228,20 @@ async function proposeChange(
   } catch (e) {
     console.error("[changes] Couldn't email the admins:", e);
   }
-  return null;
 }
 
-// Step 1: About you.
-export async function saveProfile(
-  _prev: ListingFormState,
-  form: FormData,
-): Promise<ListingFormState> {
-  const t = await target(form);
-  if (!("supabase" in t)) return t;
+type ProfileValues = {
+  first_name: string;
+  last_name: string;
+  pronunciation: string | null;
+  pronouns: string | null;
+  title: string;
+  city: string | null;
+  service_area: string | null;
+};
 
+// The About you fields, checked.
+function readProfile(form: FormData): { errors: FieldErrors; values: ProfileValues; headshot: File | null } {
   const v = {
     first_name: text(form, "first_name"),
     last_name: text(form, "last_name"),
@@ -250,44 +260,43 @@ export async function saveProfile(
   check(errors, "city", () => optional(v.city, 80));
   check(errors, "service_area", () => optional(v.service_area, 200));
   let headshot: File | null = null;
-  check(
+  check(errors, "headshot", () => (headshot = imageFile(form, "headshot", "headshots")));
+  return {
     errors,
-    "headshot",
-    () => (headshot = imageFile(form, "headshot", "headshots")),
-  );
-  if (Object.keys(errors).length)
-    return { errors, message: "Check the highlighted fields." };
-
-  const values = {
-    ...v,
-    pronunciation: v.pronunciation || null,
-    pronouns: v.pronouns || null,
-    city: v.city || null,
-    service_area: v.service_area || null,
+    headshot,
+    values: {
+      ...v,
+      pronunciation: v.pronunciation || null,
+      pronouns: v.pronouns || null,
+      city: v.city || null,
+      service_area: v.service_area || null,
+    },
   };
+}
 
-  if (t.propose && t.member) {
-    const changes: Record<string, unknown> = { ...values };
-    if (t.pending.profile?.headshot_path) changes.headshot_path = t.pending.profile.headshot_path;
-    if (headshot) {
-      try {
-        changes.headshot_path = await upload(t.supabase, "headshots", t.member.id, "headshot", headshot);
-      } catch (e) {
-        return { errors: { headshot: "The photo didn’t upload. Try it again." }, message: String(e) };
-      }
+// About you, as a change to approve. Returns the change, or a form error.
+async function profileChange(
+  t: Target,
+  values: ProfileValues,
+  headshot: File | null,
+): Promise<{ change: Record<string, unknown> } | ListingFormState> {
+  const changes: Record<string, unknown> = { ...values };
+  if (t.pending.profile?.headshot_path) changes.headshot_path = t.pending.profile.headshot_path;
+  if (headshot) {
+    try {
+      changes.headshot_path = await upload(t.supabase, "headshots", t.member!.id, "headshot", headshot);
+    } catch (e) {
+      return { errors: { headshot: "The photo didn’t upload. Try it again." }, message: String(e) };
     }
-    const result = await proposeChange(t, "profile", changes);
-    if (result === "unchanged") redirect(unchanged(t, "/join/business"));
-    if (result) return result;
-    redirect(afterSave(t, form, "/join/business"));
   }
+  return { change: changes };
+}
 
+// About you, saved straight to the listing. Returns a form error, or null.
+async function applyProfile(t: Target, values: ProfileValues, headshot: File | null): Promise<ListingFormState | null> {
   let member = t.member;
   if (member) {
-    const { error } = await t.supabase
-      .from("members")
-      .update(values)
-      .eq("id", member.id);
+    const { error } = await t.supabase.from("members").update(values).eq("id", member.id);
     if (error) return { message: `Couldn’t save: ${error.message}` };
   } else {
     // The database fills in email (from the sign-in), slug and status itself;
@@ -297,71 +306,41 @@ export async function saveProfile(
       .insert(values as TablesInsert<"members">)
       .select("*")
       .single();
-    if (error || !data)
-      return { message: `Couldn’t save: ${error?.message ?? "unknown error"}` };
+    if (error || !data) return { message: `Couldn’t save: ${error?.message ?? "unknown error"}` };
     member = data;
   }
-
   if (headshot) {
     try {
-      const path = await upload(
-        t.supabase,
-        "headshots",
-        member.id,
-        "headshot",
-        headshot,
-      );
-      const { error } = await t.supabase
-        .from("members")
-        .update({ headshot_path: path })
-        .eq("id", member.id);
+      const path = await upload(t.supabase, "headshots", member.id, "headshot", headshot);
+      const { error } = await t.supabase.from("members").update({ headshot_path: path }).eq("id", member.id);
       if (error) throw new Error(error.message);
       await removeOld(t, "headshots", member.id, member.headshot_path);
     } catch (e) {
       return {
-        errors: {
-          headshot:
-            "Your details were saved, but the photo didn’t upload. Try it again.",
-        },
+        errors: { headshot: "Your details were saved, but the photo didn’t upload. Try it again." },
         message: String(e),
       };
     }
   }
-
-  redirect(afterSave(t, form, "/join/business"));
+  return null;
 }
 
-// Step 2: Your business(es), layout and contact details.
-export async function saveBusinesses(
-  _prev: ListingFormState,
-  form: FormData,
-): Promise<ListingFormState> {
-  const t = await target(form);
-  if (!("supabase" in t)) return t;
-  if (!t.member) redirect("/join/profile");
-  const member = t.member;
+type ParsedBusiness = { id: string | null; values: TablesUpdate<"businesses">; logo: File | null };
 
-  const { data: settings } = await t.supabase
-    .from("site_settings")
-    .select("max_businesses")
-    .single();
+// The Business & contact fields, checked.
+async function readBusinesses(
+  t: Target,
+  form: FormData,
+): Promise<{ errors: FieldErrors; parsed: ParsedBusiness[]; memberValues: TablesUpdate<"members"> }> {
+  const { data: settings } = await t.supabase.from("site_settings").select("max_businesses").single();
   const max = settings?.max_businesses ?? 5;
   // A live listing may drop to no businesses; while joining, one is needed.
   const min = t.live ? 0 : 1;
   const asked = Number(text(form, "count"));
-  const count = Math.min(
-    Math.max(Number.isFinite(asked) ? asked : 1, min),
-    Math.max(max, t.businesses.length),
-  );
+  const count = Math.min(Math.max(Number.isFinite(asked) ? asked : 1, min), Math.max(max, t.businesses.length));
 
   const errors: FieldErrors = {};
-  type Parsed = {
-    id: string | null;
-    values: TablesUpdate<"businesses">;
-    logo: File | null;
-  };
-  const parsed: Parsed[] = [];
-
+  const parsed: ParsedBusiness[] = [];
   for (let i = 0; i < count; i++) {
     const f = (k: string) => text(form, `b${i}_${k}`);
     const key = (k: string) => `b${i}_${k}`;
@@ -373,29 +352,16 @@ export async function saveBusinesses(
       services: parseServices(f("services")),
       industry_id: Number(f("industry")) || null,
     };
-    check(errors, key("name"), () =>
-      required(values.name as string, "business name", 120),
-    );
+    check(errors, key("name"), () => required(values.name as string, "business name", 120));
     check(errors, key("about"), () => optional(f("about"), 3000));
     check(errors, key("referral"), () => optional(f("referral"), 1500));
-    check(
-      errors,
-      key("website"),
-      () => (values.website = normalizeUrl(f("website"))),
-    );
-    check(
-      errors,
-      key("color"),
-      () => (values.brand_color = normalizeColor(f("color"))),
-    );
+    check(errors, key("website"), () => (values.website = normalizeUrl(f("website"))));
+    check(errors, key("color"), () => (values.brand_color = normalizeColor(f("color"))));
     // An untouched colour (stored in another case, or left empty and shown
     // as the default) stays as it was, so it isn't logged as an edit.
-    if (existing && sameColor(existing.brand_color, values.brand_color ?? null))
-      values.brand_color = existing.brand_color;
+    if (existing && sameColor(existing.brand_color, values.brand_color ?? null)) values.brand_color = existing.brand_color;
 
-    const socials: Record<string, string> = {
-      ...((existing?.socials as Record<string, string>) ?? {}),
-    };
+    const socials: Record<string, string> = { ...((existing?.socials as Record<string, string>) ?? {}) };
     for (const s of ["facebook", "instagram", "linkedin"] as const) {
       check(errors, key(s), () => {
         const url = normalizeUrl(f(s));
@@ -406,136 +372,184 @@ export async function saveBusinesses(
     values.socials = socials;
 
     let logo: File | null = null;
-    check(
-      errors,
-      key("logo"),
-      () => (logo = imageFile(form, key("logo"), "logos")),
-    );
+    check(errors, key("logo"), () => (logo = imageFile(form, key("logo"), "logos")));
     parsed.push({ id: existing?.id ?? null, values, logo });
   }
 
   const phone = text(form, "phone");
   let onepagerr: string | null = null;
   check(errors, "phone", () => optional(phone, 40));
-  check(
-    errors,
-    "onepagerr",
-    () => (onepagerr = normalizeUrl(text(form, "onepagerr"))),
-  );
+  check(errors, "onepagerr", () => (onepagerr = normalizeUrl(text(form, "onepagerr"))));
   const layout = text(form, "layout");
-  const memberValues: TablesUpdate<"members"> = {
-    phone: phone || null,
-    onepagerr_url: onepagerr,
-  };
-  if (count > 1 && ["tabs", "stacked", "combined"].includes(layout)) {
-    memberValues.layout = layout as MemberRow["layout"];
-  }
+  const memberValues: TablesUpdate<"members"> = { phone: phone || null, onepagerr_url: onepagerr };
+  if (count > 1 && ["tabs", "stacked", "combined"].includes(layout)) memberValues.layout = layout as MemberRow["layout"];
+  return { errors, parsed, memberValues };
+}
 
-  if (Object.keys(errors).length)
-    return { errors, message: "Check the highlighted fields." };
-
-  if (t.propose) {
-    const list: Record<string, unknown>[] = [];
-    const waiting = ((t.pending.businesses?.businesses as Record<string, unknown>[] | undefined) ?? []);
-    for (const [i, p] of parsed.entries()) {
-      const old = t.businesses.find((b) => b.id === p.id);
-      const was = p.id ? waiting.find((w) => w.id === p.id) : waiting[i] && !waiting[i].id ? waiting[i] : undefined;
-      let logo_path = (was?.logo_path as string | null | undefined) ?? old?.logo_path ?? null;
-      if (p.logo) {
-        try {
-          logo_path = await upload(t.supabase, "logos", member.id, `logo-${(p.id ?? "new").slice(0, 8)}`, p.logo);
-        } catch {
-          return { errors: { [`b${i}_logo`]: "This logo didn’t upload. Try it again." } };
-        }
+// Business & contact, as a change to approve. Returns the change, or a form error.
+async function businessChange(
+  t: Target,
+  parsed: ParsedBusiness[],
+  memberValues: TablesUpdate<"members">,
+): Promise<{ change: Record<string, unknown> } | ListingFormState> {
+  const member = t.member!;
+  const list: Record<string, unknown>[] = [];
+  const waiting = (t.pending.businesses?.businesses as Record<string, unknown>[] | undefined) ?? [];
+  for (const [i, p] of parsed.entries()) {
+    const old = t.businesses.find((b) => b.id === p.id);
+    const was = p.id ? waiting.find((w) => w.id === p.id) : waiting[i] && !waiting[i].id ? waiting[i] : undefined;
+    let logo_path = (was?.logo_path as string | null | undefined) ?? old?.logo_path ?? null;
+    if (p.logo) {
+      try {
+        logo_path = await upload(t.supabase, "logos", member.id, `logo-${(p.id ?? "new").slice(0, 8)}`, p.logo);
+      } catch {
+        return { errors: { [`b${i}_logo`]: "This logo didn’t upload. Try it again." } };
       }
-      list.push({ ...(old ?? {}), ...p.values, id: p.id, logo_path });
     }
-    const result = await proposeChange(t, "businesses", {
-      member: { phone: memberValues.phone, onepagerr_url: memberValues.onepagerr_url, layout: memberValues.layout ?? member.layout },
-      businesses: list,
-    });
-    if (result === "unchanged") redirect(unchanged(t, "/join/review"));
-    if (result) return result;
-    redirect(afterSave(t, form, "/join/review"));
+    list.push({ ...(old ?? {}), ...p.values, id: p.id, logo_path });
   }
+  return {
+    change: {
+      member: {
+        phone: memberValues.phone,
+        onepagerr_url: memberValues.onepagerr_url,
+        layout: memberValues.layout ?? member.layout,
+      },
+      businesses: list,
+    },
+  };
+}
 
+// Business & contact, saved straight to the listing. Returns a form error, or null.
+async function applyBusinesses(
+  t: Target,
+  parsed: ParsedBusiness[],
+  memberValues: TablesUpdate<"members">,
+): Promise<ListingFormState | null> {
+  const member = t.member!;
   const db = t.supabase;
   // Removed businesses first, so adding one never trips the per-member limit.
   const keep = new Set(parsed.map((p) => p.id).filter(Boolean));
   const removed = t.businesses.filter((b) => !keep.has(b.id));
   if (removed.length) {
-    const { error } = await db
-      .from("businesses")
-      .delete()
-      .in(
-        "id",
-        removed.map((b) => b.id),
-      );
-    if (error)
-      return { message: `Couldn’t remove a business: ${error.message}` };
+    const { error } = await db.from("businesses").delete().in("id", removed.map((b) => b.id));
+    if (error) return { message: `Couldn’t remove a business: ${error.message}` };
   }
 
   for (const [i, p] of parsed.entries()) {
     let id = p.id;
     if (id) {
-      const { error } = await db
-        .from("businesses")
-        .update(p.values)
-        .eq("id", id);
-      if (error)
-        return { message: `Couldn’t save ${p.values.name}: ${error.message}` };
+      const { error } = await db.from("businesses").update(p.values).eq("id", id);
+      if (error) return { message: `Couldn’t save ${p.values.name}: ${error.message}` };
     } else {
       const { data, error } = await db
         .from("businesses")
-        .insert({
-          ...p.values,
-          member_id: member.id,
-        } as TablesInsert<"businesses">)
+        .insert({ ...p.values, member_id: member.id } as TablesInsert<"businesses">)
         .select("id")
         .single();
-      if (error || !data)
-        return {
-          message: `Couldn’t add ${p.values.name}: ${error?.message ?? "unknown error"}`,
-        };
+      if (error || !data) return { message: `Couldn’t add ${p.values.name}: ${error?.message ?? "unknown error"}` };
       id = data.id;
     }
     const old = t.businesses.find((b) => b.id === id);
-    if ((old?.position ?? -1) !== i + 1)
-      await db
-        .from("businesses")
-        .update({ position: i + 1 })
-        .eq("id", id);
+    if ((old?.position ?? -1) !== i + 1) await db.from("businesses").update({ position: i + 1 }).eq("id", id);
 
     if (p.logo) {
       try {
-        const path = await upload(
-          db,
-          "logos",
-          member.id,
-          `logo-${id.slice(0, 8)}`,
-          p.logo,
-        );
+        const path = await upload(db, "logos", member.id, `logo-${id.slice(0, 8)}`, p.logo);
         await db.from("businesses").update({ logo_path: path }).eq("id", id);
         await removeOld(t, "logos", member.id, old?.logo_path ?? null);
       } catch {
         return {
-          errors: {
-            [`b${i}_logo`]:
-              "Everything else was saved, but this logo didn’t upload. Try it again.",
-          },
+          errors: { [`b${i}_logo`]: "Everything else was saved, but this logo didn’t upload. Try it again." },
         };
       }
     }
   }
 
-  const { error } = await db
-    .from("members")
-    .update(memberValues)
-    .eq("id", member.id);
-  if (error)
-    return { message: `Couldn’t save your contact details: ${error.message}` };
+  const { error } = await db.from("members").update(memberValues).eq("id", member.id);
+  if (error) return { message: `Couldn’t save your contact details: ${error.message}` };
+  return null;
+}
 
+const isChange = (r: { change: Record<string, unknown> } | ListingFormState): r is { change: Record<string, unknown> } =>
+  "change" in r;
+
+// Step 1: About you.
+export async function saveProfile(_prev: ListingFormState, form: FormData): Promise<ListingFormState> {
+  const t = await target(form);
+  if (!("supabase" in t)) return t;
+  const { errors, values, headshot } = readProfile(form);
+  if (Object.keys(errors).length) return { errors, message: "Check the highlighted fields." };
+
+  if (t.propose && t.member) {
+    const built = await profileChange(t, values, headshot);
+    if (!isChange(built)) return built;
+    const result = await proposeChange(t, "profile", built.change);
+    if (result === "unchanged") redirect(unchanged(t, "/join/business"));
+    if (result !== "queued") return result;
+    await tellAdmins(t);
+    redirect(afterSave(t, form, "/join/business"));
+  }
+
+  const failed = await applyProfile(t, values, headshot);
+  if (failed) return failed;
+  redirect(afterSave(t, form, "/join/business"));
+}
+
+// Step 2: Your business(es), layout and contact details.
+export async function saveBusinesses(_prev: ListingFormState, form: FormData): Promise<ListingFormState> {
+  const t = await target(form);
+  if (!("supabase" in t)) return t;
+  if (!t.member) redirect("/join/profile");
+  const { errors, parsed, memberValues } = await readBusinesses(t, form);
+  if (Object.keys(errors).length) return { errors, message: "Check the highlighted fields." };
+
+  if (t.propose) {
+    const built = await businessChange(t, parsed, memberValues);
+    if (!isChange(built)) return built;
+    const result = await proposeChange(t, "businesses", built.change);
+    if (result === "unchanged") redirect(unchanged(t, "/join/review"));
+    if (result !== "queued") return result;
+    await tellAdmins(t);
+    redirect(afterSave(t, form, "/join/review"));
+  }
+
+  const failed = await applyBusinesses(t, parsed, memberValues);
+  if (failed) return failed;
   redirect(afterSave(t, form, "/join/review"));
+}
+
+// My listing in the portal: both tabs (About you, and Business & contact)
+// saved together from one form, so a member sends one set of changes for
+// approval and the admins get one email.
+export async function saveListing(_prev: ListingFormState, form: FormData): Promise<ListingFormState> {
+  const t = await target(form);
+  if (!("supabase" in t)) return t;
+  if (!t.member || t.adminEditId) redirect("/portal/listing");
+  const tab = text(form, "tab") === "business" ? "business" : "about";
+  const profile = readProfile(form);
+  const business = await readBusinesses(t, form);
+  const errors = { ...profile.errors, ...business.errors };
+  if (Object.keys(errors).length) return { errors, message: "Check the highlighted fields." };
+
+  if (t.propose) {
+    const p = await profileChange(t, profile.values, profile.headshot);
+    if (!isChange(p)) return p;
+    const b = await businessChange(t, business.parsed, business.memberValues);
+    if (!isChange(b)) return b;
+    const results = [await proposeChange(t, "profile", p.change), await proposeChange(t, "businesses", b.change)];
+    const failed = results.find((r) => typeof r === "object");
+    if (failed) return failed as ListingFormState;
+    if (!results.includes("queued")) redirect(`/portal/listing?tab=${tab}&unchanged=1`);
+    await tellAdmins(t);
+    redirect(`/portal/listing?tab=${tab}&sent=1`);
+  }
+
+  const failed =
+    (await applyProfile(t, profile.values, profile.headshot)) ??
+    (await applyBusinesses(t, business.parsed, business.memberValues));
+  if (failed) return failed;
+  redirect(`/portal/listing?tab=${tab}&saved=1`);
 }
 
 // Step 3: submit for an admin to review, and tell the admins.

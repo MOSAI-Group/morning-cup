@@ -34,6 +34,9 @@ type Props = {
   headingLevel?: "h1" | "h2"; // h2 where the page has its own title
   // A member's changes to a live listing: check they're done before sending.
   askFirst?: boolean;
+  // Part of a bigger form (My listing, both tabs at once): no form element or
+  // button of its own, and the bigger form's result.
+  shared?: { state: ListingFormState; pending: boolean };
 };
 
 export function ProfileForm({
@@ -45,12 +48,12 @@ export function ProfileForm({
   heading = "About you",
   headingLevel: Heading = "h1",
   askFirst = false,
+  shared,
 }: Props) {
-  const { state, pending, onSubmit, asking, confirmSend, cancelSend } = useFormAction<ListingFormState>(
-    saveProfile,
-    {},
-    { askFirst },
-  );
+  const own = useFormAction<ListingFormState>(saveProfile, {}, { askFirst });
+  const { onSubmit, asking, confirmSend, cancelSend } = own;
+  const { state, pending } = shared ?? own;
+  const Tag = (shared ? "div" : "form") as "form";
   const [v, setV] = useState(initial);
   const [photo, setPhoto] = useState(headshotUrl);
   const err = state.errors ?? {};
@@ -79,11 +82,11 @@ export function ProfileForm({
     <div className="flex flex-wrap items-start gap-10">
       <div className="min-w-0 flex-[999_1_560px]">
         <div className={cardClass}>
-          <form
-            id={formId}
-            onSubmit={onSubmit}
+          <Tag
+            id={shared ? undefined : formId}
+            onSubmit={shared ? undefined : onSubmit}
             className="flex flex-col gap-[22px]"
-            noValidate
+            noValidate={shared ? undefined : true}
           >
             {memberId && (
               <input type="hidden" name="member_id" value={memberId} />
@@ -191,6 +194,7 @@ export function ProfileForm({
                 />
               </Field>
             </div>
+            {!shared && (
             <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-2">
               <button
                 type="submit"
@@ -201,7 +205,8 @@ export function ProfileForm({
                 {!pending && <span aria-hidden="true">→</span>}
               </button>
             </div>
-          </form>
+            )}
+          </Tag>
           {askFirst && <SendCheckDialog open={asking} onSend={confirmSend} onCancel={cancelSend} />}
         </div>
       </div>
