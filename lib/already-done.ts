@@ -76,3 +76,43 @@ export function alreadyDoneMessage(p: { by?: string; what?: string; at?: string 
   const who = p.by || "Another admin";
   return `${who} already ${verb}${when}, ${tail}`;
 }
+
+// The pop-up on Edits to approve when an admin's click found the edit already
+// dealt with, most often because the member sent an updated version while the
+// admin was reading it.
+export function staleChangeNotice(p: { by?: string; what?: string; at?: string; tried?: string; next?: string }): {
+  title: string;
+  lines: string[];
+} {
+  const when = p.at && !Number.isNaN(Date.parse(p.at)) ? whenLabel(p.at) : null;
+  const tried = p.tried === "reject" ? "rejection" : p.tried === "clear" ? "clear" : "approval";
+  const notSaved = `Your ${tried} wasn’t saved, and nothing was emailed.`;
+  const who = p.by || "The member";
+  if (p.what === "replaced")
+    return {
+      title: `${who} updated their changes`,
+      lines: [
+        `${who} sent an updated version${when ? ` at ${when}` : ""}, after you opened this page.`,
+        notSaved,
+        p.next
+          ? "Their updated version is waiting below for you to review."
+          : "Their updated version has already been dealt with, so there’s nothing more to do here.",
+      ],
+    };
+  if (p.what === "changed_back")
+    return {
+      title: `${who} changed it back`,
+      lines: [
+        `${who} put their listing back the way it was${when ? ` at ${when}` : ""}, so there’s nothing left to approve.`,
+        notSaved,
+      ],
+    };
+  const verb = p.what ? VERB[p.what] : null;
+  return {
+    title: "Already taken care of",
+    lines: [
+      verb ? `${p.by || "Another admin"} already ${verb}${when ? ` (${when})` : ""}.` : "This edit was dealt with before your click arrived.",
+      notSaved,
+    ],
+  };
+}

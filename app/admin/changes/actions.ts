@@ -8,13 +8,40 @@ import { ownEditDecisionEmail } from "@/lib/email/templates";
 import { changeDecision, doneParams } from "@/lib/already-done";
 import { createClient } from "@/lib/supabase/server";
 
-// If the edit was already decided, say who did it. When it was this admin
-// making the same decision (a second tap, or the browser resending the form),
-// that's a success, not an error.
-async function alreadyDone(supabase: Awaited<ReturnType<typeof createClient>>, id: string, meId: string, wanted: string[]): Promise<never> {
+// If the edit was already dealt with, say what happened. When it was this
+// admin making the same decision (a second tap, or the browser resending the
+// form), that's a success, not an error. When the member sent an updated
+// version meanwhile, point to the new one.
+async function alreadyDone(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  id: string,
+  meId: string,
+  wanted: string[],
+  tried: "approve" | "reject" | "clear",
+): Promise<never> {
   const d = await changeDecision(supabase, id, meId);
   if (d?.mine && wanted.includes(d.action)) redirect(`/admin/changes?done=${d.action}`);
-  redirect(`/admin/changes?${new URLSearchParams({ error: "handled", ...doneParams(d ? { ...d, by: d.mine ? "You" : d.by } : null) })}`);
+  const { data: c } = await supabase.from("listing_changes").select("member_id, kind, note").eq("id", id).maybeSingle();
+  let what = d?.action;
+  let next = "";
+  if (d && c && what === "withdrawn" && !d.mine) {
+    if (c.note === "Replaced by a newer edit") {
+      what = "replaced";
+      const { data: newer } = await supabase
+        .from("listing_changes")
+        .select("id")
+        .eq("member_id", c.member_id)
+        .eq("kind", c.kind)
+        .eq("status", "pending")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      next = newer?.id ?? "";
+    } else if (c.note === "Changed back before approval") what = "changed_back";
+  }
+  const params: Record<string, string> = { error: "handled", tried, ...doneParams(d ? { ...d, action: what!, by: d.mine ? "You" : d.by } : null) };
+  if (next) params.next = next;
+  redirect(`/admin/changes?${new URLSearchParams(params)}${next ? `#change-${next}` : ""}`);
 }
 
 // When a member's own edit is decided, tell them. (An admin's edit to
@@ -52,7 +79,7 @@ export async function approveChange(form: FormData) {
   const { error } = await supabase.rpc("approve_listing_change", { p_id: id });
   revalidatePath("/admin", "layout");
   revalidatePath("/members", "layout");
-  if (error?.code === "P0002") await alreadyDone(supabase, id, me.id, ["approved"]);
+  if (error?.code === "P0002") await alreadyDone(supabase, id, me.id, ["approved"], "approve");
   if (!error) await tellMember(supabase, id, true);
   redirect(`/admin/changes?${error ? "error=failed" : `done=approved${change ? `&m=${change.member_id}` : ""}`}`);
 }
@@ -66,7 +93,7 @@ export async function rejectChange(form: FormData) {
     p_note: form.get("empty") ? "Nothing changed" : String(form.get("note") ?? ""),
   });
   revalidatePath("/admin", "layout");
-  if (error?.code === "P0002") await alreadyDone(supabase, id, me.id, ["rejected", "withdrawn"]);
+  if (error?.code === "P0002") await alreadyDone(supabase, id, me.id, ["rejected", "withdrawn"], form.get("empty") ? "clear" : "reject");
   // An edit that changed nothing is cleared quietly, without emailing anyone.
   if (form.get("empty")) redirect(`/admin/changes?${error ? "error=failed" : "done=cleared"}`);
   if (!error && (data as { status?: string } | null)?.status === "rejected") await tellMember(supabase, id, false);
