@@ -1,6 +1,7 @@
 // The portal inbox: member conversations and visitor messages in one list,
 // newest first, with the box, filter, search and page from the address bar.
 
+import { textMatches } from "@/lib/search";
 import { storageUrl } from "@/lib/directory-shared";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -58,7 +59,6 @@ export async function getMailbox(supabase: Supabase, memberId: string, q: Mailbo
             .order("created_at", { ascending: false })
             .limit(1000);
           query = q.box === "archived" ? query.not("archived_at", "is", null) : query.is("archived_at", null);
-          if (q.q) query = query.or(`name.ilike.${like},email.ilike.${like},message.ilike.${like}`);
           return query;
         })(),
     q.q && q.show !== "profile"
@@ -66,12 +66,11 @@ export async function getMailbox(supabase: Supabase, memberId: string, q: Mailbo
       : Promise.resolve({ data: null }),
   ]);
   const hit = new Set((bodyHits.data ?? []).map((m) => m.conversation_id));
-  const needle = q.q.toLowerCase();
 
   const items: MailItem[] = [
     ...(convs ?? [])
       .filter((c) => c.box === q.box)
-      .filter((c) => !needle || c.other_name.toLowerCase().includes(needle) || hit.has(c.id))
+      .filter((c) => textMatches(c.other_name, q.q) || hit.has(c.id))
       .map((c) => ({
         kind: "conversation" as const,
         id: c.id,
@@ -83,7 +82,8 @@ export async function getMailbox(supabase: Supabase, memberId: string, q: Mailbo
         href: `/portal/messages/${c.id}`,
         photo: storageUrl("headshots", c.other_photo ?? null),
       })),
-    ...(inquiries ?? []).map((i) => ({
+    // Visitors' messages are searched here, forgivingly (lib/search.ts).
+    ...(inquiries ?? []).filter((i) => textMatches([i.name, i.email, i.message], q.q)).map((i) => ({
       kind: "inquiry" as const,
       id: i.id,
       name: i.name,

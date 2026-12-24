@@ -1,5 +1,6 @@
 "use client";
 
+import { textMatches } from "@/lib/search";
 import { useMemo, useState, useTransition } from "react";
 import { markSeen, pauseSuggested } from "@/app/admin/review/actions";
 import type { ReviewRow } from "@/lib/review-data";
@@ -51,12 +52,7 @@ export function ReviewBoard({ rows: initial, quarter }: { rows: ReviewRow[]; qua
     not_seen: rows.filter((r) => r.outcome === "not_seen").length,
   };
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return rows.filter(
-      (r) =>
-        (filter === "all" || r.outcome === filter) &&
-        (!q || r.name.toLowerCase().includes(q) || (r.business ?? "").toLowerCase().includes(q)),
-    );
+    return rows.filter((r) => (filter === "all" || r.outcome === filter) && textMatches([r.name, r.business], query));
   }, [rows, query, filter]);
   const toPause = rows.filter((r) => r.outcome === "not_seen");
 

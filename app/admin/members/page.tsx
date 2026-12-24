@@ -1,3 +1,4 @@
+import { textMatches } from "@/lib/search";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RowMenu, type RowMenuItem } from "@/components/admin/RowMenu";
@@ -35,12 +36,8 @@ export default async function AdminMembersPage({ searchParams }: Props) {
     supabase.from("listing_changes").select("member_id").eq("status", "pending"),
   ]);
   const waiting = new Set((pending ?? []).map((p) => p.member_id));
-  const needle = q.trim().toLowerCase();
-  const rows = (data ?? []).filter(
-    (m) =>
-      !needle ||
-      `${m.first_name} ${m.last_name}`.toLowerCase().includes(needle) ||
-      (m.businesses ?? []).some((b) => b.name.toLowerCase().includes(needle)),
+  const rows = (data ?? []).filter((m) =>
+    textMatches([m.first_name, m.last_name, ...(m.businesses ?? []).map((b) => b.name)], q),
   );
 
   return (
