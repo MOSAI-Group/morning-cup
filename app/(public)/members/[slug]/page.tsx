@@ -3,6 +3,7 @@ import { currentShareImage, shareDetails } from "@/lib/share-images";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { Avatar } from "@/components/directory/Avatar";
 import { ChevronLeft } from "@/components/site/icons";
 import { ProfileView } from "@/components/profile/ProfileView";
 import { PhoneContactBar } from "@/components/profile/parts";
@@ -108,12 +109,15 @@ function MemberLink({ member, label, alignRight = false }: { member: Member; lab
   return (
     <Link
       href={profileHref(member)}
-      className={`flex min-w-0 flex-[1_1_200px] flex-col gap-1 rounded-[14px] border border-card-line px-5 py-[18px] no-underline hover:border-[#cbd6ec] ${
-        alignRight ? "text-right" : ""
+      className={`flex min-w-0 flex-[1_1_200px] items-center gap-3.5 rounded-[14px] border border-card-line px-5 py-4 no-underline hover:border-[#cbd6ec] ${
+        alignRight ? "flex-row-reverse text-right" : ""
       }`}
     >
-      <span className="text-[13px] text-[#5e6676]">{label}</span>
-      <span className="text-[17px] font-bold text-ink">{fullName(member)}</span>
+      <Avatar member={member} size={52} shape="circle" />
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="text-[13px] text-[#5e6676]">{label}</span>
+        <span className="text-[17px] font-bold text-ink wrap-anywhere">{fullName(member)}</span>
+      </span>
     </Link>
   );
 }
