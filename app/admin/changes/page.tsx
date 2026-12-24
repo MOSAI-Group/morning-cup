@@ -2,7 +2,8 @@ import { MakeShareImageFor } from "@/components/admin/ShareImageMaker";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
-import { alreadyDoneMessage } from "@/lib/already-done";
+import { staleChangeNotice } from "@/lib/already-done";
+import { StaleNotice } from "@/components/admin/StaleNotice";
 import { FormMessage, inputClass, smallButton } from "@/components/flow/ui";
 import { requireAdmin } from "@/lib/auth";
 import { storageUrl } from "@/lib/directory-shared";
@@ -14,7 +15,7 @@ import { approveChange, rejectChange } from "./actions";
 export const metadata: Metadata = { title: "Edits to approve" };
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ done?: string; m?: string; error?: string; page?: string; by?: string; what?: string; at?: string }> };
+type Props = { searchParams: Promise<{ done?: string; m?: string; error?: string; page?: string; by?: string; what?: string; at?: string; tried?: string; next?: string }> };
 
 const HISTORY_PAGE = 30;
 const stamp = (iso: string) =>
@@ -68,7 +69,7 @@ export default async function ChangesPage({ searchParams }: Props) {
       </div>
       {params.done && <FormMessage tone="success">{DONE[params.done] ?? "Done."}</FormMessage>}
       {params.done === "approved" && params.m && <MakeShareImageFor memberId={params.m} />}
-      {params.error === "handled" && <FormMessage tone="note">{alreadyDoneMessage(params, false)}</FormMessage>}
+      {params.error === "handled" && <StaleNotice {...staleChangeNotice(params)} next={params.next} />}
       {params.error === "failed" && <FormMessage>That didn’t work. Please try again.</FormMessage>}
 
       {(pending ?? []).length === 0 && (
@@ -79,7 +80,12 @@ export default async function ChangesPage({ searchParams }: Props) {
         const mine = c.proposed_by === me;
         const own = c.proposed_by === c.member_id;
         return (
-          <section key={c.id} aria-label={`Edit to ${name(c.member)}’s listing`} className={panel}>
+          <section
+            key={c.id}
+            id={`change-${c.id}`}
+            aria-label={`Edit to ${name(c.member)}’s listing`}
+            className={`${panel} scroll-mt-6 transition-shadow`}
+          >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="m-0 text-[20px] font-extrabold">
                 {name(c.member)}
@@ -226,7 +232,7 @@ function Line({ line }: { line: DiffLine }) {
       {line.image && v ? (
         <img src={storageUrl(line.image, v) ?? ""} alt="" className="size-20 rounded-[10px] object-cover" />
       ) : (
-        <div className="text-sm whitespace-pre-wrap">{v || <span className="text-[#5e6676]">(empty)</span>}</div>
+        <div className="text-sm whitespace-pre-wrap wrap-anywhere">{v || <span className="text-[#5e6676]">(empty)</span>}</div>
       )}
     </div>
   );

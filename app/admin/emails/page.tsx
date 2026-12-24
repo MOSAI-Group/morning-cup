@@ -66,7 +66,7 @@ export default async function EmailsPage({ searchParams }: Props) {
       {error ? (
         <p className="m-0 rounded-[18px] border border-card-line bg-white p-6 text-body">Couldn’t load the emails. Please try again.</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-card-line bg-white">
+        <div className="relative overflow-x-auto rounded-2xl border border-card-line bg-white">
           <table className="w-full min-w-[680px] border-collapse text-sm">
             <thead>
               <tr className="bg-light text-left text-xs font-bold tracking-[0.6px] text-[#5e6676] uppercase">

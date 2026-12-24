@@ -86,7 +86,7 @@ export default async function PortalLayout({
             <SignOut className="text-[#3a3a3a] no-underline hover:text-navy" />
           </div>
         </PortalSideNav>
-        <main id="main" className="flex min-w-0 flex-1 flex-col gap-6">
+        <main id="main" className="flex min-w-0 flex-1 flex-col gap-6 [&>*]:min-w-0">
           {children}
         </main>
       </div>

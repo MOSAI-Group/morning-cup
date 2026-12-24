@@ -84,7 +84,7 @@ async function People({ supabase }: { supabase: Supabase }) {
   const rows = data ?? [];
   if (!rows.length) return <Empty />;
   return (
-    <div className="overflow-x-auto rounded-2xl border border-card-line bg-white">
+    <div className="relative overflow-x-auto rounded-2xl border border-card-line bg-white">
       <table className="w-full min-w-[720px] border-collapse text-sm">
         <thead>
           <tr className="bg-light text-xs font-bold tracking-[0.6px] text-[#5e6676] uppercase">
@@ -141,7 +141,7 @@ async function Recent({ supabase, member, page }: { supabase: Supabase; member: 
       {!rows.length ? (
         <Empty />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-card-line bg-white">
+        <div className="relative overflow-x-auto rounded-2xl border border-card-line bg-white">
           <table className="w-full min-w-[720px] border-collapse text-sm">
             <thead>
               <tr className="bg-light text-xs font-bold tracking-[0.6px] text-[#5e6676] uppercase">

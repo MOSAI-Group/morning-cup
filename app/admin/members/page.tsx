@@ -104,7 +104,7 @@ export default async function AdminMembersPage({ searchParams }: Props) {
       </ul>
 
       {/* Wider screens: the table. */}
-      <div className="hidden overflow-x-auto rounded-2xl border border-card-line bg-white md:block">
+      <div className="relative hidden overflow-x-auto rounded-2xl border border-card-line bg-white md:block">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-light text-left text-xs font-bold tracking-[0.6px] text-[#5e6676] uppercase">

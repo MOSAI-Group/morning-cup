@@ -56,7 +56,7 @@ export default async function AdminReferralsPage() {
         <h2 id="referrers-h" className="m-0 text-[20px] font-extrabold">
           Who’s sending referrals
         </h2>
-        <div className="overflow-x-auto rounded-2xl border border-card-line bg-white">
+        <div className="relative overflow-x-auto rounded-2xl border border-card-line bg-white">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="bg-light text-left text-xs font-bold tracking-[0.6px] text-[#5e6676] uppercase">

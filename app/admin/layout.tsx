@@ -94,7 +94,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           items={menu}
           footer={signOut}
         />
-        <main id="main" className="flex min-w-0 flex-col gap-[22px] md:flex-[999_1_720px]">
+        <main id="main" className="flex min-w-0 flex-col gap-[22px] md:flex-[999_1_720px] [&>*]:min-w-0">
           {children}
         </main>
       </div>

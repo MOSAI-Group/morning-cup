@@ -100,7 +100,7 @@ export function LegalH3({ children }: { children: React.ReactNode }) {
 
 export function LegalTable({ head, rows }: { head: [string, string]; rows: [React.ReactNode, React.ReactNode][] }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-[#e3e9f4]">
+    <div className="relative overflow-x-auto rounded-xl border border-[#e3e9f4]">
       <table className="w-full border-collapse">
         <thead>
           <tr>

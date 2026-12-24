@@ -85,7 +85,7 @@ export default async function AdminContactPage({ searchParams }: Props) {
                   </span>
                   <span className="text-[13px] text-[#5e6676]">{when(m.created_at)}</span>
                 </div>
-                <a href={`mailto:${m.email}`} className="self-start text-sm font-semibold">
+                <a href={`mailto:${m.email}`} className="max-w-full self-start text-sm font-semibold wrap-anywhere">
                   {m.email}
                 </a>
                 <p className="m-0 text-[15px] whitespace-pre-line text-ink">{m.message}</p>

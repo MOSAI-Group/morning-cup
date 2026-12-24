@@ -113,9 +113,9 @@ export default async function ContactPage({ searchParams }: Props) {
               </a>
               <a
                 href="mailto:hello@morningcupnetworking.com"
-                className={`${socialLink} flex-[3_1_260px]`}
+                className={`${socialLink} min-w-0 flex-[3_1_200px] wrap-anywhere`}
               >
-                <Mail /> hello@morningcupnetworking.com
+                <Mail /> <span className="min-w-0">hello@morningcupnetworking.com</span>
               </a>
             </div>
           </aside>

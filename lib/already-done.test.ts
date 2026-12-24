@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alreadyDoneMessage } from "./already-done";
+import { alreadyDoneMessage, staleChangeNotice } from "./already-done";
 
 describe("alreadyDoneMessage", () => {
   it("names who did it and when, in Eastern time", () => {
@@ -18,6 +18,30 @@ describe("alreadyDoneMessage", () => {
   it("never blames anyone when it can't tell", () => {
     expect(alreadyDoneMessage({})).toBe(
       "This was already taken care of before your click arrived, so your change wasn’t saved and nothing more was emailed.",
+    );
+  });
+});
+
+describe("staleChangeNotice", () => {
+  const at = "2026-12-23T21:12:00Z";
+  it("explains a member's updated version and points below", () => {
+    expect(staleChangeNotice({ by: "Morgan Member", what: "replaced", at, tried: "approve", next: "x" })).toEqual({
+      title: "Morgan Member updated their changes",
+      lines: [
+        "Morgan Member sent an updated version at Dec 23, 4:12 PM, after you opened this page.",
+        "Your approval wasn’t saved, and nothing was emailed.",
+        "Their updated version is waiting below for you to review.",
+      ],
+    });
+  });
+  it("covers a member who changed everything back", () => {
+    expect(staleChangeNotice({ by: "Morgan Member", what: "changed_back", at, tried: "reject" }).lines[1]).toBe(
+      "Your rejection wasn’t saved, and nothing was emailed.",
+    );
+  });
+  it("names the other admin who got there first", () => {
+    expect(staleChangeNotice({ by: "Avery Admin", what: "approved", at, tried: "reject" }).lines[0]).toBe(
+      "Avery Admin already approved it (Dec 23, 4:12 PM).",
     );
   });
 });

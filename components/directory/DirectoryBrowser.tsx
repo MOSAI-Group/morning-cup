@@ -67,7 +67,7 @@ export function DirectoryBrowser({ members, industries, initialQuery, initialInd
         <div
           role="group"
           aria-label="Filter by industry"
-          className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+          className="relative -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
         >
           <button type="button" aria-pressed={industry === null} onClick={() => setIndustry(null)} className={chip(industry === null)}>
             All

@@ -104,14 +104,16 @@ export function WebAndSocials({
           href={b.website}
           target="_blank"
           rel="noopener"
-          className={`inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3.5 font-bold no-underline ${
+          className={`inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-[10px] px-3.5 py-2 font-bold no-underline wrap-anywhere ${
             onBrand
               ? "bg-white text-ink"
               : "border-[1.5px] border-[#cbd6ec] text-navy hover:border-navy"
           }`}
         >
-          <Globe />
-          {displayUrl(b.website)}
+          <span className="flex shrink-0">
+            <Globe />
+          </span>
+          <span className="min-w-0">{displayUrl(b.website)}</span>
         </a>
       )}
       {socials.map((s) => {
@@ -353,7 +355,7 @@ export function PersonCard({
           </span>
         )}
         {member.title && (
-          <span className="mt-0.5 text-[17px] font-semibold text-link">
+          <span className="mt-0.5 text-[17px] font-semibold text-link wrap-anywhere">
             {member.title}
           </span>
         )}
