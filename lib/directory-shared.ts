@@ -1,5 +1,7 @@
 // Directory types and pure helpers, safe to use in client components.
 
+import { textMatches } from "./search";
+
 import { SUPABASE_URL } from "@/lib/env";
 
 export type Socials = Partial<Record<"facebook" | "instagram" | "linkedin" | "x" | "youtube" | "tiktok", string>>;
@@ -91,16 +93,13 @@ export function searchText(m: Member): string {
     ...m.businesses.flatMap((b) => [b.name, b.industry, ...b.services]),
   ]
     .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
+    .join(" ");
 }
 
+// Punctuation, accents and capitals don't matter (see lib/search.ts).
 export function matches(m: Member, query: string, industryId: number | null): boolean {
   if (industryId !== null && !m.businesses.some((b) => b.industry_id === industryId)) return false;
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return true;
-  const text = searchText(m);
-  return words.every((w) => text.includes(w));
+  return textMatches(searchText(m), query);
 }
 
 // "https://www.example.com/path/" → "example.com/path"
