@@ -145,9 +145,14 @@ export function PortalTabBar({ unread: initial = NONE }: { unread?: Unread }) {
               current ? "font-bold text-navy" : "font-semibold text-[#5e6676]"
             }`}
           >
-            <span className="relative">
+            {/* The current page's icon sits on a solid tile, so it stands out at a glance. */}
+            <span
+              className={`relative flex h-8 w-11 items-center justify-center rounded-[10px] ${
+                current ? "bg-navy text-white" : ""
+              }`}
+            >
               <Icon size={20} />
-              {href === "/portal/messages" && <Bubble count={unread.messages} className="absolute -top-2 -right-3" />}
+              {href === "/portal/messages" && <Bubble count={unread.messages} className="absolute -top-1.5 -right-1.5" />}
             </span>
             {short}
           </Link>
