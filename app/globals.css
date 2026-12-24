@@ -49,6 +49,11 @@
   body {
     @apply bg-white font-sans text-ink antialiased;
     margin: 0;
+    /* A word or link too long for its line breaks rather than pushing the
+       page wider than the screen. Places where people type their own text
+       (links, messages, notes) also get wrap-anywhere, which works inside
+       rows of buttons and cards too. */
+    overflow-wrap: break-word;
   }
 
   /* Inter at display optical size, as in the designs and the logo wordmark. */

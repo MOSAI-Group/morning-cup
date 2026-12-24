@@ -236,7 +236,7 @@ export function ProfileForm({
           <span className="text-sm text-[#5e6676]">
             {meta || "Pronunciation · pronouns"}
           </span>
-          <span className="text-base font-semibold text-link">
+          <span className="text-base font-semibold text-link wrap-anywhere">
             {v.title || "Your title"}
           </span>
           <span className="rounded-full bg-[#f2f4f7] px-3 py-[7px] text-[13px] font-semibold text-[#3a3a3a]">

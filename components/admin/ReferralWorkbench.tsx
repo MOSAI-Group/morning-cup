@@ -67,7 +67,7 @@ export async function ReferralWorkbench({ params }: { params: Params }) {
         </Link>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-card-line bg-white">
+      <div className="relative overflow-x-auto rounded-2xl border border-card-line bg-white">
         <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
             <tr className="bg-light text-left text-xs font-bold tracking-[0.6px] text-[#5e6676] uppercase">

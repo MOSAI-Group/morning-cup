@@ -36,7 +36,7 @@ export default async function VisitorMessagePage({ params }: Props) {
           <h1 className="m-0 text-[26px] leading-tight font-extrabold tracking-[-0.5px] md:text-[30px]">{m.name}</h1>
           <span className="text-sm text-[#5e6676]">{when.format(new Date(m.created_at))}</span>
         </header>
-        <p className="m-0 text-base leading-relaxed whitespace-pre-line">{m.message}</p>
+        <p className="m-0 text-base leading-relaxed whitespace-pre-line wrap-anywhere">{m.message}</p>
         <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-[12px] bg-light p-4 text-[15px]">
           <dt className="font-semibold">Email</dt>
           <dd className="m-0 break-all">

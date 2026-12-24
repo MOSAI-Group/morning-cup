@@ -31,7 +31,7 @@ export function ThreadPosts({ posts, viewer, memberName }: { posts: ThreadPost[]
           >
             <span className="text-xs font-semibold text-[#5e6676]">{who}</span>
             <span
-              className={`rounded-[16px] px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-line ${
+              className={`max-w-full min-w-0 rounded-[16px] px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-line wrap-anywhere ${
                 mine ? "rounded-br-[4px] bg-navy text-white" : "rounded-bl-[4px] bg-[#eef2fb] text-ink"
               }`}
             >

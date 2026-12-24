@@ -230,7 +230,7 @@ export default async function SuperAdminPage({ searchParams }: Props) {
         <h2 id="admins-h" className="m-0 text-[22px] font-extrabold">
           Admins
         </h2>
-        <div className="overflow-x-auto rounded-2xl border border-card-line">
+        <div className="relative overflow-x-auto rounded-2xl border border-card-line">
           <table className="w-full min-w-[640px] border-collapse text-sm">
             <thead>
               <tr className="bg-light text-xs font-bold tracking-[0.6px] text-[#5e6676] uppercase">
@@ -309,7 +309,7 @@ export default async function SuperAdminPage({ searchParams }: Props) {
         <h2 id="roles-h" className="m-0 text-[22px] font-extrabold">
           What each role can do
         </h2>
-        <div className="overflow-x-auto rounded-2xl border border-card-line">
+        <div className="relative overflow-x-auto rounded-2xl border border-card-line">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="bg-light text-xs font-bold tracking-[0.6px] text-[#5e6676] uppercase">

@@ -11,7 +11,8 @@ export const metadata: Metadata = {
     template: "%s · Morning Cup",
   },
   description: DESCRIPTION,
-  icons: { icon: "/favicon.svg" },
+  // apple: the icon iPhones and iPads use for home-screen and favorites tiles.
+  icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
   // Share images and links always name the live site, even on previews.
   metadataBase: new URL(LIVE_SITE_URL),
   openGraph: {

@@ -108,7 +108,7 @@ function Stacked({ member, contact }: { member: Member; contact: Contact }) {
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-1.5">
           <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.8px] md:text-[38px]">{fullName(member)}</h1>
           {personLine(member, true) && <span className="text-base text-[#5e6676]">{personLine(member, true)}</span>}
-          {member.title && <span className="text-lg font-semibold text-link">{member.title}</span>}
+          {member.title && <span className="text-lg font-semibold text-link wrap-anywhere">{member.title}</span>}
           <nav aria-label="Jump to organization" className="mt-2 flex flex-wrap gap-2">
             {member.businesses.map((x) => (
               <a

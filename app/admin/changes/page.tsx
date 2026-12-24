@@ -232,7 +232,7 @@ function Line({ line }: { line: DiffLine }) {
       {line.image && v ? (
         <img src={storageUrl(line.image, v) ?? ""} alt="" className="size-20 rounded-[10px] object-cover" />
       ) : (
-        <div className="text-sm whitespace-pre-wrap">{v || <span className="text-[#5e6676]">(empty)</span>}</div>
+        <div className="text-sm whitespace-pre-wrap wrap-anywhere">{v || <span className="text-[#5e6676]">(empty)</span>}</div>
       )}
     </div>
   );
