@@ -139,6 +139,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"asks": {
+                  Row: {
+                    "body": string,"created_at": string,"featured": boolean,"id": string,"member_id": string,"removed_at": string | null,"removed_by": string | null,"removed_reason": string | null,"sent_on": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"featured"?: boolean,"id"?: string,"member_id": string,"removed_at"?: string | null,"removed_by"?: string | null,"removed_reason"?: string | null,"sent_on"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"featured"?: boolean,"id"?: string,"member_id"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"removed_reason"?: string | null,"sent_on"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "asks_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "asks_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "asks_removed_by_fkey"
+      columns: ["removed_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "asks_removed_by_fkey"
+      columns: ["removed_by"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"businesses": {
                   Row: {
                     "about": string | null,"brand_color": string | null,"created_at": string,"id": string,"ideal_referral": string | null,"industry_id": number | null,"logo_path": string | null,"member_id": string,"name": string,"position": number,"services": (string)[],"slug": string,"socials": NonNullable<Json>,"updated_at": string,"website": string | null
@@ -893,6 +931,9 @@ isOneToOne: false
 "decline_listing":
 { Args: { "p_member_id": string,"p_note"?: string }; Returns: undefined
                            },
+"delete_my_ask":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "delete_own_profile":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -962,6 +1003,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"remove_ask":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
+                           },
 "remove_former_member_name":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
@@ -986,6 +1030,9 @@ isOneToOne: false
               "removed": number,"what": string
             }[]
                            },
+"save_my_ask":
+{ Args: { "p_body": string }; Returns: string
+                           },
 "send_back_listing":
 { Args: { "p_member_id": string,"p_note": string }; Returns: undefined
                            },
@@ -997,6 +1044,11 @@ isOneToOne: false
 "send_message":
 { Args: { "p_body": string,"p_to": string }; Returns: {
               "conversation_id": string,"notify": boolean,"recipient_email": string,"recipient_first_name": string
+            }[]
+                           },
+"send_week_asks":
+{ Args: { "p_feature"?: number,"p_on": string }; Returns: {
+              "body": string,"featured": boolean,"id": string,"member_id": string
             }[]
                            },
 "set_admin_thread_replies":

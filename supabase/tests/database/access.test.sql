@@ -893,6 +893,25 @@ select is((select for_admins::int from public.admin_thread_unread()), 1, 'Notifi
 select tests.act_as_visitor();
 select throws_ok($$ select count(*) from public.admin_threads $$, '42501', null, 'Notifications: visitors can''t read them');
 
+-- Weekly Asks.
+select tests.act_as('member@example.com');
+select lives_ok($$ select public.save_my_ask('Looking for a landlord intro') $$, 'Asks: a member posts an Ask');
+select lives_ok($$ select public.save_my_ask('Looking for a landlord intro downtown') $$, 'Asks: posting again changes the open Ask');
+select is((select count(*) from public.asks where member_id = tests.member_id('morgan-member')), 1::bigint, 'Asks: one open Ask per member');
+select throws_ok($$ select public.save_my_ask(repeat('x', 281)) $$, '23514', null, 'Asks: 280 characters at most');
+select throws_ok($$ update public.asks set body = 'x' $$, '42501', null, 'Asks: members change Asks only through the site');
+select throws_ok($$ select public.remove_ask((select id from public.asks limit 1), 'x') $$, '42501', null, 'Asks: members can''t remove Asks');
+select throws_ok($$ select * from public.send_week_asks(current_date) $$, '42501', null, 'Asks: members can''t send the week''s Asks');
+select tests.act_as_visitor();
+select throws_ok($$ select count(*) from public.asks $$, '42501', null, 'Asks: visitors can''t read them');
+select tests.reset();
+select is((select count(*) from public.send_week_asks(current_date, 8) where featured), 1::bigint, 'Asks: the Monday email features the open Ask');
+select is((select count(*) from public.asks where sent_on is null), 0::bigint, 'Asks: and closes it');
+select tests.act_as('avery.admin@example.com');
+select lives_ok($$ select public.remove_ask((select id from public.asks limit 1), 'Off topic') $$, 'Asks: an admin removes an Ask');
+select tests.reset();
+delete from public.asks;
+
 select tests.reset();
 select * from finish();
 rollback;

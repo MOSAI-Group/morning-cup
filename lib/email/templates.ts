@@ -416,11 +416,53 @@ function referralWeekPanel(w: ReferralWeek): string {
   return block.panel(passed + won, "Last week at Morning Cup");
 }
 
+// Weekly Asks in the Monday email: up to 8, the same for everyone, each with
+// its own "Help" link (a reply to the email can't reach dozens of people).
+export type EmailAsk = { name: string; firstName: string; business: string; body: string; helpUrl: string };
+export type WeekAsks = {
+  featured: EmailAsk[]; // what this member sees (their own Ask left out)
+  total: number; // every Ask that went out this week
+  asksUrl: string;
+  mine: "featured" | "listed" | null; // where this member's own Ask is
+};
+
+function asksPanel(a: WeekAsks): string {
+  const items = a.featured
+    .map(
+      (x, i) =>
+        `<div style="${i ? "margin-top:14px;padding-top:14px;border-top:1px solid #E3E8F1;" : ""}">` +
+        `<div style="font-size:15px"><strong>${escapeHtml(noBrevoTags(x.name))}</strong>${
+          x.business ? `<span style="color:#5E6676"> · ${escapeHtml(noBrevoTags(x.business))}</span>` : ""
+        }</div>` +
+        `<div style="margin-top:4px;font-size:16px;line-height:1.5">${escapeHtml(noBrevoTags(x.body))}</div>` +
+        `<div style="margin-top:6px;font-size:15px">${block.link(`Help ${noBrevoTags(x.firstName)} →`, x.helpUrl)}</div>` +
+        `</div>`,
+    )
+    .join("");
+  const mine =
+    a.mine === "featured"
+      ? `<div style="margin-bottom:14px;font-size:15px;font-weight:700;color:#1F6B3A">✓ Your Ask is in this week’s email.</div>`
+      : a.mine === "listed"
+        ? `<div style="margin-bottom:14px;font-size:15px;font-weight:700;color:#1F6B3A">✓ Your Ask is on the Asks page this week.</div>`
+        : "";
+  const more =
+    a.total > a.featured.length + (a.mine === "featured" ? 1 : 0)
+      ? `See all ${a.total} Asks this week`
+      : "See the Asks page";
+  return block.panel(
+    mine +
+      items +
+      `<div style="margin-top:16px;padding-top:14px;border-top:1px solid #E3E8F1;font-size:15px">${block.link(more, a.asksUrl)}</div>`,
+    "This week’s Asks",
+  );
+}
+
 export function mondayReminderEmail(
   ctx: EmailContext,
   m: MeetingDetails,
   q: QuestionOfTheDay | null = null,
   week: ReferralWeek | null = null,
+  asks: WeekAsks | null = null,
 ): Email {
   const startsAt = m.times.split("–")[0]!.replace(/(am|pm)$/, "");
   const name = "{{params.firstName}}";
@@ -436,12 +478,21 @@ export function mondayReminderEmail(
         ? block.paragraph("Here’s tomorrow’s Question of the Day, so you can think about your answer ahead of time.") +
           questionPanel(q)
         : "") +
+      (asks && (asks.featured.length > 0 || asks.mine)
+        ? block.paragraph("Members asking the group for help. If you can, reach out:") + asksPanel(asks)
+        : "") +
       (week && (week.passed > 0 || week.won > 0) ? referralWeekPanel(week) : "") +
       block.paragraph(
         "A quick prep for your 60 seconds: who’s the one referral you want this week? Say it plainly at the end of your pitch.",
       ) +
       block.button("Add to calendar", m.calendarUrl) +
-      block.paragraph(block.link("Directions", m.directionsUrl), { small: true }),
+      block.paragraph(block.link("Directions", m.directionsUrl), { small: true }) +
+      (asks
+        ? block.paragraph(
+            `Something the group could help you with? ${block.link("Post a Weekly Ask", asks.asksUrl)} for next Monday’s email.`,
+            { small: true },
+          )
+        : ""),
     reason: "You get this because the Monday reminder is on in your account.",
   });
   return email;

@@ -53,3 +53,32 @@ describe("Monday email: last week's referrals", () => {
     expect(mondayReminderEmail(ctx, m, null, { passed: 0, won: 0, amount: null }).html).not.toContain("Last week at Morning Cup");
   });
 });
+
+describe("Monday email: Weekly Asks", () => {
+  const ask = (n: number) => ({
+    name: `Member ${n}`,
+    firstName: `M${n}`,
+    business: `Biz ${n}`,
+    body: `Looking for help number ${n} <b>`,
+    helpUrl: `https://x.test/portal/messages/new?to=${n}`,
+  });
+  const base = { asksUrl: "https://x.test/portal/asks" };
+  it("lists each Ask with its own Help link and a See all link", () => {
+    const e = mondayReminderEmail(ctx, m, null, null, { ...base, featured: [ask(1), ask(2)], total: 11, mine: null });
+    expect(e.html).toContain("This week’s Asks");
+    expect(e.html).toContain("Help M1 →");
+    expect(e.html).toContain("https://x.test/portal/messages/new?to=2");
+    expect(e.html).toContain("Looking for help number 1 &lt;b&gt;");
+    expect(e.html).toContain("See all 11 Asks this week");
+  });
+  it("tells a member their own Ask is in", () => {
+    const e = mondayReminderEmail(ctx, m, null, null, { ...base, featured: [ask(1)], total: 2, mine: "featured" });
+    expect(e.html).toContain("Your Ask is in this week’s email");
+    expect(e.html).toContain("See the Asks page");
+  });
+  it("in a week with no Asks, invites one", () => {
+    const e = mondayReminderEmail(ctx, m, null, null, { ...base, featured: [], total: 0, mine: null });
+    expect(e.html).not.toContain("This week’s Asks");
+    expect(e.html).toContain("Post a Weekly Ask");
+  });
+});

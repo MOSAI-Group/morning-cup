@@ -9,6 +9,7 @@ import {
   Bell,
   Chat,
   Home,
+  Megaphone,
   Pencil,
   Send,
   User,
@@ -27,6 +28,12 @@ const ITEMS = [
     label: "Referrals",
     short: "Referrals",
     Icon: ArrowUpRight,
+  },
+  {
+    href: "/portal/asks",
+    label: "Weekly Asks",
+    short: null,
+    Icon: Megaphone,
   },
   {
     href: "/portal/messages",
