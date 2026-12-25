@@ -37,6 +37,8 @@ export async function getAsks(meId: string) {
     .order("sent_on", { ascending: false })
     .limit(1)
     .maybeSingle();
+  // Members see Asks only once a Monday email has sent them; their own open
+  // Ask is theirs alone until then (enforced by the database too).
   const [week, open] = await Promise.all([
     latest?.sent_on
       ? supabase
@@ -47,14 +49,12 @@ export async function getAsks(meId: string) {
           .order("featured", { ascending: false })
           .order("created_at")
       : Promise.resolve({ data: [] }),
-    supabase.from("asks").select(COLUMNS).is("sent_on", null).is("removed_at", null).order("created_at"),
+    supabase.from("asks").select(COLUMNS).is("sent_on", null).is("removed_at", null).eq("member_id", meId).maybeSingle(),
   ]);
-  const openRows = (open.data ?? []) as unknown as AskRow[];
   return {
     sentOn: latest?.sent_on ?? null,
     week: (week.data ?? []) as unknown as AskRow[],
-    upcoming: openRows.filter((a) => a.member.id !== meId),
-    mine: openRows.find((a) => a.member.id === meId) ?? null,
+    mine: (open.data ?? null) as unknown as AskRow | null,
   };
 }
 

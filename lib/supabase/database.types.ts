@@ -932,7 +932,7 @@ isOneToOne: false
 { Args: { "p_member_id": string,"p_note"?: string }; Returns: undefined
                            },
 "delete_my_ask":
-{ Args: Record<PropertyKey, never>; Returns: undefined
+{ Args: { "p_id"?: string }; Returns: undefined
                            },
 "delete_own_profile":
 { Args: Record<PropertyKey, never>; Returns: Json

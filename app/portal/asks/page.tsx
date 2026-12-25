@@ -7,6 +7,8 @@ import { AskForm } from "@/components/portal/AskForm";
 import { PageTitle, panelClass } from "@/components/portal/ui";
 import { Chat } from "@/components/site/icons";
 import { ASK_MAX, ASKS_IN_EMAIL, businessLine, getAsks, type AskRow } from "@/lib/asks";
+import { askDeadline } from "@/lib/asks-shared";
+import { getSiteSettings } from "@/lib/site";
 import { isAdmin } from "@/lib/auth";
 import { longDate } from "@/lib/calendar";
 import { fullName, profileHref } from "@/lib/directory-shared";
@@ -21,75 +23,55 @@ export default async function AsksPage({ searchParams }: Props) {
   const viewer = await requireMember("/portal/asks");
   const me = viewer.member;
   const admin = isAdmin(viewer);
-  const { sentOn, week, upcoming, mine } = await getAsks(me.id);
+  const [{ sentOn, week, mine }, settings] = await Promise.all([getAsks(me.id), getSiteSettings()]);
   const canPost = me.status === "active";
+  const due = askDeadline(settings);
+  const deadline = `4pm ${shortDay(due)}`;
 
   return (
     <>
       <PageTitle
         title="Weekly Asks"
-        intro="What could the group help you with this week? Post one short Ask. Up to 8 go in the Monday email, and every Ask is here."
+        intro="What could the group help you with? Post one short Ask a week. The Asks are shared with members when the Monday email goes out, and up to 8 are featured in it."
       />
       {deleted && <FormMessage tone="success">Your Ask was taken down.</FormMessage>}
       {removed && <FormMessage tone="success">That Ask was removed.</FormMessage>}
 
       <section aria-labelledby="mine-h" className={`${panelClass} flex flex-col gap-3`}>
         <h2 id="mine-h" className="m-0 text-xl font-extrabold">
-          {mine ? "Your Ask for the next Monday email" : "Post your Ask"}
+          {mine ? "Your Ask for the next Monday email" : "Post your Ask for the next Monday email"}
         </h2>
         {canPost ? (
-          <>
-            <p className="m-0 text-[15px] text-body">
-              Be specific: who or what you’re looking for, and why. One Ask a week, up to {ASK_MAX} characters. You can
-              change it until the Monday email goes out.
-            </p>
-            <AskForm initial={mine?.body ?? ""} max={ASK_MAX} />
-            {mine && (
-              <form action={deleteAsk}>
-                <button
-                  type="submit"
-                  className="cursor-pointer border-0 bg-transparent p-0 font-sans text-sm font-semibold text-[#b42318] underline"
-                >
-                  Take my Ask down
-                </button>
-              </form>
-            )}
-          </>
+          <AskForm initial={mine?.body ?? ""} max={ASK_MAX} deadline={deadline} />
         ) : (
           <p className="m-0 text-[15px] text-body">Asks are open to members with a live listing.</p>
         )}
       </section>
 
-      {upcoming.length > 0 && (
-        <AskList
-          id="new-h"
-          title="New this week"
-          note="Posted since the last Monday email. They go out with the next one."
-          asks={upcoming}
-          meId={me.id}
-          admin={admin}
-        />
-      )}
-
       {week.length > 0 ? (
         <AskList
           id="week-h"
-          title={`In the ${longDate(sentOn!)} email`}
-          note={
-            week.length > ASKS_IN_EMAIL
-              ? `${week.length} Asks. The first ${ASKS_IN_EMAIL} were featured in the email; the rest are listed here.`
-              : undefined
-          }
+          title="This week’s Asks"
+          note={`Sent in the ${longDate(sentOn!)} email.${
+            week.length > ASKS_IN_EMAIL ? ` The first ${ASKS_IN_EMAIL} were featured in it; every Ask is here.` : ""
+          }`}
           asks={week}
           meId={me.id}
           admin={admin}
         />
       ) : (
-        upcoming.length === 0 && (
-          <p className={`${panelClass} m-0 text-body`}>No Asks yet. Be the first: post yours above.</p>
-        )
+        <p className={`${panelClass} m-0 text-body`}>
+          This week’s Asks show here once the Monday email goes out.
+        </p>
       )}
     </>
+  );
+}
+
+// "Monday, December 28"
+function shortDay(ymd: string): string {
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(
+    new Date(`${ymd}T12:00:00Z`),
   );
 }
 
@@ -153,9 +135,18 @@ function AskList({
                 )}
               </div>
               {mine ? (
-                <span className="shrink-0 self-start rounded-full bg-light px-3 py-1.5 text-sm font-semibold text-navy">
-                  Your Ask
-                </span>
+                <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                  <span className="rounded-full bg-light px-3 py-1.5 text-sm font-semibold text-navy">Your Ask</span>
+                  <form action={deleteAsk}>
+                    <input type="hidden" name="id" value={a.id} />
+                    <button
+                      type="submit"
+                      className="cursor-pointer border-0 bg-transparent p-0 font-sans text-sm font-semibold text-[#b42318] underline"
+                    >
+                      Take it down
+                    </button>
+                  </form>
+                </div>
               ) : (
                 <Link
                   href={`/portal/messages/new?to=${a.member.id}`}
