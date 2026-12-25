@@ -23,6 +23,8 @@ import {
 import type { Contact } from "@/lib/directory";
 import { telHref } from "@/lib/vcard";
 import { CopyButton } from "./CopyButton";
+import { ProfileQR } from "./ProfileQR";
+import { LIVE_SITE_URL } from "@/lib/site";
 
 export const brandColor = (b: Business) => b.brand_color ?? "#2D4B78";
 
@@ -311,19 +313,29 @@ export function PrimaryActions({
   compact?: boolean;
 }) {
   return (
-    <div className={`flex w-full gap-2.5 ${compact ? "flex-row" : "flex-col"}`}>
-      <Link
-        href={referralHref(member)}
-        className="flex min-h-[50px] flex-1 items-center justify-center rounded-xl bg-blue px-[18px] text-[15px] font-bold text-white no-underline hover:bg-navy"
+    <div className="flex w-full flex-col gap-1.5">
+      <div
+        className={`flex w-full gap-2.5 ${compact ? "flex-row" : "flex-col"}`}
       >
-        {compact ? "Send a referral" : `Send ${member.first_name} a referral`}
-      </Link>
-      <a
-        href={`/members/${member.slug}/vcard`}
-        className="flex min-h-[50px] flex-1 items-center justify-center rounded-xl border-[1.5px] border-navy px-[18px] text-[15px] font-bold text-navy no-underline hover:bg-light"
-      >
-        {compact ? "Save contact" : "Save contact (vCard)"}
-      </a>
+        <Link
+          href={referralHref(member)}
+          className="flex min-h-[50px] flex-1 items-center justify-center rounded-xl bg-blue px-[18px] text-[15px] font-bold text-white no-underline hover:bg-navy"
+        >
+          {compact ? "Send a referral" : `Send ${member.first_name} a referral`}
+        </Link>
+        <a
+          href={`/members/${member.slug}/vcard`}
+          className="flex min-h-[50px] flex-1 items-center justify-center rounded-xl border-[1.5px] border-navy px-[18px] text-[15px] font-bold text-navy no-underline hover:bg-light"
+        >
+          {compact ? "Save contact" : "Save contact (vCard)"}
+        </a>
+      </div>
+      <ProfileQR
+        url={`${LIVE_SITE_URL}/members/${member.slug}`}
+        slug={member.slug}
+        name={fullName(member)}
+        firstName={member.first_name}
+      />
     </div>
   );
 }
