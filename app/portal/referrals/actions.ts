@@ -4,7 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { getViewer, siteOrigin } from "@/lib/auth";
 import { emailContext, sendEmail } from "@/lib/email/send";
-import { referralUpdateEmail, referredEmail } from "@/lib/email/templates";
+import { newMessageEmail, referralUpdateEmail, referredEmail } from "@/lib/email/templates";
 import { fullName } from "@/lib/directory-shared";
 import {
   formatCents,
@@ -195,4 +195,49 @@ export async function updateReferral(
           ? "Saved."
           : `Marked ${statusLabel(status)}. The member who sent it can see that now.`,
   };
+}
+
+export type ThanksState = { error?: string; body?: string; sent?: boolean };
+
+// The receiver of a Won referral thanks the member who sent it: a message
+// through the site (emailed to them like any new message).
+export async function thankReferrer(_prev: ThanksState, form: FormData): Promise<ThanksState> {
+  const viewer = await getViewer();
+  if (!viewer?.member) redirect("/login?next=/portal/referrals");
+  const id = String(form.get("id") ?? "");
+  const body = String(form.get("body") ?? "").trim();
+  if (!body) return { error: "Write a short note first." };
+  if (body.length > 5000) return { error: "Keep it under 5,000 characters.", body };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("thank_referrer", { p_referral_id: id, p_body: body }).single();
+  if (error || !data) {
+    return {
+      body,
+      error:
+        error?.code === "P0002"
+          ? "You’ve already thanked them for this one."
+          : error?.hint === "rate_limited"
+            ? "You’ve sent a lot of messages in the last hour. Please try again later."
+            : "Your thank-you didn’t send. Please try again.",
+    };
+  }
+  if (data.notify) {
+    try {
+      const origin = await siteOrigin();
+      await sendEmail(
+        { email: data.recipient_email },
+        newMessageEmail(await emailContext(origin), {
+          firstName: data.recipient_first_name,
+          senderName: fullName(viewer.member),
+          message: body,
+          conversationUrl: `${origin}/portal/messages/${data.conversation_id}`,
+        }),
+      );
+    } catch (e) {
+      console.error("[referral] Couldn't email the thank-you:", e);
+    }
+  }
+  revalidatePath("/portal", "layout");
+  return { sent: true };
 }

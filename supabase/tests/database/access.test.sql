@@ -222,6 +222,36 @@ select is((select count(*) from public.referrals), 3::bigint,
 select is_empty($$ update public.referrals set status = 'won' where contact_name = 'Kim Doe' returning id $$,
   'Member: the sender cannot change a referral''s status');
 
+-- Thanking the member who sent a referral that turned into business.
+select tests.reset();
+insert into public.referrals (from_member_id, to_member_id, contact_name, need)
+values (tests.member_id('morgan-member'), tests.member_id('jordan-lee'), 'Thanks Test', 'x');
+select tests.act_as('member@example.com');
+select throws_ok($$ select * from public.thank_referrer((select id from public.referrals where contact_name = 'Thanks Test'), 'Thanks!') $$,
+  '42501', null, 'Thanks: only the member who received the referral can thank its sender');
+select throws_ok($$ select * from public.referral_week(now() - interval '7 days') $$, '42501', null,
+  'Thanks: members can''t call the weekly numbers directly');
+select tests.act_as('jordan.lee@example.com');
+select throws_ok($$ select * from public.thank_referrer((select id from public.referrals where contact_name = 'Thanks Test'), 'Thanks!') $$,
+  '23514', null, 'Thanks: only for referrals marked Won');
+update public.referrals set status = 'won', amount_cents = 50000 where contact_name = 'Thanks Test';
+select lives_ok($$ select * from public.thank_referrer((select id from public.referrals where contact_name = 'Thanks Test'), 'Thanks!') $$,
+  'Thanks: the receiver thanks the sender of a Won referral');
+select isnt((select thanked_at from public.referrals where contact_name = 'Thanks Test'), null, 'Thanks: recorded on the referral');
+select is((select count(*) from public.messages where sender_id = tests.member_id('jordan-lee') and body = 'Thanks!'), 1::bigint,
+  'Thanks: sent as a message to the member who referred them');
+select throws_ok($$ select * from public.thank_referrer((select id from public.referrals where contact_name = 'Thanks Test'), 'Again') $$,
+  'P0002', null, 'Thanks: only once per referral');
+select tests.reset();
+select ok((select won from public.referral_week(now() - interval '1 day')) >= 1, 'Weekly numbers: count the referral that just closed');
+-- Leave no trace for the tests below.
+delete from public.messages where body = 'Thanks!' and sender_id = tests.member_id('jordan-lee');
+delete from public.conversations c where not exists (select 1 from public.messages m where m.conversation_id = c.id);
+delete from public.referral_events where referral_id in (select id from public.referrals where contact_name = 'Thanks Test');
+delete from public.referrals where contact_name = 'Thanks Test';
+select tests.act_as('member@example.com');
+
+
 select throws_ok($$ select public.approve_listing(tests.member_id('sam-pending')) $$, '42501', null,
   'Member: cannot approve listings');
 select throws_ok($$ select public.pause_listings(array[tests.member_id('jordan-lee')]) $$, '42501', null,

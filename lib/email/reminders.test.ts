@@ -36,3 +36,20 @@ describe("Phase 5 emails", () => {
     expect(e.text).toContain("{{params.firstName}}");
   });
 });
+
+describe("Monday email: last week's referrals", () => {
+  it("celebrates passed and closed referrals, with the total", () => {
+    const e = mondayReminderEmail(ctx, m, null, { passed: 9, won: 2, amount: "$4,500" });
+    expect(e.html).toContain("Last week at Morning Cup");
+    expect(e.html).toContain("9 referrals passed between members");
+    expect(e.html).toContain("2 referrals turned into business, bringing in $4,500");
+  });
+  it("uses singular words for one", () => {
+    const e = mondayReminderEmail(ctx, m, null, { passed: 1, won: 1, amount: null });
+    expect(e.html).toContain("1 referral passed between members");
+    expect(e.html).toContain("1 referral turned into business<");
+  });
+  it("leaves the panel out in a quiet week", () => {
+    expect(mondayReminderEmail(ctx, m, null, { passed: 0, won: 0, amount: null }).html).not.toContain("Last week at Morning Cup");
+  });
+});

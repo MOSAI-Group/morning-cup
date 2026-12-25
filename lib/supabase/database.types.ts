@@ -667,14 +667,14 @@ isOneToOne: false
                   ]
                 },"referrals": {
                   Row: {
-                    "amount_cents": number | null,"amount_confirmed_by": string | null,"amount_flagged": boolean,"contact_company": string | null,"contact_email": string | null,"contact_name": string,"contact_phone": string | null,"created_at": string,"from_member_id": string,"id": string,"need": string,"status": Database["public"]['Enums']["referral_status"],"status_changed_at": string,"to_business_id": string | null,"to_member_id": string,"warm_intro": boolean
+                    "amount_cents": number | null,"amount_confirmed_by": string | null,"amount_flagged": boolean,"contact_company": string | null,"contact_email": string | null,"contact_name": string,"contact_phone": string | null,"created_at": string,"from_member_id": string,"id": string,"need": string,"status": Database["public"]['Enums']["referral_status"],"status_changed_at": string,"thanked_at": string | null,"to_business_id": string | null,"to_member_id": string,"warm_intro": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents"?: number | null,"amount_confirmed_by"?: string | null,"amount_flagged"?: boolean,"contact_company"?: string | null,"contact_email"?: string | null,"contact_name": string,"contact_phone"?: string | null,"created_at"?: string,"from_member_id": string,"id"?: string,"need": string,"status"?: Database["public"]['Enums']["referral_status"],"status_changed_at"?: string,"to_business_id"?: string | null,"to_member_id": string,"warm_intro"?: boolean
+                    "amount_cents"?: number | null,"amount_confirmed_by"?: string | null,"amount_flagged"?: boolean,"contact_company"?: string | null,"contact_email"?: string | null,"contact_name": string,"contact_phone"?: string | null,"created_at"?: string,"from_member_id": string,"id"?: string,"need": string,"status"?: Database["public"]['Enums']["referral_status"],"status_changed_at"?: string,"thanked_at"?: string | null,"to_business_id"?: string | null,"to_member_id": string,"warm_intro"?: boolean
                   }
                   Update: {
-                    "amount_cents"?: number | null,"amount_confirmed_by"?: string | null,"amount_flagged"?: boolean,"contact_company"?: string | null,"contact_email"?: string | null,"contact_name"?: string,"contact_phone"?: string | null,"created_at"?: string,"from_member_id"?: string,"id"?: string,"need"?: string,"status"?: Database["public"]['Enums']["referral_status"],"status_changed_at"?: string,"to_business_id"?: string | null,"to_member_id"?: string,"warm_intro"?: boolean
+                    "amount_cents"?: number | null,"amount_confirmed_by"?: string | null,"amount_flagged"?: boolean,"contact_company"?: string | null,"contact_email"?: string | null,"contact_name"?: string,"contact_phone"?: string | null,"created_at"?: string,"from_member_id"?: string,"id"?: string,"need"?: string,"status"?: Database["public"]['Enums']["referral_status"],"status_changed_at"?: string,"thanked_at"?: string | null,"to_business_id"?: string | null,"to_member_id"?: string,"warm_intro"?: boolean
                   }
                   Relationships: [
                     {
@@ -934,6 +934,11 @@ isOneToOne: false
 "record_activity":
 { Args: { "p_device"?: string,"p_signed_in"?: boolean }; Returns: undefined
                            },
+"referral_week":
+{ Args: { "p_since": string }; Returns: {
+              "amount_cents": number,"passed": number,"won": number
+            }[]
+                           },
 "reinstate_member":
 { Args: { "p_member_id": string,"p_note": string }; Returns: undefined
                            },
@@ -1036,6 +1041,11 @@ isOneToOne: false
 "super_inquiries":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_q"?: string }; Returns: {
               "created_at": string,"deleted_at": string,"email": string,"id": string,"member_name": string,"member_slug": string,"message": string,"name": string,"phone": string,"read_at": string,"total": number
+            }[]
+                           },
+"thank_referrer":
+{ Args: { "p_body": string,"p_referral_id": string }; Returns: {
+              "conversation_id": string,"notify": boolean,"recipient_email": string,"recipient_first_name": string
             }[]
                            },
 "transfer_super_admin":

@@ -399,7 +399,29 @@ function questionPanel(q: QuestionOfTheDay): string {
   );
 }
 
-export function mondayReminderEmail(ctx: EmailContext, m: MeetingDetails, q: QuestionOfTheDay | null = null): Email {
+// Last week's referral numbers for the whole group (no names).
+export type ReferralWeek = { passed: number; won: number; amount: string | null };
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function referralWeekPanel(w: ReferralWeek): string {
+  const passed = w.passed
+    ? `<div style="font-size:17px;font-weight:800">${plural(w.passed, "referral", "referrals")} passed between members</div>`
+    : "";
+  const won = w.won
+    ? `<div style="${passed ? "margin-top:8px;" : ""}font-size:17px;font-weight:800;color:#1F6B3A">🎉 ${plural(w.won, "referral", "referrals")} turned into business${
+        w.amount ? `, bringing in ${escapeHtml(w.amount)}` : ""
+      }</div>`
+    : "";
+  return block.panel(passed + won, "Last week at Morning Cup");
+}
+
+export function mondayReminderEmail(
+  ctx: EmailContext,
+  m: MeetingDetails,
+  q: QuestionOfTheDay | null = null,
+  week: ReferralWeek | null = null,
+): Email {
   const startsAt = m.times.split("–")[0]!.replace(/(am|pm)$/, "");
   const name = "{{params.firstName}}";
   const email = build("monday_reminder", ctx, {
@@ -414,6 +436,7 @@ export function mondayReminderEmail(ctx: EmailContext, m: MeetingDetails, q: Que
         ? block.paragraph("Here’s tomorrow’s Question of the Day, so you can think about your answer ahead of time.") +
           questionPanel(q)
         : "") +
+      (week && (week.passed > 0 || week.won > 0) ? referralWeekPanel(week) : "") +
       block.paragraph(
         "A quick prep for your 60 seconds: who’s the one referral you want this week? Say it plainly at the end of your pitch.",
       ) +

@@ -6,7 +6,8 @@ import { meetingDetails, reminderDue } from "@/lib/meeting-email";
 import { LIVE_SITE_URL } from "@/lib/site";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendBatch } from "@/lib/email/send";
-import { mondayReminderEmail, type QuestionOfTheDay } from "@/lib/email/templates";
+import { mondayReminderEmail, type QuestionOfTheDay, type ReferralWeek } from "@/lib/email/templates";
+import { formatCents } from "@/lib/referrals";
 import { qotdState } from "@/lib/qotd";
 
 export async function runMondayReminder(now = new Date(), opts: { force?: boolean } = {}): Promise<string> {
@@ -54,8 +55,16 @@ export async function runMondayReminder(now = new Date(), opts: { force?: boolea
         }
       : null;
 
+  // The group's referrals over the last 7 days, to celebrate in the email.
+  const { data: wk } = await db
+    .rpc("referral_week", { p_since: new Date(now.getTime() - 7 * 86_400_000).toISOString() })
+    .maybeSingle();
+  const week: ReferralWeek | null = wk
+    ? { passed: Number(wk.passed), won: Number(wk.won), amount: Number(wk.amount_cents) > 0 ? formatCents(Number(wk.amount_cents)) : null }
+    : null;
+
   const ctx = { siteUrl: LIVE_SITE_URL, meetingLine: emailMeetingLine(s) };
-  const { sent, failed } = await sendBatch(recipients, mondayReminderEmail(ctx, meetingDetails(s, LIVE_SITE_URL), question));
+  const { sent, failed } = await sendBatch(recipients, mondayReminderEmail(ctx, meetingDetails(s, LIVE_SITE_URL), question, week));
   if (question && sent > 0) {
     await db
       .from("question_of_the_day")
