@@ -24,6 +24,7 @@ import type { Contact } from "@/lib/directory";
 import { telHref } from "@/lib/vcard";
 import { CopyButton } from "./CopyButton";
 import { ProfileQR } from "./ProfileQR";
+import { shownPronouns } from "@/lib/pronouns";
 import { LIVE_SITE_URL } from "@/lib/site";
 
 export const brandColor = (b: Business) => b.brand_color ?? "#2D4B78";
@@ -32,7 +33,7 @@ export const brandColor = (b: Business) => b.brand_color ?? "#2D4B78";
 export function personLine(m: Member, withArea = false): string {
   const parts = [
     m.pronunciation && `[${m.pronunciation.replace(/^\[|\]$/g, "")}]`,
-    m.pronouns,
+    shownPronouns(m.pronouns),
   ];
   if (withArea) parts.push(m.city, m.service_area);
   return parts.filter(Boolean).join(" · ");

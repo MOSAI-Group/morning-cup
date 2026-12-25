@@ -13,6 +13,7 @@ import {
 } from "./ui";
 import { SendCheckDialog } from "./SendCheckDialog";
 import { useFormAction } from "./useFormAction";
+import { isListedPronoun, PRONOUN_OPTIONS, shownPronouns } from "@/lib/pronouns";
 
 export type ProfileValues = {
   first_name: string;
@@ -55,6 +56,10 @@ export function ProfileForm({
   const { state, pending } = shared ?? own;
   const Tag = (shared ? "div" : "form") as "form";
   const [v, setV] = useState(initial);
+  // Pronouns typed in before the list existed stay until changed.
+  const [legacyPronouns] = useState(() =>
+    initial.pronouns && !isListedPronoun(initial.pronouns) ? initial.pronouns : null,
+  );
   const [photo, setPhoto] = useState(headshotUrl);
   const err = state.errors ?? {};
   const bind = (k: keyof ProfileValues) => ({
@@ -72,7 +77,7 @@ export function ProfileForm({
     "?";
   const meta = [
     v.pronunciation && `[${v.pronunciation.replace(/^\[|\]$/g, "")}]`,
-    v.pronouns,
+    shownPronouns(v.pronouns),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -152,11 +157,25 @@ export function ProfileForm({
                 error={err.pronouns}
                 className="flex-[1_1_200px]"
               >
-                <input
-                  type="text"
-                  placeholder="e.g. she/her"
+                <select
                   {...bind("pronouns")}
-                />
+                  onChange={(e) => setV({ ...v, pronouns: e.target.value })}
+                >
+                  <option value="">Select pronouns (optional)</option>
+                  {legacyPronouns && (
+                    <option value={legacyPronouns}>{legacyPronouns}</option>
+                  )}
+                  {PRONOUN_OPTIONS.map((o) => (
+                    <option key={o} value={o}>
+                      {o}
+                    </option>
+                  ))}
+                </select>
+                {legacyPronouns && v.pronouns === legacyPronouns && (
+                  <span className="block text-[13px] font-normal text-[#5e6676]">
+                    You typed this in before we had a list. It stays as is unless you pick another option.
+                  </span>
+                )}
               </Field>
             </div>
             <Field label="Your title" error={err.title}>
