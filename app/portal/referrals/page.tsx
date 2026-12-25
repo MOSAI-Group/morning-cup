@@ -11,6 +11,7 @@ import {
 } from "@/components/portal/ui";
 import { ChevronLeft } from "@/components/site/icons";
 import { fullName, isFormerEmail, profileHref } from "@/lib/directory-shared";
+import { ThankReferrer } from "@/components/portal/ThankReferrer";
 import { getMyReferrals, requireMember, type Referral } from "@/lib/portal";
 import {
   formatCents,
@@ -122,7 +123,13 @@ export default async function ReferralsPage({ searchParams }: Props) {
                           .join(" · ")}
                       </span>
                     </span>
-                    <StatusPill status={r.status} />
+                    {r.direction === "received" && r.status === "won" && !r.thanked_at ? (
+                      <span className="shrink-0 rounded-full bg-[#eef8f1] px-2.5 py-1 text-xs font-bold whitespace-nowrap text-[#1f6b3a]">
+                        🎉 Say thanks
+                      </span>
+                    ) : (
+                      <StatusPill status={r.status} />
+                    )}
                   </Link>
                 </li>
               );
@@ -234,6 +241,15 @@ async function Detail({ r }: { r: Referral }) {
         </div>
       </div>
 
+      {received && r.status === "won" && r.from && !isFormerEmail(r.from.email) && (
+        <ThankReferrer
+          id={r.id}
+          senderFirstName={r.from.first_name}
+          contactName={r.contact_name}
+          thankedAt={r.thanked_at}
+        />
+      )}
+
       <div className="border-t border-line pt-5">
         {received ? (
           <ReferralStatusForm
@@ -287,7 +303,7 @@ async function Detail({ r }: { r: Referral }) {
       )}
 
       <div className="flex flex-wrap gap-3">
-        {received && r.from && !isFormerEmail(r.from.email) && (
+        {received && r.status !== "won" && r.from && !isFormerEmail(r.from.email) && (
           <a
             href={`mailto:${r.from.email}?subject=${encodeURIComponent(`Thanks for the referral: ${r.contact_name}`)}`}
             className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-5 font-bold text-white no-underline hover:bg-navy hover:text-white"

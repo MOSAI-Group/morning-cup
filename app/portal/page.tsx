@@ -11,7 +11,8 @@ import {
   StatusPill,
   panelClass,
 } from "@/components/portal/ui";
-import { Pencil } from "@/components/site/icons";
+import { Megaphone, Pencil } from "@/components/site/icons";
+import { getAsks } from "@/lib/asks";
 import { siteOrigin } from "@/lib/auth";
 import { longDate, nextMeetingDate } from "@/lib/calendar";
 import { fullName, profileHref } from "@/lib/directory-shared";
@@ -57,6 +58,11 @@ export default async function Dashboard() {
     siteOrigin(),
     getIndustries(),
   ]);
+  const askData = await getAsks(m.id);
+  const asks = {
+    count: askData.week.length + askData.upcoming.length + (askData.mine ? 1 : 0),
+    mine: !!askData.mine,
+  };
   const tz = settings.timezone ?? "America/New_York";
 
   // Skip weeks marked "no meeting".
@@ -197,6 +203,22 @@ export default async function Dashboard() {
             Adds to the group total shown on the homepage.
           </p>
         </section>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#d5ddec] bg-[#f5f8ff] px-5 py-4">
+        <p className="m-0 flex items-center gap-3 text-ink">
+          <Megaphone size={22} className="shrink-0 text-blue" />
+          <span>
+            <strong>Weekly Asks.</strong>{" "}
+            {asks.count
+              ? `${asks.count} ${asks.count === 1 ? "member is" : "members are"} asking the group for help this week.`
+              : "What could the group help you with this week?"}
+            {asks.mine && " Yours is in."}
+          </span>
+        </p>
+        <Link href="/portal/asks" className={smallButton}>
+          {asks.mine || asks.count ? "See the Asks" : "Post an Ask"}
+        </Link>
       </div>
 
       {live && ageDays >= STALE_DAYS && (

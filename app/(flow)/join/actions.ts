@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { pronounsAllowed } from "@/lib/pronouns";
 import {
   getViewer,
   isAdmin,
@@ -241,7 +242,7 @@ type ProfileValues = {
 };
 
 // The About you fields, checked.
-function readProfile(form: FormData): { errors: FieldErrors; values: ProfileValues; headshot: File | null } {
+function readProfile(form: FormData, currentPronouns: string | null | undefined): { errors: FieldErrors; values: ProfileValues; headshot: File | null } {
   const v = {
     first_name: text(form, "first_name"),
     last_name: text(form, "last_name"),
@@ -255,7 +256,9 @@ function readProfile(form: FormData): { errors: FieldErrors; values: ProfileValu
   check(errors, "first_name", () => required(v.first_name, "first name", 60));
   check(errors, "last_name", () => required(v.last_name, "last name", 60));
   check(errors, "pronunciation", () => optional(v.pronunciation, 120));
-  check(errors, "pronouns", () => optional(v.pronouns, 40));
+  check(errors, "pronouns", () => {
+    if (!pronounsAllowed(v.pronouns || null, currentPronouns)) throw new Error("Pick your pronouns from the list.");
+  });
   check(errors, "title", () => required(v.title, "title", 120));
   check(errors, "city", () => optional(v.city, 80));
   check(errors, "service_area", () => optional(v.service_area, 200));
@@ -478,7 +481,7 @@ const isChange = (r: { change: Record<string, unknown> } | ListingFormState): r 
 export async function saveProfile(_prev: ListingFormState, form: FormData): Promise<ListingFormState> {
   const t = await target(form);
   if (!("supabase" in t)) return t;
-  const { errors, values, headshot } = readProfile(form);
+  const { errors, values, headshot } = readProfile(form, t.member?.pronouns);
   if (Object.keys(errors).length) return { errors, message: "Check the highlighted fields." };
 
   if (t.propose && t.member) {
@@ -527,7 +530,7 @@ export async function saveListing(_prev: ListingFormState, form: FormData): Prom
   if (!("supabase" in t)) return t;
   if (!t.member || t.adminEditId) redirect("/portal/listing");
   const tab = text(form, "tab") === "business" ? "business" : "about";
-  const profile = readProfile(form);
+  const profile = readProfile(form, t.member?.pronouns);
   const business = await readBusinesses(t, form);
   const errors = { ...profile.errors, ...business.errors };
   if (Object.keys(errors).length) return { errors, message: "Check the highlighted fields." };
