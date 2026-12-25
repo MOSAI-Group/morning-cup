@@ -60,7 +60,7 @@ export default async function Dashboard() {
   ]);
   const askData = await getAsks(m.id);
   const asks = {
-    count: askData.week.length + askData.upcoming.length,
+    count: askData.week.length,
     mine: !!askData.mine,
   };
   const tz = settings.timezone ?? "America/New_York";
@@ -213,7 +213,7 @@ export default async function Dashboard() {
             {asks.count
               ? `${asks.count} ${asks.count === 1 ? "member is" : "members are"} asking the group for help this week.`
               : "What could the group help you with this week?"}
-            {asks.mine && " Yours is in."}
+            {asks.mine && " Yours is ready for the next email."}
           </span>
         </p>
         <Link href="/portal/asks" className={smallButton}>

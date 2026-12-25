@@ -21,14 +21,17 @@ export async function saveAsk(_prev: AskState, form: FormData): Promise<AskState
     return { error: "Your Ask didn’t save. Please try again.", body };
   }
   revalidatePath("/portal", "layout");
-  return { saved: true };
+  return { saved: true, body };
 }
 
-export async function deleteAsk(): Promise<void> {
+// Takes down the member's own Ask: the open one, or (with an id) one that
+// already went out.
+export async function deleteAsk(form: FormData): Promise<void> {
   const viewer = await getViewer();
   if (!viewer?.member) redirect("/login?next=/portal/asks");
+  const id = String(form.get("id") ?? "");
   const supabase = await createClient();
-  await supabase.rpc("delete_my_ask");
+  await supabase.rpc("delete_my_ask", id ? { p_id: id } : {});
   revalidatePath("/portal", "layout");
   redirect("/portal/asks?deleted=1");
 }
