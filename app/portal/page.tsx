@@ -60,7 +60,7 @@ export default async function Dashboard() {
   ]);
   const askData = await getAsks(m.id);
   const asks = {
-    count: askData.week.length + askData.upcoming.length + (askData.mine ? 1 : 0),
+    count: askData.week.length + askData.upcoming.length,
     mine: !!askData.mine,
   };
   const tz = settings.timezone ?? "America/New_York";

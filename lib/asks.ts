@@ -53,7 +53,7 @@ export async function getAsks(meId: string) {
   return {
     sentOn: latest?.sent_on ?? null,
     week: (week.data ?? []) as unknown as AskRow[],
-    upcoming: openRows.filter((a) => a.member.id !== meId),
+    upcoming: openRows,
     mine: openRows.find((a) => a.member.id === meId) ?? null,
   };
 }

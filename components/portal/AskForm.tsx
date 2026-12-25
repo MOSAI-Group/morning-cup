@@ -18,7 +18,7 @@ export function AskForm({ initial, max }: { initial: string; max: number }) {
       <textarea
         id="ask-body"
         name="body"
-        rows={3}
+        rows={5}
         maxLength={max + 20}
         value={body}
         onChange={(e) => setBody(e.target.value)}

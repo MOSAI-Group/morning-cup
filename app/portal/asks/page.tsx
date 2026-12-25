@@ -37,6 +37,11 @@ export default async function AsksPage({ searchParams }: Props) {
         <h2 id="mine-h" className="m-0 text-xl font-extrabold">
           {mine ? "Your Ask for the next Monday email" : "Post your Ask"}
         </h2>
+        {mine && (
+          <p className="m-0 rounded-[10px] bg-[#eef8f1] px-4 py-3 text-[15px] font-semibold text-[#1f4d2e]">
+            ✓ Posted. Members can see it below, and it goes out with the next Monday email.
+          </p>
+        )}
         {canPost ? (
           <>
             <p className="m-0 text-[15px] text-body">
