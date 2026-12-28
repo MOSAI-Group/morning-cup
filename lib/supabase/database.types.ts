@@ -179,14 +179,14 @@ isOneToOne: false
                   ]
                 },"businesses": {
                   Row: {
-                    "about": string | null,"brand_color": string | null,"created_at": string,"id": string,"ideal_referral": string | null,"industry_id": number | null,"logo_path": string | null,"member_id": string,"name": string,"position": number,"services": (string)[],"slug": string,"socials": NonNullable<Json>,"updated_at": string,"website": string | null
+                    "about": string | null,"brand_color": string | null,"created_at": string,"id": string,"ideal_referral": string | null,"industry_id": number | null,"logo_path": string | null,"member_id": string,"name": string,"photos": (string)[],"position": number,"services": (string)[],"slug": string,"socials": NonNullable<Json>,"updated_at": string,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string | null,"brand_color"?: string | null,"created_at"?: string,"id"?: string,"ideal_referral"?: string | null,"industry_id"?: number | null,"logo_path"?: string | null,"member_id": string,"name": string,"position"?: number,"services"?: (string)[],"slug": string,"socials"?: NonNullable<Json>,"updated_at"?: string,"website"?: string | null
+                    "about"?: string | null,"brand_color"?: string | null,"created_at"?: string,"id"?: string,"ideal_referral"?: string | null,"industry_id"?: number | null,"logo_path"?: string | null,"member_id": string,"name": string,"photos"?: (string)[],"position"?: number,"services"?: (string)[],"slug": string,"socials"?: NonNullable<Json>,"updated_at"?: string,"website"?: string | null
                   }
                   Update: {
-                    "about"?: string | null,"brand_color"?: string | null,"created_at"?: string,"id"?: string,"ideal_referral"?: string | null,"industry_id"?: number | null,"logo_path"?: string | null,"member_id"?: string,"name"?: string,"position"?: number,"services"?: (string)[],"slug"?: string,"socials"?: NonNullable<Json>,"updated_at"?: string,"website"?: string | null
+                    "about"?: string | null,"brand_color"?: string | null,"created_at"?: string,"id"?: string,"ideal_referral"?: string | null,"industry_id"?: number | null,"logo_path"?: string | null,"member_id"?: string,"name"?: string,"photos"?: (string)[],"position"?: number,"services"?: (string)[],"slug"?: string,"socials"?: NonNullable<Json>,"updated_at"?: string,"website"?: string | null
                   }
                   Relationships: [
                     {
@@ -433,14 +433,14 @@ isOneToOne: false
                   ]
                 },"listing_changes": {
                   Row: {
-                    "before": NonNullable<Json>,"changes": NonNullable<Json>,"created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"kind": string,"member_id": string,"note": string | null,"proposed_by": string | null,"status": Database["public"]['Enums']["change_status"]
+                    "before": NonNullable<Json>,"changes": NonNullable<Json>,"created_at": string,"decided_at": string | null,"decided_by": string | null,"dismissed_at": string | null,"id": string,"kind": string,"member_id": string,"note": string | null,"proposed_by": string | null,"status": Database["public"]['Enums']["change_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "before": NonNullable<Json>,"changes": NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"kind": string,"member_id": string,"note"?: string | null,"proposed_by"?: string | null,"status"?: Database["public"]['Enums']["change_status"]
+                    "before": NonNullable<Json>,"changes": NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"dismissed_at"?: string | null,"id"?: string,"kind": string,"member_id": string,"note"?: string | null,"proposed_by"?: string | null,"status"?: Database["public"]['Enums']["change_status"],"updated_at"?: string
                   }
                   Update: {
-                    "before"?: NonNullable<Json>,"changes"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"kind"?: string,"member_id"?: string,"note"?: string | null,"proposed_by"?: string | null,"status"?: Database["public"]['Enums']["change_status"]
+                    "before"?: NonNullable<Json>,"changes"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"dismissed_at"?: string | null,"id"?: string,"kind"?: string,"member_id"?: string,"note"?: string | null,"proposed_by"?: string | null,"status"?: Database["public"]['Enums']["change_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -928,6 +928,9 @@ isOneToOne: false
 "confirm_amount":
 { Args: { "p_amount_cents"?: number,"p_referral_id": string }; Returns: undefined
                            },
+"decide_listing_changes":
+{ Args: { "p_decision": string,"p_member_id": string,"p_note"?: string,"p_proposed_by": string,"p_seen"?: string }; Returns: string
+                           },
 "decline_listing":
 { Args: { "p_member_id": string,"p_note"?: string }; Returns: undefined
                            },
@@ -936,6 +939,9 @@ isOneToOne: false
                            },
 "delete_own_profile":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"dismiss_sent_back_changes":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "former_member_referral_counts":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -990,12 +996,14 @@ isOneToOne: false
 "created_at": string,
 "decided_at": string | null,
 "decided_by": string | null,
+"dismissed_at": string | null,
 "id": string,
 "kind": string,
 "member_id": string,
 "note": string | null,
 "proposed_by": string | null,
-"status": Database["public"]['Enums']["change_status"]
+"status": Database["public"]['Enums']["change_status"],
+"updated_at": string
             }
                           SetofOptions: {
         from: "*"
@@ -1119,7 +1127,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "change_status": "pending"|"approved"|"rejected"|"withdrawn","listing_layout": "tabs"|"stacked"|"combined","member_role": "member"|"admin"|"super_admin","member_status": "draft"|"pending"|"active"|"sent_back"|"paused"|"archived"|"declined"|"removed","referral_status": "new"|"contacted"|"meeting"|"won"|"not_a_fit"
+            "change_status": "pending"|"approved"|"rejected"|"sent_back"|"withdrawn","listing_layout": "tabs"|"stacked"|"combined","member_role": "member"|"admin"|"super_admin","member_status": "draft"|"pending"|"active"|"sent_back"|"paused"|"archived"|"declined"|"removed","referral_status": "new"|"contacted"|"meeting"|"won"|"not_a_fit"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1235,7 +1243,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "change_status": ["pending", "approved", "rejected", "withdrawn"],"listing_layout": ["tabs", "stacked", "combined"],"member_role": ["member", "admin", "super_admin"],"member_status": ["draft", "pending", "active", "sent_back", "paused", "archived", "declined", "removed"],"referral_status": ["new", "contacted", "meeting", "won", "not_a_fit"]
+            "change_status": ["pending", "approved", "rejected", "sent_back", "withdrawn"],"listing_layout": ["tabs", "stacked", "combined"],"member_role": ["member", "admin", "super_admin"],"member_status": ["draft", "pending", "active", "sent_back", "paused", "archived", "declined", "removed"],"referral_status": ["new", "contacted", "meeting", "won", "not_a_fit"]
           }
         }
 } as const

@@ -648,24 +648,52 @@ export function adminThreadReplyEmail(
 // own listing.
 export function ownEditDecisionEmail(
   ctx: EmailContext,
-  m: { firstName: string; approved: boolean; note: string | null; listingUrl: string; profileUrl: string },
+  m: {
+    firstName: string;
+    outcome: "approved" | "rejected" | "sent_back";
+    note: string | null;
+    listingUrl: string;
+    profileUrl: string;
+  },
 ): Email {
-  return build(m.approved ? "own_edit_approved" : "own_edit_rejected", ctx, {
-    subject: m.approved ? "Your listing changes are live" : "Your listing changes weren’t approved",
-    preview: m.approved
-      ? "An admin approved your changes. They’re in the directory now."
-      : "An admin looked at your changes and didn’t approve them.",
-    body: m.approved
-      ? block.heading("Your changes are live") +
-        block.paragraph(`Hi ${escapeHtml(m.firstName)}, an admin approved the changes to your listing. They’re in the directory now.`) +
-        block.button("See your profile", m.profileUrl)
-      : block.heading("Your changes weren’t approved") +
+  const hi = `Hi ${escapeHtml(m.firstName)}, `;
+  const footer = block.paragraph("Questions? Reply to this email.", { small: true });
+  const reason = "You get this because you edited your Morning Cup listing.";
+  if (m.outcome === "approved")
+    return build("own_edit_approved", ctx, {
+      subject: "Your listing changes are live",
+      preview: "An admin approved your changes. They’re in the directory now.",
+      body:
+        block.heading("Your changes are live") +
+        block.paragraph(`${hi}an admin approved the changes to your listing. They’re in the directory now.`) +
+        block.button("See your profile", m.profileUrl),
+      reason,
+    });
+  if (m.outcome === "sent_back")
+    return build("own_edit_sent_back", ctx, {
+      subject: "Your listing changes need a small fix",
+      preview: "An admin sent your changes back with a note. They’re saved, ready for you to update.",
+      body:
+        block.heading("A small fix before your changes go live") +
         block.paragraph(
-          `Hi ${escapeHtml(m.firstName)}, an admin looked at the changes to your listing and didn’t approve them, so your listing stays as it was.`,
+          `${hi}an admin looked at the changes to your listing and sent them back with a note. Your changes are saved: update them and send them again.`,
         ) +
         (m.note ? block.panel(multiline(m.note)) : "") +
-        block.button("Edit your listing", m.listingUrl) +
-        block.paragraph("Questions? Reply to this email.", { small: true }),
-    reason: "You get this because you edited your Morning Cup listing.",
+        block.button("Update your listing", m.listingUrl) +
+        footer,
+      reason,
+    });
+  return build("own_edit_rejected", ctx, {
+    subject: "Your listing changes weren’t approved",
+    preview: "An admin looked at your changes and didn’t approve them.",
+    body:
+      block.heading("Your changes weren’t approved") +
+      block.paragraph(
+        `${hi}an admin looked at the changes to your listing and didn’t approve them, so your listing stays as it was.`,
+      ) +
+      (m.note ? block.panel(multiline(m.note)) : "") +
+      block.button("Edit your listing", m.listingUrl) +
+      footer,
+    reason,
   });
 }

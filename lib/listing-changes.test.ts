@@ -27,4 +27,14 @@ describe("describing a proposed listing change", () => {
     expect(g.map((x) => x.title)).toEqual(["Contact details", "Beta", "Alpha", "New business: Delta", "Removed business: Gamma"]);
     expect(g[2]!.lines).toContainEqual({ label: "Industry", before: "Insurance", after: "Real Estate", image: undefined });
   });
+  it("shows photo changes as images, one path per line", () => {
+    const g = describeChange(
+      "businesses",
+      { member: {}, businesses: [{ id: "a", name: "Alpha", photos: ["m/1.webp"] }] },
+      { member: {}, businesses: [{ id: "a", name: "Alpha", photos: ["m/1.webp", "m/2.webp"] }] },
+    );
+    expect(g).toEqual([
+      { title: "Alpha", lines: [{ label: "Photos", before: "m/1.webp", after: "m/1.webp\nm/2.webp", image: "photos" }] },
+    ]);
+  });
 });

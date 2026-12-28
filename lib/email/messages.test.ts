@@ -50,10 +50,14 @@ describe("applicationNoteEmail", () => {
   });
   it("tells a member whether their listing edit was approved, with the admin's note", () => {
     const base = { firstName: "Morgan", listingUrl: "https://example.org/portal/listing", profileUrl: "https://example.org/members/m" };
-    const yes = ownEditDecisionEmail(ctx as never, { ...base, approved: true, note: null });
-    const no = ownEditDecisionEmail(ctx as never, { ...base, approved: false, note: "Please use a <real> photo" });
+    const yes = ownEditDecisionEmail(ctx as never, { ...base, outcome: "approved", note: null });
+    const no = ownEditDecisionEmail(ctx as never, { ...base, outcome: "rejected", note: "Please use a <real> photo" });
+    const back = ownEditDecisionEmail(ctx as never, { ...base, outcome: "sent_back", note: "Add your city, please" });
     expect(yes.subject).toBe("Your listing changes are live");
     expect(no.subject).toBe("Your listing changes weren’t approved");
     expect(no.html).toContain("Please use a &lt;real&gt; photo");
+    expect(back.subject).toBe("Your listing changes need a small fix");
+    expect(back.html).toContain("Add your city, please");
+    expect(back.html).toContain("/portal/listing");
   });
 });

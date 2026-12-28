@@ -38,6 +38,9 @@ type Props = {
   // Part of a bigger form (My listing, both tabs at once): no form element or
   // button of its own, and the bigger form's result.
   shared?: { state: ListingFormState; pending: boolean };
+  // My listing: contact details are edited here (they show beside the
+  // person on the profile) and shown in the preview.
+  contact?: { email: string; phone: string; onepagerr: string };
 };
 
 export function ProfileForm({
@@ -50,6 +53,7 @@ export function ProfileForm({
   headingLevel: Heading = "h1",
   askFirst = false,
   shared,
+  contact,
 }: Props) {
   const own = useFormAction<ListingFormState>(saveProfile, {}, { askFirst });
   const { onSubmit, asking, confirmSend, cancelSend } = own;
@@ -61,6 +65,8 @@ export function ProfileForm({
     initial.pronouns && !isListedPronoun(initial.pronouns) ? initial.pronouns : null,
   );
   const [photo, setPhoto] = useState(headshotUrl);
+  const [phone, setPhone] = useState(contact?.phone ?? "");
+  const [onepagerr, setOnepagerr] = useState(contact?.onepagerr ?? "");
   const err = state.errors ?? {};
   const bind = (k: keyof ProfileValues) => ({
     name: k,
@@ -213,6 +219,50 @@ export function ProfileForm({
                 />
               </Field>
             </div>
+            {contact && (
+              <fieldset className="m-0 flex flex-col gap-3.5 border-0 border-t border-line p-0 pt-5">
+                <legend className="float-left mb-3.5 w-full p-0 text-base font-bold">How members can reach you</legend>
+                <div className="flex flex-wrap gap-4">
+                  <Field label="Public email" hint="Your sign-in email. Shown on your profile page." className="flex-[1_1_220px]">
+                    <input type="email" value={contact.email} disabled readOnly className={inputClass} />
+                  </Field>
+                  <Field label="Phone" optional error={err.phone} className="flex-[1_1_220px]">
+                    <input
+                      type="tel"
+                      name="phone"
+                      autoComplete="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="(423) 555-0123"
+                      aria-invalid={err.phone ? true : undefined}
+                      className={inputClass}
+                    />
+                  </Field>
+                </div>
+                <div className="flex flex-wrap items-center gap-4 rounded-[14px] border border-card-line px-4 py-3.5">
+                  <span className="flex shrink-0 items-center rounded-[10px] bg-[#1d1d1f] px-4 py-3.5">
+                    <img src="/images/onepagerr-logo-white.svg" alt="OnePagerr" width={110} height={17} />
+                  </span>
+                  <Field
+                    label="Your OnePagerr link"
+                    hint="Optional. With an active OnePagerr subscription it shows as a button on your profile."
+                    error={err.onepagerr}
+                    className="flex-[1_1_260px]"
+                  >
+                    <input
+                      type="text"
+                      inputMode="url"
+                      name="onepagerr"
+                      value={onepagerr}
+                      onChange={(e) => setOnepagerr(e.target.value)}
+                      placeholder="onepagerr.io/yourname"
+                      aria-invalid={err.onepagerr ? true : undefined}
+                      className={inputClass}
+                    />
+                  </Field>
+                </div>
+              </fieldset>
+            )}
             {!shared && (
             <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-2">
               <button
@@ -261,6 +311,31 @@ export function ProfileForm({
           <span className="rounded-full bg-[#f2f4f7] px-3 py-[7px] text-[13px] font-semibold text-[#3a3a3a]">
             {area || "Where you work"}
           </span>
+          {contact && onepagerr.trim() && (
+            <span className="mt-2 flex w-full flex-col items-center gap-2 rounded-2xl bg-[#1d1d1f] px-[18px] py-4">
+              <img src="/images/onepagerr-logo-white.svg" alt="" width={130} height={20} />
+              <span className="text-sm font-semibold text-white">Open my digital card →</span>
+              <span className="max-w-full truncate text-xs text-[#b9bcc4]">
+                {onepagerr.trim().replace(/^https?:\/\//, "")}
+              </span>
+            </span>
+          )}
+          {contact && (
+            <span className="mt-1 flex w-full flex-col gap-3 border-t border-line pt-3.5 text-left">
+              {[
+                ["Email", contact.email],
+                ["Phone", phone.trim()],
+              ]
+                .filter(([, value]) => value)
+                .map(([label, value]) => (
+                  <span key={label} className="flex min-w-0 flex-col">
+                    <span className="text-xs font-semibold tracking-[0.6px] text-[#5e6676] uppercase">{label}</span>
+                    <span className="font-semibold break-all text-link">{value}</span>
+                  </span>
+                ))}
+              {!phone.trim() && <span className="text-[13px] text-[#5e6676]">Add a phone number to show it here.</span>}
+            </span>
+          )}
         </div>
         <span className="text-[13px] text-[#5e6676]">
           This is how your card will look on your profile page.

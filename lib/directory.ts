@@ -19,7 +19,7 @@ function toMember(row: Row): Member {
   return {
     ...(row as unknown as Member),
     businesses: businesses
-      .map((b) => ({ ...b, services: b.services ?? [], socials: b.socials ?? {} }))
+      .map((b) => ({ ...b, services: b.services ?? [], socials: b.socials ?? {}, photos: b.photos ?? [] }))
       .sort((a, b) => a.position - b.position),
   };
 }

@@ -9,6 +9,7 @@ import {
   SOCIAL_ICONS,
 } from "@/components/site/icons";
 import { textOn } from "@/lib/color";
+import { PhotoGallery } from "./PhotoGallery";
 import {
   displayUrl,
   fullName,
@@ -234,10 +235,16 @@ export function BusinessDetail({
         </div>
       </div>
       <About text={b.about} />
+      <PhotoGallery photos={photoUrls(b)} name={b.name} />
       <IdealReferral member={member} business={b} />
       <WebAndSocials business={b} />
     </div>
   );
+}
+
+// A business's photos, as public URLs.
+export function photoUrls(b: Pick<Business, "photos">): string[] {
+  return (b.photos ?? []).map((p) => storageUrl("photos", p)).filter((u): u is string => !!u);
 }
 
 // OnePagerr digital card link (shown when the member has one).

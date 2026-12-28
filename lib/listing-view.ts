@@ -21,6 +21,7 @@ export function businessFormValues(rows: BusinessRow[]): BusinessValues[] {
       instagram: s.instagram ?? "",
       linkedin: s.linkedin ?? "",
       logoUrl: storageUrl("logos", b.logo_path),
+      photos: (b.photos ?? []).map((path) => ({ path, url: storageUrl("photos", path) ?? "" })),
     };
   });
 }
@@ -54,6 +55,7 @@ export function toPublicMember(m: MemberRow, rows: BusinessRow[], industries: { 
         about: b.about,
         ideal_referral: b.ideal_referral,
         socials: (b.socials ?? {}) as Socials,
+        photos: b.photos ?? [],
       }),
     ),
   };

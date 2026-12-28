@@ -1,16 +1,17 @@
 import { MakeShareImageFor } from "@/components/admin/ShareImageMaker";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChangeDecision } from "@/components/admin/ChangeDecision";
 import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
 import { staleChangeNotice } from "@/lib/already-done";
 import { StaleNotice } from "@/components/admin/StaleNotice";
-import { FormMessage, inputClass, smallButton } from "@/components/flow/ui";
+import { FormMessage, smallButton } from "@/components/flow/ui";
 import { requireAdmin } from "@/lib/auth";
 import { storageUrl } from "@/lib/directory-shared";
 import { describeChange, type DiffLine } from "@/lib/listing-changes";
 import { relativeDay } from "@/lib/referrals";
 import { createClient } from "@/lib/supabase/server";
-import { approveChange, rejectChange } from "./actions";
+import { decideChanges } from "./actions";
 
 export const metadata: Metadata = { title: "Edits to approve" };
 export const dynamic = "force-dynamic";
@@ -29,7 +30,8 @@ const stamp = (iso: string) =>
   });
 
 const DONE: Record<string, string> = {
-  approved: "Approved. The change is live now. If it was their own edit, they’ve been emailed.",
+  approved: "Approved. The changes are live now. If it was their own edit, they’ve been emailed.",
+  sent_back: "Sent back. They’ve been emailed your note, and their changes are waiting in their form for them to fix.",
   rejected: "Rejected. The listing stays as it was. If it was their own edit, they’ve been emailed.",
   withdrawn: "Withdrawn. The listing stays as it was.",
   cleared: "Cleared. Nothing had changed, so no one was emailed.",
@@ -44,7 +46,7 @@ export default async function ChangesPage({ searchParams }: Props) {
   const viewer = await requireAdmin("/admin/changes");
   const me = viewer.member!.id;
   const supabase = await createClient();
-  const select = `id, kind, changes, before, status, note, created_at, decided_at, proposed_by, member_id,
+  const select = `id, kind, changes, before, status, note, created_at, updated_at, decided_at, proposed_by, member_id,
     member:members!listing_changes_member_id_fkey(first_name, last_name, slug),
     proposer:members!listing_changes_proposed_by_fkey(first_name, last_name),
     decider:members!listing_changes_decided_by_fkey(first_name, last_name)`;
@@ -57,6 +59,13 @@ export default async function ChangesPage({ searchParams }: Props) {
   const past = history ?? [];
   const pages = Math.max(1, Math.ceil(Number(past[0]?.total ?? 0) / HISTORY_PAGE));
   const names = new Map((industries ?? []).map((i) => [i.id, i.name]));
+  // One request per person per listing: a member's profile and business
+  // edits are approved, sent back or rejected together.
+  const requests = new Map<string, NonNullable<typeof pending>>();
+  for (const c of pending ?? []) {
+    const k = `${c.member_id}|${c.proposed_by}`;
+    requests.set(k, [...(requests.get(k) ?? []), c]);
+  }
 
   return (
     <>
@@ -64,21 +73,35 @@ export default async function ChangesPage({ searchParams }: Props) {
         <h1 className="m-0 text-[30px] font-extrabold tracking-[-0.6px]">Edits to approve</h1>
         <span className="text-[15px] text-body">
           Changes to live listings wait here until an admin approves them: members’ edits to their own listings, and
-          admins’ edits to someone else’s. First come, first served; you can’t approve your own.
+          admins’ edits to someone else’s. Everything one person changed is one request, decided together. First come,
+          first served; you can’t approve your own.
         </span>
       </div>
       {params.done && <FormMessage tone="success">{DONE[params.done] ?? "Done."}</FormMessage>}
       {params.done === "approved" && params.m && <MakeShareImageFor memberId={params.m} />}
       {params.error === "handled" && <StaleNotice {...staleChangeNotice(params)} next={params.next} />}
       {params.error === "failed" && <FormMessage>That didn’t work. Please try again.</FormMessage>}
+      {params.error === "note" && <FormMessage>Write a note saying what to change, then send it back.</FormMessage>}
 
-      {(pending ?? []).length === 0 && (
+      {requests.size === 0 && (
         <p className="m-0 rounded-[18px] border border-card-line bg-white p-6 text-[15px] text-body">Nothing waiting. 🎉</p>
       )}
-      {(pending ?? []).map((c) => {
-        const groups = describeChange(c.kind, c.before as never, c.changes as never, names);
+      {[...requests.values()].map((rows) => {
+        const c = rows[0]!;
+        // Profile first, then contact and businesses.
+        const sorted = [...rows].sort((a, b) => (a.kind === "profile" ? -1 : b.kind === "profile" ? 1 : 0));
+        const groups = sorted.flatMap((r) => describeChange(r.kind, r.before as never, r.changes as never, names));
+        const latest = rows.reduce((t, r) => (r.updated_at > t ? r.updated_at : t), c.updated_at);
         const mine = c.proposed_by === me;
         const own = c.proposed_by === c.member_id;
+        const decision = (
+          <>
+            <input type="hidden" name="member_id" value={c.member_id} />
+            <input type="hidden" name="proposed_by" value={c.proposed_by ?? ""} />
+            <input type="hidden" name="id" value={c.id} />
+            <input type="hidden" name="seen" value={latest} />
+          </>
+        );
         return (
           <section
             key={c.id}
@@ -97,13 +120,14 @@ export default async function ChangesPage({ searchParams }: Props) {
               </h2>
               <span className="text-sm text-[#5e6676]">
                 {mine ? "Edited by you" : own ? "Their own edit" : `Edited by ${name(c.proposer)}`} · {relativeDay(c.created_at)}
+                {relativeDay(latest) !== relativeDay(c.created_at) && ` · added to ${relativeDay(latest)}`}
               </span>
             </div>
             {groups.length === 0 ? (
               <p className="m-0 text-[15px] text-body">Nothing actually changed in this edit.</p>
             ) : (
-              groups.map((g) => (
-                <div key={g.title} className="flex flex-col gap-2">
+              groups.map((g, gi) => (
+                <div key={`${g.title}-${gi}`} className="flex flex-col gap-2">
                   <h3 className="m-0 text-[15px] font-extrabold">{g.title}</h3>
                   {g.lines.map((l) => (
                     <Line key={l.label} line={l} />
@@ -115,9 +139,9 @@ export default async function ChangesPage({ searchParams }: Props) {
               {groups.length === 0 ? (
                 <>
                   <span className="flex-1 text-sm text-[#5e6676]">Nothing to approve: it matches the live listing.</span>
-                  <form action={rejectChange} className="m-0">
-                    <input type="hidden" name="id" value={c.id} />
-                    <input type="hidden" name="empty" value="1" />
+                  <form action={decideChanges} className="m-0">
+                    {decision}
+                    <input type="hidden" name="decision" value="clear" />
                     <ConfirmSubmit busyLabel="Clearing…" className={smallButton}>
                       Clear it
                     </ConfirmSubmit>
@@ -126,35 +150,23 @@ export default async function ChangesPage({ searchParams }: Props) {
               ) : mine ? (
                 <>
                   <span className="flex-1 text-sm text-[#5e6676]">Waiting for another admin to approve it.</span>
-                  <form action={rejectChange} className="m-0">
-                    <input type="hidden" name="id" value={c.id} />
+                  <form action={decideChanges} className="m-0">
+                    {decision}
+                    <input type="hidden" name="decision" value="reject" />
                     <ConfirmSubmit question="Withdraw your edit? The listing stays as it is." className={smallButton}>
                       Withdraw
                     </ConfirmSubmit>
                   </form>
                 </>
               ) : (
-                <>
-                  <form action={approveChange} className="m-0">
-                    <input type="hidden" name="id" value={c.id} />
-                    <ConfirmSubmit
-                      busyLabel="Approving…"
-                      className="inline-flex min-h-11 cursor-pointer items-center rounded-[11px] border-0 bg-[#2f6b43] px-5 font-sans text-sm font-bold text-white"
-                    >
-                      Approve
-                    </ConfirmSubmit>
-                  </form>
-                  <form action={rejectChange} className="m-0 flex flex-[1_1_320px] flex-wrap items-end gap-2">
-                    <input type="hidden" name="id" value={c.id} />
-                    <label className="flex flex-[1_1_220px] flex-col gap-1 text-sm font-semibold">
-                      Note for {name(c.proposer).split(" ")[0]} (optional{own ? ", emailed to them" : ""})
-                      <input name="note" maxLength={500} className={`${inputClass} h-11`} />
-                    </label>
-                    <ConfirmSubmit busyLabel="Rejecting…" className={smallButton}>
-                      Reject
-                    </ConfirmSubmit>
-                  </form>
-                </>
+                <ChangeDecision
+                  memberId={c.member_id}
+                  proposedBy={c.proposed_by ?? ""}
+                  firstId={c.id}
+                  seen={latest}
+                  firstName={(own ? c.member?.first_name : c.proposer?.first_name) ?? "them"}
+                  ownEdit={own}
+                />
               )}
             </div>
           </section>
@@ -193,6 +205,8 @@ export default async function ChangesPage({ searchParams }: Props) {
                 <span>
                   {h.outcome === "direct" ? null : h.outcome === "pending" ? (
                     <span className="font-semibold text-[#7a4700]">Waiting for approval</span>
+                  ) : h.outcome === "sent_back" ? (
+                    <span className="font-semibold text-[#7a4700]">Sent back by {h.decided_by}</span>
                   ) : h.outcome === "withdrawn" ? (
                     <span className="font-semibold text-[#5e6676]">Withdrawn by {h.decided_by}</span>
                   ) : (
@@ -229,7 +243,15 @@ function Line({ line }: { line: DiffLine }) {
       <div className={`mb-1 text-xs font-bold uppercase ${tone === "before" ? "text-[#8a2a1f]" : "text-[#2f6b43]"}`}>
         {tone === "before" ? "Now" : "After approval"}
       </div>
-      {line.image && v ? (
+      {line.image === "photos" && v ? (
+        <div className="flex flex-wrap gap-2">
+          {v.split("\n").map((path, i) => (
+            <a key={path} href={storageUrl("photos", path) ?? "#"} target="_blank" rel="noopener" title={`Open photo ${i + 1}`}>
+              <img src={storageUrl("photos", path) ?? ""} alt={`Photo ${i + 1}`} className="h-20 w-auto max-w-[160px] rounded-[10px] object-cover" />
+            </a>
+          ))}
+        </div>
+      ) : line.image && v ? (
         <img src={storageUrl(line.image, v) ?? ""} alt="" className="size-20 rounded-[10px] object-cover" />
       ) : (
         <div className="text-sm whitespace-pre-wrap wrap-anywhere">{v || <span className="text-[#5e6676]">(empty)</span>}</div>

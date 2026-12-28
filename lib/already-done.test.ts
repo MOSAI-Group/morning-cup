@@ -26,13 +26,18 @@ describe("staleChangeNotice", () => {
   const at = "2026-12-23T21:12:00Z";
   it("explains a member's updated version and points below", () => {
     expect(staleChangeNotice({ by: "Morgan Member", what: "replaced", at, tried: "approve", next: "x" })).toEqual({
-      title: "Morgan Member updated their changes",
+      title: "Morgan Member added to their changes",
       lines: [
-        "Morgan Member sent an updated version at Dec 23, 4:12 PM, after you opened this page.",
+        "Morgan Member added to or changed this request at Dec 23, 4:12 PM, after you opened this page.",
         "Your approval wasn’t saved, and nothing was emailed.",
         "Their updated version is waiting below for you to review.",
       ],
     });
+  });
+  it("names a send-back that wasn't saved", () => {
+    expect(staleChangeNotice({ by: "Morgan Member", what: "replaced", at, tried: "send_back" }).lines[1]).toBe(
+      "Your send-back wasn’t saved, and nothing was emailed.",
+    );
   });
   it("covers a member who changed everything back", () => {
     expect(staleChangeNotice({ by: "Morgan Member", what: "changed_back", at, tried: "reject" }).lines[1]).toBe(

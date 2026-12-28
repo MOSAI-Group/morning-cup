@@ -85,14 +85,15 @@ export function staleChangeNotice(p: { by?: string; what?: string; at?: string; 
   lines: string[];
 } {
   const when = p.at && !Number.isNaN(Date.parse(p.at)) ? whenLabel(p.at) : null;
-  const tried = p.tried === "reject" ? "rejection" : p.tried === "clear" ? "clear" : "approval";
+  const tried =
+    p.tried === "reject" ? "rejection" : p.tried === "clear" ? "clear" : p.tried === "send_back" ? "send-back" : "approval";
   const notSaved = `Your ${tried} wasn’t saved, and nothing was emailed.`;
   const who = p.by || "The member";
   if (p.what === "replaced")
     return {
-      title: `${who} updated their changes`,
+      title: `${who} added to their changes`,
       lines: [
-        `${who} sent an updated version${when ? ` at ${when}` : ""}, after you opened this page.`,
+        `${who} added to or changed this request${when ? ` at ${when}` : ""}, after you opened this page.`,
         notSaved,
         p.next
           ? "Their updated version is waiting below for you to review."

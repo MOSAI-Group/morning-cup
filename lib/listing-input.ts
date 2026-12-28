@@ -66,7 +66,13 @@ export function optional(value: string, max: number) {
 export const IMAGE_TYPES = {
   headshots: ["image/jpeg", "image/png", "image/webp"],
   logos: ["image/jpeg", "image/png", "image/webp", "image/svg+xml"],
+  photos: ["image/jpeg", "image/png", "image/webp"],
 } as const;
+
+// Photos per business (portfolio work and the like). The form shrinks them
+// to PHOTO_MAX_PX on the longest side, as WebP, before upload.
+export const MAX_PHOTOS = 5;
+export const PHOTO_MAX_PX = 2048;
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 

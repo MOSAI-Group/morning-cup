@@ -1,0 +1,115 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+// A business's photos on its profile: a row of same-height photos (each at
+// its own width) that scrolls sideways when there are more than fit. A tap
+// opens a full-screen viewer with arrows, keyboard keys and swipe.
+export function PhotoGallery({ photos, name }: { photos: string[]; name: string }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const touch = useRef<number | null>(null);
+  const count = photos.length;
+
+  useEffect(() => {
+    const d = dialog.current;
+    if (!d) return;
+    if (open !== null && !d.open) d.showModal();
+    if (open === null && d.open) d.close();
+  }, [open]);
+
+  if (!count) return null;
+  const go = (step: number) => setOpen((i) => (i === null ? i : (i + step + count) % count));
+
+  return (
+    <section aria-label={`Photos from ${name}`} className="flex min-w-0 flex-col gap-2.5">
+      <ul className="m-0 flex list-none snap-x gap-2.5 overflow-x-auto p-0 pb-1 [scrollbar-width:thin]">
+        {photos.map((src, i) => (
+          <li key={src} className="shrink-0 snap-start">
+            <button
+              type="button"
+              onClick={() => setOpen(i)}
+              aria-label={`Open photo ${i + 1} of ${count}`}
+              className="block cursor-zoom-in overflow-hidden rounded-2xl border-0 bg-[#eef1f6] p-0"
+            >
+              <img
+                src={src}
+                alt=""
+                loading="lazy"
+                className="block h-[180px] w-auto max-w-[80vw] object-cover transition-transform duration-300 hover:scale-[1.03] md:h-[220px]"
+              />
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <dialog
+        ref={dialog}
+        aria-label={`Photos from ${name}`}
+        onClose={() => setOpen(null)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") go(1);
+          if (e.key === "ArrowLeft") go(-1);
+        }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setOpen(null);
+        }}
+        onTouchStart={(e) => (touch.current = e.touches[0]?.clientX ?? null)}
+        onTouchEnd={(e) => {
+          const start = touch.current;
+          const end = e.changedTouches[0]?.clientX;
+          touch.current = null;
+          if (start === null || end === undefined || Math.abs(end - start) < 40) return;
+          go(end < start ? 1 : -1);
+        }}
+        className="m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0 backdrop:bg-black/90"
+      >
+        {open !== null && (
+          <div
+            className="flex h-full w-full items-center justify-center p-4 md:p-14"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setOpen(null);
+            }}
+          >
+            <img
+              src={photos[open]}
+              alt={`Photo ${open + 1} of ${count} from ${name}`}
+              className="max-h-full max-w-full rounded-lg object-contain shadow-[0_20px_60px_rgba(0,0,0,0.5)]"
+            />
+            <span className="absolute top-4 left-4 rounded-full bg-black/55 px-3 py-1.5 text-sm font-semibold text-white">
+              {open + 1} / {count}
+            </span>
+            <button
+              type="button"
+              onClick={() => setOpen(null)}
+              aria-label="Close"
+              className="absolute top-3 right-3 grid size-11 cursor-pointer place-items-center rounded-full border-0 bg-white/15 font-sans text-2xl text-white hover:bg-white/30"
+            >
+              ×
+            </button>
+            {count > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => go(-1)}
+                  aria-label="Previous photo"
+                  className="absolute top-1/2 left-2 grid size-12 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white/15 font-sans text-3xl text-white hover:bg-white/30 md:left-5"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  onClick={() => go(1)}
+                  aria-label="Next photo"
+                  className="absolute top-1/2 right-2 grid size-12 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white/15 font-sans text-3xl text-white hover:bg-white/30 md:right-5"
+                >
+                  ›
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </dialog>
+    </section>
+  );
+}

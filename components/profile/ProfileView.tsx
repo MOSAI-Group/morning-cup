@@ -12,7 +12,9 @@ import {
   WebAndSocials,
   brandColor,
   personLine,
+  photoUrls,
 } from "@/components/profile/parts";
+import { PhotoGallery } from "@/components/profile/PhotoGallery";
 import { textOn } from "@/lib/color";
 import { fullName, specialty, type Business, type Member } from "@/lib/directory-shared";
 import type { Contact } from "@/lib/directory";
@@ -91,6 +93,7 @@ function Combined({ member, businesses }: { member: Member; businesses: Business
         </span>
       </div>
       <About text={lead.about} />
+      <PhotoGallery photos={businesses.flatMap(photoUrls)} name={businesses.map((x) => x.name).join(" & ")} />
       <IdealReferral member={member} business={referral} />
       {businesses.map((x) => (
         <WebAndSocials key={x.id} business={x} />
@@ -150,6 +153,11 @@ function Stacked({ member, contact }: { member: Member; contact: Contact }) {
               <div className="min-w-0 flex-[1_1_340px]">
                 <IdealReferral member={member} business={x} tone="light" />
               </div>
+              {photoUrls(x).length > 0 && (
+                <div className="w-full min-w-0">
+                  <PhotoGallery photos={photoUrls(x)} name={x.name} />
+                </div>
+              )}
             </div>
           </article>
         );

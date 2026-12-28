@@ -17,6 +17,7 @@ export const EMAIL_KINDS: Record<string, string> = {
   admin_message: "Message from Morning Cup",
   own_edit_approved: "Listing edit approved (to member)",
   own_edit_rejected: "Listing edit not approved (to member)",
+  own_edit_sent_back: "Listing edit sent back with a note (to member)",
   admin_message_reply: "Member replied to Morning Cup (to admins)",
 };
 

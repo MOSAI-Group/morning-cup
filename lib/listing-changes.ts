@@ -3,7 +3,7 @@
 
 type Json = Record<string, unknown>;
 
-export type DiffLine = { label: string; before: string; after: string; image?: "headshots" | "logos" };
+export type DiffLine = { label: string; before: string; after: string; image?: "headshots" | "logos" | "photos" };
 export type DiffGroup = { title: string; lines: DiffLine[] };
 
 const PROFILE: [string, string][] = [
@@ -31,11 +31,13 @@ const BUSINESS: [string, string][] = [
   ["about", "About"],
   ["ideal_referral", "Ideal referral"],
   ["socials", "Social links"],
+  ["photos", "Photos"],
 ];
 
 function show(v: unknown, industries: Map<number, string>, key: string): string {
   if (v === null || v === undefined || v === "") return "";
   if (key === "industry_id") return industries.get(Number(v)) ?? String(v);
+  if (key === "photos") return Array.isArray(v) ? v.join("\n") : ""; // one path per line
   if (Array.isArray(v)) return v.join(", ");
   if (typeof v === "object")
     return Object.entries(v as Json)
@@ -55,7 +57,7 @@ function compare(fields: [string, string][], before: Json, after: Json, industri
         label,
         before: b,
         after: a,
-        image: key === "headshot_path" ? "headshots" : key === "logo_path" ? "logos" : undefined,
+        image: key === "headshot_path" ? "headshots" : key === "logo_path" ? "logos" : key === "photos" ? "photos" : undefined,
       });
   }
   return lines;
