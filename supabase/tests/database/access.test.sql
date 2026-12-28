@@ -925,6 +925,75 @@ select lives_ok($$ select public.remove_ask((select id from public.asks limit 1)
 select tests.reset();
 delete from public.asks;
 
+-- One request per member: profile and business edits decided together.
+select tests.reset();
+delete from public.listing_changes;
+select tests.act_as('member@example.com');
+select lives_ok($$ select public.propose_listing_change(tests.member_id('morgan-member'), 'profile', '{"city": "Dalton, GA"}'::jsonb) $$,
+  'Request: a member proposes a profile edit');
+select lives_ok($$ select public.propose_listing_change(tests.member_id('morgan-member'), 'businesses',
+  jsonb_build_object('member', jsonb_build_object('phone', '423-555-0100'),
+    'businesses', (select jsonb_agg(to_jsonb(b) order by b.position) from public.businesses b
+                    where b.member_id = tests.member_id('morgan-member')))) $$,
+  'Request: then a business edit');
+select lives_ok($$ select public.propose_listing_change(tests.member_id('morgan-member'), 'profile', '{"city": "Dalton, Georgia"}'::jsonb) $$,
+  'Request: then changes the profile again');
+select is((select count(*)::int from public.listing_changes where status = 'pending'), 2,
+  'Request: saving again updates the waiting edit instead of adding one');
+select is((select count(*)::int from public.listing_changes where status = 'withdrawn'), 0,
+  'Request: and nothing is withdrawn along the way');
+select throws_ok($$ select public.decide_listing_changes(tests.member_id('morgan-member'), tests.member_id('morgan-member'), 'approve') $$,
+  '42501', null, 'Request: a member cannot decide their own request');
+select tests.act_as('avery.admin@example.com');
+select throws_ok($$ select public.decide_listing_changes(tests.member_id('morgan-member'), tests.member_id('morgan-member'), 'approve', null, now() - interval '1 hour') $$,
+  'MC001', null, 'Request: an admin who saw an older version decides nothing');
+select throws_ok($$ select public.decide_listing_changes(tests.member_id('morgan-member'), tests.member_id('morgan-member'), 'send_back', '  ') $$,
+  '23514', null, 'Request: sending back needs a note');
+select is(public.decide_listing_changes(tests.member_id('morgan-member'), tests.member_id('morgan-member'), 'send_back', 'Please spell out the state'),
+  'sent_back', 'Request: an admin sends it back with a note');
+select is((select count(*)::int from public.listing_changes where status = 'sent_back'), 2,
+  'Request: both parts are sent back together');
+select throws_ok($$ select public.decide_listing_changes(tests.member_id('morgan-member'), tests.member_id('morgan-member'), 'approve') $$,
+  'P0002', null, 'Request: a decided request can''t be decided again');
+select tests.act_as('member@example.com');
+select is((select note from public.listing_changes where status = 'sent_back' limit 1), 'Please spell out the state',
+  'Request: the member sees the admin''s note');
+select isnt((select city from public.members where slug = 'morgan-member'), 'Dalton, GA',
+  'Request: the listing stays as it was');
+select lives_ok($$ select public.propose_listing_change(tests.member_id('morgan-member'), 'profile', '{"city": "Dalton, Georgia"}'::jsonb) $$,
+  'Request: the member sends it again');
+select is((select count(*)::int from public.listing_changes where status = 'sent_back' and dismissed_at is null), 0,
+  'Request: sending again settles what was sent back');
+select tests.act_as('avery.admin@example.com');
+select is(public.decide_listing_changes(tests.member_id('morgan-member'), tests.member_id('morgan-member'), 'approve', null, now()),
+  'approved', 'Request: an admin approves it');
+select tests.act_as('member@example.com');
+select is((select city from public.members where slug = 'morgan-member'), 'Dalton, Georgia',
+  'Request: the approved edit is live');
+select tests.reset();
+delete from public.listing_changes;
+
+-- Photos: up to 5 per business, set through an approved edit.
+select throws_ok($$ update public.businesses set photos = array['a','b','c','d','e','f']
+  where id = (select id from public.businesses where member_id = tests.member_id('morgan-member') limit 1) $$,
+  '23514', null, 'Photos: at most 5 per business');
+select tests.act_as('member@example.com');
+select lives_ok($$ select public.propose_listing_change(tests.member_id('morgan-member'), 'businesses',
+  jsonb_build_object('member', '{}'::jsonb,
+    'businesses', (select jsonb_agg(case when b.position = 1
+                                         then to_jsonb(b) || jsonb_build_object('photos', array[tests.member_id('morgan-member') || '/p.webp'])
+                                         else to_jsonb(b) end order by b.position)
+                     from public.businesses b where b.member_id = tests.member_id('morgan-member')))) $$,
+  'Photos: a member proposes adding one');
+select tests.act_as('avery.admin@example.com');
+select is(public.decide_listing_changes(tests.member_id('morgan-member'), tests.member_id('morgan-member'), 'approve'),
+  'approved', 'Photos: an admin approves it');
+select tests.act_as_visitor();
+select is((select businesses -> 0 -> 'photos' ->> 0 from public.public_directory where slug = 'morgan-member'),
+  tests.member_id('morgan-member') || '/p.webp', 'Photos: shown in the public directory');
+select tests.reset();
+delete from public.listing_changes;
+
 select tests.reset();
 select * from finish();
 rollback;

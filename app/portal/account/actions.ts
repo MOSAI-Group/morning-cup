@@ -65,6 +65,9 @@ export async function deleteProfile(
     await removeShareImage(admin, viewer.member.id);
     if (done.logo_paths.length)
       await admin.storage.from("logos").remove(done.logo_paths);
+    // Business photos (and any waiting in an edit) live in the member's folder.
+    const { data: photos } = await admin.storage.from("photos").list(viewer.member.id, { limit: 100 });
+    if (photos?.length) await admin.storage.from("photos").remove(photos.map((f) => `${viewer.member!.id}/${f.name}`));
     await supabase.auth.signOut({ scope: "local" });
     if (done.user_id) await admin.auth.admin.deleteUser(done.user_id);
   } catch (e) {

@@ -28,6 +28,9 @@ import {
   required,
   text,
   type FieldErrors,
+  IMAGE_TYPES,
+  MAX_IMAGE_BYTES,
+  MAX_PHOTOS,
 } from "@/lib/listing-input";
 import { createClient } from "@/lib/supabase/server";
 import type { TablesInsert, TablesUpdate } from "@/lib/supabase/database.types";
@@ -48,9 +51,12 @@ type Target = {
   // (listing_changes) instead of going live: a member's own, an admin's own,
   // and an admin's to someone else's. Only the super admin's go live at once.
   propose: boolean;
-  // The member's own edits still waiting, by kind, so saving again keeps a
-  // photo or logo they uploaded in the waiting edit.
+  // The member's own edits still waiting (or, if none, the ones an admin
+  // sent back), by kind, so saving again keeps a photo or logo they uploaded
+  // in that edit.
   pending: { profile?: Record<string, unknown>; businesses?: Record<string, unknown> };
+  // Something was already waiting, so the admins already know about it.
+  alreadyWaiting: boolean;
 };
 
 const LIVE = ["active", "paused"];
@@ -92,6 +98,7 @@ async function target(form: FormData): Promise<Target | ListingFormState> {
       live,
       propose,
       pending: {},
+      alreadyWaiting: false,
     };
   }
 
@@ -102,14 +109,18 @@ async function target(form: FormData): Promise<Target | ListingFormState> {
   // edits go live at once.
   const propose = live && viewer.member?.role === "member";
   const pending: Target["pending"] = {};
+  let alreadyWaiting = false;
   if (propose && viewer.member) {
     const { data } = await supabase
       .from("listing_changes")
-      .select("kind, changes")
+      .select("kind, changes, status")
       .eq("member_id", viewer.member.id)
       .eq("proposed_by", viewer.member.id)
-      .eq("status", "pending");
-    for (const c of data ?? []) pending[c.kind as "profile" | "businesses"] = c.changes as Record<string, unknown>;
+      .or("status.eq.pending,and(status.eq.sent_back,dismissed_at.is.null)");
+    const waiting = (data ?? []).filter((c) => c.status === "pending");
+    alreadyWaiting = waiting.length > 0;
+    for (const c of alreadyWaiting ? waiting : (data ?? []))
+      pending[c.kind as "profile" | "businesses"] = c.changes as Record<string, unknown>;
   }
   return {
     supabase,
@@ -119,12 +130,13 @@ async function target(form: FormData): Promise<Target | ListingFormState> {
     live,
     propose,
     pending,
+    alreadyWaiting,
   };
 }
 
 async function upload(
   supabase: Supabase,
-  bucket: "headshots" | "logos",
+  bucket: "headshots" | "logos" | "photos",
   memberId: string,
   prefix: string,
   file: File,
@@ -328,7 +340,39 @@ async function applyProfile(t: Target, values: ProfileValues, headshot: File | n
   return null;
 }
 
-type ParsedBusiness = { id: string | null; values: TablesUpdate<"businesses">; logo: File | null };
+type ParsedBusiness = {
+  id: string | null;
+  values: TablesUpdate<"businesses">;
+  logo: File | null;
+  // Photos kept (paths, in order) and new ones to upload after them.
+  keepPhotos: string[];
+  newPhotos: File[];
+};
+
+// A business's photos from the form: the ones kept (only paths in this
+// member's own folder) and the new files, checked. At most MAX_PHOTOS.
+function readPhotos(form: FormData, key: string, memberId: string): { keep: string[]; added: File[] } {
+  const keep = [...new Set(form.getAll(`${key}_keep`).map(String))].filter(
+    (p) => p.startsWith(`${memberId}/`) && !p.includes(".."),
+  );
+  const added = form
+    .getAll(`${key}_new`)
+    .filter((f): f is File => typeof f !== "string" && f.size > 0);
+  for (const f of added) {
+    if (!(IMAGE_TYPES.photos as readonly string[]).includes(f.type)) throw new Error("Use JPG, PNG or WebP photos.");
+    if (f.size > MAX_IMAGE_BYTES) throw new Error("A photo is over 5 MB. Try a smaller one.");
+  }
+  if (keep.length + added.length > MAX_PHOTOS) throw new Error(`Up to ${MAX_PHOTOS} photos per business.`);
+  return { keep, added };
+}
+
+// Uploads new photos and returns the full list of paths, kept ones first.
+async function uploadPhotos(db: Supabase, memberId: string, businessId: string | null, p: ParsedBusiness): Promise<string[]> {
+  const paths = [...p.keepPhotos];
+  for (const [n, f] of p.newPhotos.entries())
+    paths.push(await upload(db, "photos", memberId, `${(businessId ?? "new").slice(0, 8)}-${n}`, f));
+  return paths;
+}
 
 // The Business & contact fields, checked.
 async function readBusinesses(
@@ -376,7 +420,9 @@ async function readBusinesses(
 
     let logo: File | null = null;
     check(errors, key("logo"), () => (logo = imageFile(form, key("logo"), "logos")));
-    parsed.push({ id: existing?.id ?? null, values, logo });
+    let photos: { keep: string[]; added: File[] } = { keep: existing?.photos ?? [], added: [] };
+    check(errors, key("photos"), () => (photos = readPhotos(form, key("photos"), t.member?.id ?? "")));
+    parsed.push({ id: existing?.id ?? null, values, logo, keepPhotos: photos.keep, newPhotos: photos.added });
   }
 
   const phone = text(form, "phone");
@@ -409,7 +455,13 @@ async function businessChange(
         return { errors: { [`b${i}_logo`]: "This logo didn’t upload. Try it again." } };
       }
     }
-    list.push({ ...(old ?? {}), ...p.values, id: p.id, logo_path });
+    let photos: string[];
+    try {
+      photos = await uploadPhotos(t.supabase, member.id, p.id, p);
+    } catch {
+      return { errors: { [`b${i}_photos`]: "A photo didn’t upload. Try it again." } };
+    }
+    list.push({ ...(old ?? {}), ...p.values, id: p.id, logo_path, photos });
   }
   return {
     change: {
@@ -455,6 +507,20 @@ async function applyBusinesses(
     }
     const old = t.businesses.find((b) => b.id === id);
     if ((old?.position ?? -1) !== i + 1) await db.from("businesses").update({ position: i + 1 }).eq("id", id);
+
+    const oldPhotos = old?.photos ?? [];
+    if (p.newPhotos.length || p.keepPhotos.join("|") !== oldPhotos.join("|")) {
+      try {
+        const photos = await uploadPhotos(db, member.id, id, p);
+        await db.from("businesses").update({ photos }).eq("id", id);
+        const gone = oldPhotos.filter((x) => !photos.includes(x));
+        if (gone.length && !t.live) await db.storage.from("photos").remove(gone);
+      } catch {
+        return {
+          errors: { [`b${i}_photos`]: "Everything else was saved, but a photo didn’t upload. Try it again." },
+        };
+      }
+    }
 
     if (p.logo) {
       try {
@@ -543,8 +609,13 @@ export async function saveListing(_prev: ListingFormState, form: FormData): Prom
     const results = [await proposeChange(t, "profile", p.change), await proposeChange(t, "businesses", b.change)];
     const failed = results.find((r) => typeof r === "object");
     if (failed) return failed as ListingFormState;
-    if (!results.includes("queued")) redirect(`/portal/listing?tab=${tab}&unchanged=1`);
-    await tellAdmins(t);
+    if (!results.includes("queued")) {
+      // Back to how it is live: nothing sent back is left to fix either.
+      await t.supabase.rpc("dismiss_sent_back_changes");
+      redirect(`/portal/listing?tab=${tab}&unchanged=1`);
+    }
+    // Adding to a request already waiting doesn't email the admins again.
+    if (!t.alreadyWaiting) await tellAdmins(t);
     redirect(`/portal/listing?tab=${tab}&sent=1`);
   }
 

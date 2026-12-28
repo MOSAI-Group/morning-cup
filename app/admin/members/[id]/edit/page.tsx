@@ -36,7 +36,7 @@ export default async function AdminEditMember({ params, searchParams }: Props) {
           )}
           {!!count && (
             <FormMessage tone="note">
-              {count === 1 ? "An edit to this listing is" : `${count} edits to this listing are`} waiting for approval.{" "}
+              Changes to this listing are waiting for approval.{" "}
               <Link href="/admin/changes">See edits to approve</Link>. The forms below show the listing as it is live now.
             </FormMessage>
           )}

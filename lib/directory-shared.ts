@@ -20,6 +20,8 @@ export type Business = {
   about: string | null;
   ideal_referral: string | null;
   socials: Socials;
+  // Paths in the "photos" bucket, up to 5, in the order they're shown.
+  photos?: string[];
 };
 
 export type Member = {
@@ -73,7 +75,7 @@ export function tint(seed: string): { background: string; color: string } {
   return { background, color };
 }
 
-export function storageUrl(bucket: "headshots" | "logos", path: string | null): string | null {
+export function storageUrl(bucket: "headshots" | "logos" | "photos", path: string | null): string | null {
   if (!path || !SUPABASE_URL) return null;
   if (/^(https?:\/\/|\/)/.test(path)) return path; // a full URL, or a file on this site (examples)
   return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`;

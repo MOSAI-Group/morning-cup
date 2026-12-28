@@ -8,6 +8,7 @@ import {
   type ListingFormState,
 } from "@/app/(flow)/join/actions";
 import { ImageField } from "./ImageField";
+import { PhotosField } from "./PhotosField";
 import { CombinedLayoutIcon, StackedLayoutIcon, TabsLayoutIcon } from "./LayoutIcons";
 import {
   Field,
@@ -34,6 +35,7 @@ export type BusinessValues = {
   instagram: string;
   linkedin: string;
   logoUrl: string | null;
+  photos?: { path: string; url: string }[];
 };
 
 type Props = {
@@ -60,6 +62,8 @@ type Props = {
   // Part of a bigger form (My listing, both tabs at once): no form element or
   // button of its own, and the bigger form's result.
   shared?: { state: ListingFormState; pending: boolean };
+  // The contact fields are on the About you tab instead (My listing).
+  contactElsewhere?: boolean;
 };
 
 const DEFAULT_COLORS = ["#2d4b78", "#1e7bf0", "#2f8a4e", "#b45309", "#7c3aed"];
@@ -86,6 +90,7 @@ const blank = (i: number): BusinessValues => ({
   instagram: "",
   linkedin: "",
   logoUrl: null,
+  photos: [],
 });
 
 type Layout = Props["layout"];
@@ -95,6 +100,9 @@ const LAYOUTS: { id: Layout; name: string; Icon: (p: { size?: number }) => React
   { id: "stacked", name: "Stacked sections", Icon: StackedLayoutIcon },
   { id: "combined", name: "One combined profile", Icon: CombinedLayoutIcon },
 ];
+
+const orderButton =
+  "inline-flex min-h-9 cursor-pointer items-center rounded-full border-[1.5px] border-[#cdd6e6] bg-white px-3 font-sans text-sm font-bold text-navy hover:border-navy disabled:cursor-default disabled:opacity-40 disabled:hover:border-[#cdd6e6]";
 
 const SWITCH_MS = 450; // how long the placeholder shows while the layout changes
 
@@ -122,6 +130,7 @@ export function BusinessForm({
   layoutSlotId,
   askFirst = false,
   shared,
+  contactElsewhere = false,
 }: Props) {
   const own = useFormAction<ListingFormState>(saveBusinesses, {}, { askFirst });
   const { onSubmit, asking, confirmSend, cancelSend } = own;
@@ -174,6 +183,18 @@ export function BusinessForm({
     if (!window.confirm(`Remove ${name} from your listing? It comes off when you save.`)) return;
     setItems((prev) => prev.filter((_, j) => j !== i));
     setCur((c) => (c > i ? c - 1 : Math.max(0, Math.min(c, items.length - 2))));
+  }
+  // Moves a business earlier or later; the first one is the primary one,
+  // shown first on the profile and in the directory.
+  function move(i: number, to: number) {
+    if (to < 0 || to >= items.length || to === i) return;
+    setItems((prev) => {
+      const next = [...prev];
+      const [b] = next.splice(i, 1);
+      next.splice(to, 0, b!);
+      return next;
+    });
+    setCur(to);
   }
   const update = (i: number, patch: Partial<BusinessValues>) =>
     setItems((prev) => prev.map((b, j) => (j === i ? { ...b, ...patch } : b)));
@@ -333,6 +354,40 @@ export function BusinessForm({
                   </button>
                 )}
                 {b.id && <input type="hidden" name={`b${i}_id`} value={b.id} />}
+                {multi && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    {i === 0 ? (
+                      <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#eef4ff] px-3 font-bold text-navy">
+                        ★ Primary business
+                        <span className="font-normal text-[#5e6676]">· shown first</span>
+                      </span>
+                    ) : (
+                      <button type="button" onClick={() => move(i, 0)} className={orderButton}>
+                        ★ Make primary
+                      </button>
+                    )}
+                    <span className="ml-auto flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => move(i, i - 1)}
+                        disabled={i === 0}
+                        aria-label={`Move ${b.name.trim() || `business ${i + 1}`} earlier`}
+                        className={orderButton}
+                      >
+                        ← Earlier
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => move(i, i + 1)}
+                        disabled={i === count - 1}
+                        aria-label={`Move ${b.name.trim() || `business ${i + 1}`} later`}
+                        className={orderButton}
+                      >
+                        Later →
+                      </button>
+                    </span>
+                  </div>
+                )}
                 <ImageField name={`b${i}_logo`} kind="logo" currentUrl={b.logoUrl} error={err[`b${i}_logo`]} />
                 <div className="flex flex-wrap gap-4">
                   <Field label="Business name" error={err[`b${i}_name`]} className="flex-[2_1_240px]">
@@ -430,6 +485,12 @@ export function BusinessForm({
                     />
                   </Field>
                 </div>
+                <PhotosField
+                  keepName={`b${i}_photos_keep`}
+                  newName={`b${i}_photos_new`}
+                  initial={b.photos ?? []}
+                  error={err[`b${i}_photos`]}
+                />
                 <div className="flex flex-wrap gap-4">
                   {(["facebook", "instagram", "linkedin"] as const).map((s) => (
                     <Field
@@ -485,6 +546,7 @@ export function BusinessForm({
           )}
         </div>
 
+        {!contactElsewhere && (
         <fieldset className="m-0 flex flex-col gap-3.5 border-0 p-0">
           <legend className="mb-3.5 p-0 text-base font-bold">How members can reach you</legend>
           <div className="flex flex-wrap gap-4">
@@ -523,6 +585,7 @@ export function BusinessForm({
             </Field>
           </div>
         </fieldset>
+        )}
 
         {!shared && (
         <div className="flex flex-wrap justify-between gap-3 border-t border-line pt-4">

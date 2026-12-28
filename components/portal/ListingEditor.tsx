@@ -14,11 +14,12 @@ type BusinessProps = Omit<React.ComponentProps<typeof BusinessForm>, "shared" | 
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "about", label: "About you" },
-  { id: "business", label: "Business & contact" },
+  { id: "business", label: "Businesses" },
 ];
 
-// Which tab a field's error is on.
-const tabOf = (field: string): Tab => (/^b\d+_|^phone$|^onepagerr$/.test(field) ? "business" : "about");
+// Which tab a field's error is on. (Contact details are on About you, where
+// they show on the profile: beside the person, not the business.)
+const tabOf = (field: string): Tab => (/^b\d+_/.test(field) ? "business" : "about");
 
 // My listing: both tabs are one form. Switching tabs keeps what's been typed,
 // and one button saves (or, for members, sends for approval) both together.

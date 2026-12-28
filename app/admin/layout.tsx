@@ -20,17 +20,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const viewer = await requireAdmin("/admin");
   const me = viewer.member!;
   const supabase = await createClient();
-  const [{ count }, { data: settings }, { count: toApprove }, { count: toAnswer }, { data: threads }] = await Promise.all([
+  const [{ count }, { data: settings }, { data: waitingEdits }, { count: toAnswer }, { data: threads }] = await Promise.all([
     supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("site_settings").select("review_due_date").single(),
     supabase
       .from("listing_changes")
-      .select("id", { count: "exact", head: true })
+      .select("member_id, proposed_by")
       .eq("status", "pending")
       .neq("proposed_by", me.id),
     supabase.from("contact_messages").select("id", { count: "exact", head: true }).is("handled_at", null),
     supabase.rpc("admin_thread_unread").single(),
   ]);
+  // One request per person per listing, however many parts it has.
+  const toApprove = new Set((waitingEdits ?? []).map((c) => `${c.member_id}|${c.proposed_by}`)).size;
   const due = settings?.review_due_date ? shortDate(settings.review_due_date) : null;
   const menu = [
     { href: "/admin", label: "Overview" },
