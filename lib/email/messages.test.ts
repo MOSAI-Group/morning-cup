@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { adminMessageEmail, adminThreadReplyEmail, changeWaitingEmail, inquiryEmail, newMessageEmail, ownEditDecisionEmail } from "./templates";
+import {
+  adminMessageEmail,
+  adminThreadReplyEmail,
+  changeWaitingEmail,
+  inquiryEmail,
+  newMessageEmail,
+  ownEditDecisionEmail,
+  problemAlertEmail,
+} from "./templates";
 
 const ctx = { siteUrl: "https://example.org", meetingLine: "Tuesdays 7:30am" };
 
@@ -59,5 +67,23 @@ describe("applicationNoteEmail", () => {
     expect(back.subject).toBe("Your listing changes need a small fix");
     expect(back.html).toContain("Add your city, please");
     expect(back.html).toContain("/portal/listing");
+  });
+});
+
+describe("problem alert email", () => {
+  it("says who, where and what, and links to the Problems log", () => {
+    const e = problemAlertEmail(ctx, {
+      what: "Saving a listing",
+      message: "Body exceeded <1 MB> limit.",
+      page: "/portal/listing",
+      who: "Pat Doe",
+      when: "Dec 29, 9:00 AM",
+    });
+    expect(e.template).toBe("problem_alert");
+    expect(e.subject).toBe("Something went wrong on the site: Saving a listing");
+    expect(e.html).toContain("Pat Doe");
+    expect(e.html).toContain("Body exceeded &lt;1 MB&gt; limit.");
+    expect(e.html).toContain("https://example.org/admin/problems");
+    expect(e.text).toContain("/portal/listing");
   });
 });

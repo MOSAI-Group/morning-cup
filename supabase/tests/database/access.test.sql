@@ -994,6 +994,31 @@ select is((select businesses -> 0 -> 'photos' ->> 0 from public.public_directory
 select tests.reset();
 delete from public.listing_changes;
 
+------------------------------------------------------------------------------
+-- Problems log: written only with the secret key, read only by the super
+-- admin (Avery, after the transfer above).
+------------------------------------------------------------------------------
+select tests.reset();
+insert into public.error_log (source, what, message) values ('server', 'Test', 'Body exceeded 1 MB limit.');
+
+select tests.act_as('member@example.com');
+select is((select count(*) from public.error_log), 0::bigint, 'Member: cannot read the Problems log');
+select throws_ok($$ insert into public.error_log (source, what, message) values ('browser', 'x', 'y') $$,
+  '42501', null, 'Member: cannot write to the Problems log');
+
+select tests.act_as('blake.admin@example.com');
+select is((select count(*) from public.error_log), 0::bigint, 'Admin: cannot read the Problems log');
+
+select tests.act_as('avery.admin@example.com');
+select is((select count(*) from public.error_log), 1::bigint, 'Super admin: reads the Problems log');
+update public.error_log set looked_at = now();
+select isnt((select looked_at from public.error_log limit 1), null, 'Super admin: marks a problem as looked at');
+select throws_ok($$ update public.error_log set message = 'changed' $$,
+  '42501', null, 'Super admin: cannot rewrite what a problem said');
+
+select tests.reset();
+delete from public.error_log;
+
 select tests.reset();
 select * from finish();
 rollback;
