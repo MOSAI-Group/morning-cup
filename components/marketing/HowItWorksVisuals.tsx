@@ -4,7 +4,7 @@
 // is marked "Example".
 
 import { Avatar } from "@/components/directory/Avatar";
-import { MemberCard } from "@/components/directory/DirectoryBrowser";
+import { MemberCard } from "@/components/directory/MemberCard";
 import { StatusPill } from "@/components/portal/ui";
 import { ProfileView } from "@/components/profile/ProfileView";
 import { Search } from "@/components/site/icons";

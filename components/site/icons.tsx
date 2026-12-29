@@ -62,6 +62,16 @@ export const ChevronLeft = (p: IconProps) => (
     <path d="M15 6l-6 6 6 6" />
   </Svg>
 );
+export const ChevronDown = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M6 9l6 6 6-6" />
+  </Svg>
+);
+export const ChevronRight = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 6l6 6-6 6" />
+  </Svg>
+);
 export const Clock = (p: IconProps) => (
   <Svg {...p}>
     <circle cx="12" cy="12" r="9" />

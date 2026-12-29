@@ -16,7 +16,7 @@ import {
 } from "@/components/profile/parts";
 import { PhotoGallery } from "@/components/profile/PhotoGallery";
 import { textOn } from "@/lib/color";
-import { fullName, specialty, type Business, type Member } from "@/lib/directory-shared";
+import { fullName, specialty, uniqueLabels, type Business, type Member } from "@/lib/directory-shared";
 import type { Contact } from "@/lib/directory";
 
 // The body of a member profile in its chosen layout. Used by the profile page
@@ -89,7 +89,7 @@ function Combined({ member, businesses }: { member: Member; businesses: Business
           {businesses.map((x) => x.name).join(" & ")}
         </h2>
         <span className="text-[15px] font-semibold text-[#5e6676]">
-          {businesses.map(specialty).filter(Boolean).join(" · ")}
+          {uniqueLabels(businesses.map(specialty)).join(" · ")}
         </span>
       </div>
       <About text={lead.about} />

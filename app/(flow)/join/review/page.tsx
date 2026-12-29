@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { MemberCard } from "@/components/directory/DirectoryBrowser";
+import { MemberCard } from "@/components/directory/MemberCard";
 import { ProfileView } from "@/components/profile/ProfileView";
 import { SentBackNote } from "@/components/flow/parts";
 import { ReviewSubmit } from "@/components/flow/ReviewSubmit";
