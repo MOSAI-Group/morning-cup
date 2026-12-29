@@ -87,6 +87,39 @@ export function specialty(b: Pick<Business, "services" | "industry">): string {
   return b.services.length ? b.services.join(" · ") : (b.industry ?? "");
 }
 
+// A business's industry for labels, falling back to its own words.
+export function industryLabel(b: Pick<Business, "services" | "industry">): string {
+  return b.industry?.trim() || specialty(b);
+}
+
+// Labels with repeats (ignoring case and spacing) and blanks taken out, in
+// their first order.
+export function uniqueLabels(labels: (string | null | undefined)[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of labels) {
+    const label = raw?.trim().replace(/\s+/g, " ");
+    const key = label?.toLowerCase();
+    if (!label || seen.has(key!)) continue;
+    seen.add(key!);
+    out.push(label);
+  }
+  return out;
+}
+
+// One line for a member's businesses: the first industry, then how many
+// other different ones there are ("Senior living · +2 more"). In parts, so
+// a card can shorten a long industry name but always show the count.
+export function industrySummary(businesses: Pick<Business, "services" | "industry">[]): {
+  first: string;
+  more: string;
+  text: string;
+} {
+  const [first = "", ...rest] = uniqueLabels(businesses.map(industryLabel));
+  const more = rest.length ? `· +${rest.length} more` : "";
+  return { first, more, text: [first, more].filter(Boolean).join(" ") };
+}
+
 // Text searched by the directory box: names, every business, services and industries.
 export function searchText(m: Member): string {
   return [

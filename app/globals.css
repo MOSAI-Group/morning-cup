@@ -90,3 +90,11 @@
 select {
   padding-right: 42px !important;
 }
+
+/* A Directory card opening its list of businesses. */
+@keyframes card-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "@/components/site/icons";
-import { fullName, matches, profileHref, specialty, type Member } from "@/lib/directory-shared";
-import { Avatar } from "./Avatar";
+import { matches, type Member } from "@/lib/directory-shared";
+import { MemberCard } from "./MemberCard";
 
 type Props = {
   members: Member[];
@@ -98,42 +97,5 @@ export function DirectoryBrowser({ members, industries, initialQuery, initialInd
         </p>
       )}
     </div>
-  );
-}
-
-export function MemberCard({ member: m }: { member: Member }) {
-  const multi = m.businesses.length > 1;
-  const first = m.businesses[0];
-  return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-card-line bg-white p-4 shadow-[0_1px_2px_rgba(29,51,85,0.04)] md:p-[18px]">
-      <Link href={profileHref(m)} className="flex items-center gap-4 text-inherit no-underline">
-        <Avatar member={m} size={72} className="text-2xl" />
-        <span className="flex min-w-0 flex-col gap-1">
-          <span className="font-display text-[19px] font-bold text-ink">{fullName(m)}</span>
-          {first && !multi && <span className="text-[15px] font-semibold text-link">{first.name}</span>}
-          {multi && <span className="text-sm font-semibold text-[#5e6676]">{m.businesses.length} businesses</span>}
-          {first && (
-            <span className="text-xs font-semibold tracking-[0.6px] text-[#5e6676] uppercase">
-              {m.businesses.map(specialty).filter(Boolean).join(" · ")}
-            </span>
-          )}
-        </span>
-      </Link>
-      {multi && (
-        <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-          {m.businesses.map((b) => (
-            <Link
-              key={b.id}
-              href={profileHref(m, b)}
-              aria-label={`${fullName(m)}: ${b.name}`}
-              className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border-[1.5px] border-card-line bg-[#f8fafd] px-3 text-sm font-bold text-ink no-underline hover:border-blue"
-            >
-              <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: b.brand_color ?? "var(--color-navy)" }} />
-              {b.name}
-            </Link>
-          ))}
-        </div>
-      )}
-    </li>
   );
 }
