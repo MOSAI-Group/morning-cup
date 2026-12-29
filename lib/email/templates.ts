@@ -697,3 +697,29 @@ export function ownEditDecisionEmail(
     reason,
   });
 }
+
+// To the super admin when someone runs into an error on the site.
+export function problemAlertEmail(
+  ctx: EmailContext,
+  p: { what: string; message: string; page: string | null; who: string | null; when: string },
+): Email {
+  return build("problem_alert", ctx, {
+    subject: `Something went wrong on the site: ${p.what}`,
+    preview: p.who ? `${p.who} ran into an error.` : "Someone ran into an error.",
+    body:
+      block.heading("Someone ran into a problem") +
+      block.panel(
+        `<strong>${escapeHtml(p.what)}</strong>` +
+          `<div style="margin-top:4px;color:#5E6676">${escapeHtml(p.who ?? "A visitor who wasn’t signed in")} · ${escapeHtml(p.when)}</div>` +
+          (p.page ? `<div style="margin-top:4px;color:#5E6676">Page: ${escapeHtml(p.page)}</div>` : ""),
+      ) +
+      block.paragraph(`What the site said: <em>${escapeHtml(p.message)}</em>`) +
+      block.button("Open the Problems log", `${ctx.siteUrl}/admin/problems`) +
+      block.paragraph(
+        "To keep your inbox quiet, you get at most one of these every 30 minutes. Anything else that happens in between is on the Problems log.",
+        { small: true },
+      ),
+    reason: "Sent only to the Morning Cup super admin.",
+    preferences: false,
+  });
+}

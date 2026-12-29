@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { logProblem } from "@/lib/error-log";
 import { pronounsAllowed } from "@/lib/pronouns";
 import {
   getViewer,
@@ -35,7 +36,9 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import type { TablesInsert, TablesUpdate } from "@/lib/supabase/database.types";
 
-export type ListingFormState = { errors?: FieldErrors; message?: string };
+// `problem`: the technical reason for a failure on our side, for the super
+// admin's Problems log; never shown to the member.
+export type ListingFormState = { errors?: FieldErrors; message?: string; problem?: string };
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -451,15 +454,15 @@ async function businessChange(
     if (p.logo) {
       try {
         logo_path = await upload(t.supabase, "logos", member.id, `logo-${(p.id ?? "new").slice(0, 8)}`, p.logo);
-      } catch {
-        return { errors: { [`b${i}_logo`]: "This logo didn’t upload. Try it again." } };
+      } catch (e) {
+        return { errors: { [`b${i}_logo`]: "This logo didn’t upload. Try it again." }, problem: String(e) };
       }
     }
     let photos: string[];
     try {
       photos = await uploadPhotos(t.supabase, member.id, p.id, p);
-    } catch {
-      return { errors: { [`b${i}_photos`]: "A photo didn’t upload. Try it again." } };
+    } catch (e) {
+      return { errors: { [`b${i}_photos`]: "A photo didn’t upload. Try it again." }, problem: String(e) };
     }
     list.push({ ...(old ?? {}), ...p.values, id: p.id, logo_path, photos });
   }
@@ -515,9 +518,10 @@ async function applyBusinesses(
         await db.from("businesses").update({ photos }).eq("id", id);
         const gone = oldPhotos.filter((x) => !photos.includes(x));
         if (gone.length && !t.live) await db.storage.from("photos").remove(gone);
-      } catch {
+      } catch (e) {
         return {
           errors: { [`b${i}_photos`]: "Everything else was saved, but a photo didn’t upload. Try it again." },
+          problem: String(e),
         };
       }
     }
@@ -527,9 +531,10 @@ async function applyBusinesses(
         const path = await upload(db, "logos", member.id, `logo-${id.slice(0, 8)}`, p.logo);
         await db.from("businesses").update({ logo_path: path }).eq("id", id);
         await removeOld(t, "logos", member.id, old?.logo_path ?? null);
-      } catch {
+      } catch (e) {
         return {
           errors: { [`b${i}_logo`]: "Everything else was saved, but this logo didn’t upload. Try it again." },
+          problem: String(e),
         };
       }
     }
@@ -544,7 +549,10 @@ const isChange = (r: { change: Record<string, unknown> } | ListingFormState): r 
   "change" in r;
 
 // Step 1: About you.
-export async function saveProfile(_prev: ListingFormState, form: FormData): Promise<ListingFormState> {
+export async function saveProfile(prev: ListingFormState, form: FormData): Promise<ListingFormState> {
+  return reportFailure("Saving “About you”", "/join/profile", await saveProfileSteps(prev, form));
+}
+async function saveProfileSteps(_prev: ListingFormState, form: FormData): Promise<ListingFormState> {
   const t = await target(form);
   if (!("supabase" in t)) return t;
   const { errors, values, headshot } = readProfile(form, t.member?.pronouns);
@@ -566,7 +574,10 @@ export async function saveProfile(_prev: ListingFormState, form: FormData): Prom
 }
 
 // Step 2: Your business(es), layout and contact details.
-export async function saveBusinesses(_prev: ListingFormState, form: FormData): Promise<ListingFormState> {
+export async function saveBusinesses(prev: ListingFormState, form: FormData): Promise<ListingFormState> {
+  return reportFailure("Saving businesses", "/join/business", await saveBusinessesSteps(prev, form));
+}
+async function saveBusinessesSteps(_prev: ListingFormState, form: FormData): Promise<ListingFormState> {
   const t = await target(form);
   if (!("supabase" in t)) return t;
   if (!t.member) redirect("/join/profile");
@@ -591,7 +602,10 @@ export async function saveBusinesses(_prev: ListingFormState, form: FormData): P
 // My listing in the portal: both tabs (About you, and Business & contact)
 // saved together from one form, so a member sends one set of changes for
 // approval and the admins get one email.
-export async function saveListing(_prev: ListingFormState, form: FormData): Promise<ListingFormState> {
+export async function saveListing(prev: ListingFormState, form: FormData): Promise<ListingFormState> {
+  return reportFailure("Saving a listing (My listing)", "/portal/listing", await saveListingSteps(prev, form));
+}
+async function saveListingSteps(_prev: ListingFormState, form: FormData): Promise<ListingFormState> {
   const t = await target(form);
   if (!("supabase" in t)) return t;
   if (!t.member || t.adminEditId) redirect("/portal/listing");
@@ -624,6 +638,30 @@ export async function saveListing(_prev: ListingFormState, form: FormData): Prom
     (await applyBusinesses(t, business.parsed, business.memberValues));
   if (failed) return failed;
   redirect(`/portal/listing?tab=${tab}&saved=1`);
+}
+
+// A save that failed on our side (a database error, or a photo the storage
+// service refused), not a field the member just needs to fix, goes on the
+// super admin's Problems log. Errors that are thrown are logged by
+// instrumentation.ts instead.
+const OUR_FAULT = /^Couldn’t|unknown error|didn’t upload/;
+async function reportFailure(what: string, page: string, result: ListingFormState): Promise<ListingFormState> {
+  const messages = [result?.message, ...Object.values(result?.errors ?? {})].filter(
+    (m): m is string => typeof m === "string" && OUR_FAULT.test(m),
+  );
+  if (messages.length) {
+    const viewer = await getViewer().catch(() => null);
+    await logProblem({
+      source: "server",
+      what,
+      message: [...new Set(messages)].join(" / "),
+      page,
+      memberId: viewer?.member?.id ?? null,
+      detail: { reason: result?.problem ?? (result?.errors ? result.message : null) ?? null },
+    });
+  }
+  if (result?.problem) delete result.problem;
+  return result;
 }
 
 // Step 3: submit for an admin to review, and tell the admins.

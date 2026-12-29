@@ -19,6 +19,7 @@ export const EMAIL_KINDS: Record<string, string> = {
   own_edit_rejected: "Listing edit not approved (to member)",
   own_edit_sent_back: "Listing edit sent back with a note (to member)",
   admin_message_reply: "Member replied to Morning Cup (to admins)",
+  problem_alert: "Something went wrong (to super admin)",
 };
 
 export const kindLabel = (t: string) => EMAIL_KINDS[t] ?? t.replace(/_/g, " ");

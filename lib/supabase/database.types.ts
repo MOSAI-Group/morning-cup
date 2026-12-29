@@ -365,6 +365,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"error_log": {
+                  Row: {
+                    "created_at": string,"detail": NonNullable<Json>,"digest": string | null,"emailed": boolean,"id": number,"looked_at": string | null,"member_id": string | null,"message": string,"page": string | null,"source": string,"what": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"detail"?: NonNullable<Json>,"digest"?: string | null,"emailed"?: boolean,"id"?: never,"looked_at"?: string | null,"member_id"?: string | null,"message": string,"page"?: string | null,"source": string,"what": string
+                  }
+                  Update: {
+                    "created_at"?: string,"detail"?: NonNullable<Json>,"digest"?: string | null,"emailed"?: boolean,"id"?: never,"looked_at"?: string | null,"member_id"?: string | null,"message"?: string,"page"?: string | null,"source"?: string,"what"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "error_log_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "error_log_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "public_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"guidelines": {
                   Row: {
                     "body": string,"id": number,"position": number,"section": string,"short_title": string | null,"title": string,"updated_at": string,"updated_by": string | null
