@@ -2,11 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// A business's photos on its profile: a row of same-height photos (each at
-// its own width) that scrolls sideways when there are more than fit. A tap
-// opens a full-screen viewer with arrows, keyboard keys and swipe.
+// A business's photos on its profile: rows of same-height photos (each as
+// wide as its shape needs), wrapping onto a new row when there are more than
+// fit. A tap opens a full-screen viewer with arrows, keyboard keys and swipe.
 export function PhotoGallery({ photos, name }: { photos: string[]; name: string }) {
   const [open, setOpen] = useState<number | null>(null);
+  // Each photo's width ÷ height, once loaded (until then, a typical 3:2).
+  const [ratios, setRatios] = useState<Record<number, number>>({});
+  const list = useRef<HTMLUListElement>(null);
+  const measure = (img: HTMLImageElement, i: number) => {
+    const { naturalWidth: w, naturalHeight: h } = img;
+    if (w && h) setRatios((old) => ({ ...old, [i]: Math.min(Math.max(w / h, 0.5), 2.5) }));
+  };
+  // Photos that finished loading before the page came alive (no onLoad then).
+  useEffect(() => {
+    list.current?.querySelectorAll("img").forEach((img, i) => img.complete && measure(img, i));
+  }, [photos]);
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<number | null>(null);
   const count = photos.length;
@@ -23,24 +34,32 @@ export function PhotoGallery({ photos, name }: { photos: string[]; name: string 
 
   return (
     <section aria-label={`Photos from ${name}`} className="flex min-w-0 flex-col gap-2.5">
-      <ul className="m-0 flex list-none snap-x gap-2.5 overflow-x-auto p-0 pb-1 [scrollbar-width:thin]">
-        {photos.map((src, i) => (
-          <li key={src} className="shrink-0 snap-start">
-            <button
-              type="button"
-              onClick={() => setOpen(i)}
-              aria-label={`Open photo ${i + 1} of ${count}`}
-              className="block cursor-zoom-in overflow-hidden rounded-2xl border-0 bg-[#eef1f6] p-0"
-            >
-              <img
-                src={src}
-                alt=""
-                loading="lazy"
-                className="block h-[180px] w-auto max-w-[80vw] object-cover transition-transform duration-300 hover:scale-[1.03] md:h-[220px]"
-              />
-            </button>
-          </li>
-        ))}
+      {/* Each photo's width follows its shape (--h tall); the photos on a row
+          then stretch a little to fill it. The last li soaks up the spare
+          space on the final row so those photos keep their natural size. */}
+      <ul ref={list} className="m-0 flex list-none flex-wrap gap-2.5 p-0 [--h:90px] sm:[--h:180px] md:[--h:220px]">
+        {photos.map((src, i) => {
+          const r = ratios[i] ?? 1.5;
+          return (
+            <li key={src} className="min-w-0" style={{ flexGrow: r, flexBasis: `calc(${r} * var(--h))` }}>
+              <button
+                type="button"
+                onClick={() => setOpen(i)}
+                aria-label={`Open photo ${i + 1} of ${count}`}
+                className="block w-full cursor-zoom-in overflow-hidden rounded-2xl border-0 bg-[#eef1f6] p-0"
+              >
+                <img
+                  src={src}
+                  alt=""
+                  loading="lazy"
+                  onLoad={(e) => measure(e.currentTarget, i)}
+                  className="block h-(--h) w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
+                />
+              </button>
+            </li>
+          );
+        })}
+        <li aria-hidden="true" className="h-0" style={{ flexGrow: 10, flexBasis: 0 }} />
       </ul>
 
       <dialog
